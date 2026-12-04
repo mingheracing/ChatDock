@@ -1,6 +1,6 @@
 export type Platform = 'twitch' | 'youtube' | 'tiktok'
 
-export type BadgeType = 'moderator' | 'subscriber' | 'owner' | 'verified'
+export type BadgeType = 'moderator' | 'subscriber' | 'owner' | 'verified' | 'vip'
 
 export interface AuthorBadge {
   type: BadgeType
@@ -15,12 +15,18 @@ export interface ChatAuthor {
   badges: AuthorBadge[]
 }
 
+export type ChatPart =
+  | { type: 'text'; text: string }
+  | { type: 'emote'; name: string; url: string }
+
 export interface ChatMessage {
   id: string
   platform: Platform
   channel: string
   author: ChatAuthor
   text: string
+  /** Parti strutturate (testo ed emote). Se assenti si usa `text`. */
+  parts?: ChatPart[]
   timestamp: number
 }
 
@@ -46,6 +52,26 @@ export interface AppSettings {
   excludeFromCapture: boolean
   appearance: OverlayAppearance
   overlayBounds: OverlayBounds
+  /** Client ID dell'app Twitch creata dall'utente (non è un segreto). */
+  twitchClientId: string
+}
+
+export type TwitchConnectionState =
+  | 'disconnected'
+  | 'waiting-for-user'
+  | 'connecting'
+  | 'connected'
+  | 'error'
+
+export interface TwitchStatus {
+  state: TwitchConnectionState
+  login: string | null
+  live: boolean
+  message: string | null
+  deviceCode: string | null
+  verificationUri: string | null
+  hasToken: boolean
+  clientId: string
 }
 
 export interface AppInfo {
@@ -74,6 +100,7 @@ export interface SettingsChangedPayload {
   overlayVisible: boolean
   editMode: boolean
   shortcuts: ShortcutsStatus
+  twitch: TwitchStatus
 }
 
 export interface ChatApi {
@@ -89,6 +116,12 @@ export interface ChatApi {
   getOverlayBounds: () => Promise<OverlayBounds>
   setOverlayBounds: (bounds: OverlayBounds) => Promise<OverlayBounds>
   getShortcuts: () => Promise<ShortcutsStatus>
+  getTwitchStatus: () => Promise<TwitchStatus>
+  setTwitchClientId: (clientId: string) => Promise<TwitchStatus>
+  connectTwitch: () => Promise<TwitchStatus>
+  disconnectTwitch: () => Promise<TwitchStatus>
+  openTwitchVerification: () => Promise<void>
+  copyText: (text: string) => Promise<void>
   toggleOverlay: () => Promise<boolean>
   showOverlay: () => Promise<boolean>
   hideOverlay: () => Promise<boolean>
@@ -98,6 +131,7 @@ export interface ChatApi {
   openDataFolder: () => Promise<void>
   quit: () => Promise<void>
   onMessage: (callback: (message: ChatMessage) => void) => () => void
+  onMessageRemoved: (callback: (messageId: string) => void) => () => void
   onClear: (callback: () => void) => () => void
   onSettingsChanged: (callback: (payload: SettingsChangedPayload) => void) => () => void
 }

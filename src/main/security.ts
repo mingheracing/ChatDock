@@ -4,7 +4,7 @@ const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  "img-src 'self' data: https://static-cdn.jtvnw.net",
   "font-src 'self' data:",
   "connect-src 'none'",
   "object-src 'none'",

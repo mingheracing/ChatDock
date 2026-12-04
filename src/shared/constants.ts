@@ -2,7 +2,7 @@ import type { Platform } from './types'
 
 export const APP_NAME = 'Chat Unificata'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '0.2.1'
+export const APP_VERSION = '0.3.0'
 
 export const PLATFORM_META: Record<
   Platform,
@@ -10,20 +10,20 @@ export const PLATFORM_META: Record<
 > = {
   twitch: {
     label: 'Twitch',
-    color: '#a970ff',
+    color: '#9146ff',
     softColor: 'rgba(145, 70, 255, 0.16)',
     short: 'TW'
   },
   youtube: {
     label: 'YouTube',
-    color: '#ff4d6d',
-    softColor: 'rgba(255, 0, 51, 0.16)',
+    color: '#d92d20',
+    softColor: 'rgba(217, 45, 32, 0.16)',
     short: 'YT'
   },
   tiktok: {
     label: 'TikTok',
-    color: '#25f4ee',
-    softColor: 'rgba(37, 244, 238, 0.14)',
+    color: '#14c8c2',
+    softColor: 'rgba(20, 200, 194, 0.14)',
     short: 'TT'
   }
 }
@@ -40,8 +40,15 @@ export const IPC = {
   getOverlayBounds: 'overlay:get-bounds',
   setOverlayBounds: 'overlay:set-bounds',
   getShortcuts: 'shortcuts:get',
+  getTwitchStatus: 'twitch:get-status',
+  setTwitchClientId: 'twitch:set-client-id',
+  connectTwitch: 'twitch:connect',
+  disconnectTwitch: 'twitch:disconnect',
+  openTwitchVerification: 'twitch:open-verification',
+  copyText: 'app:copy-text',
   getRecentMessages: 'chat:get-recent',
   chatMessage: 'chat:message',
+  chatMessageRemoved: 'chat:message-removed',
   chatClear: 'chat:clear',
   settingsChanged: 'settings:changed',
   toggleOverlay: 'overlay:toggle',

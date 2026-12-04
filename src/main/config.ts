@@ -16,7 +16,16 @@ const DEFAULT_SETTINGS: AppSettings = {
   startWithWindows: false,
   excludeFromCapture: false,
   appearance: DEFAULT_APPEARANCE,
-  overlayBounds: DEFAULT_BOUNDS
+  overlayBounds: DEFAULT_BOUNDS,
+  twitchClientId: ''
+}
+
+function sanitizeClientId(value: unknown): string {
+  if (typeof value !== 'string') {
+    return ''
+  }
+  const trimmed = value.trim()
+  return /^[A-Za-z0-9]{8,64}$/.test(trimmed) ? trimmed : ''
 }
 
 function clone<T>(value: T): T {
@@ -122,7 +131,8 @@ export class ConfigStore {
             ? parsed.excludeFromCapture
             : DEFAULT_SETTINGS.excludeFromCapture,
         appearance: sanitizeAppearance(parsed.appearance),
-        overlayBounds: sanitizeBounds(parsed.overlayBounds)
+        overlayBounds: sanitizeBounds(parsed.overlayBounds),
+        twitchClientId: sanitizeClientId(parsed.twitchClientId)
       }
     } catch (error) {
       console.error('Impossibile leggere config.json; uso i valori predefiniti.', error)

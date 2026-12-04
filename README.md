@@ -4,9 +4,9 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Stato
 
-**Fase 3 completata** (in attesa di approvazione): l'overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica.
+**Fase 4 implementata, in attesa di prova reale e approvazione.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. La connessione a Twitch è pronta: manca solo la prova con il Client ID dell’utente.
 
-Le connessioni reali alle tre piattaforme arriveranno nelle fasi successive.
+YouTube e TikTok arriveranno nelle fasi successive.
 
 ## Cosa c'è in questa versione
 
@@ -23,9 +23,20 @@ Le connessioni reali alle tre piattaforme arriveranno nelle fasi successive.
 - **Esclusione dalla cattura schermo** attivabile nelle impostazioni.
 - **Icona nella tray**: clic per mostrare/nascondere; menu con modifica, cattura, demo, impostazioni ed esci.
 - **Messaggi demo** di Twitch, YouTube e TikTok con badge, colori e orario.
+- **Twitch reale**:
+  - collegamento con **Device Code Flow** e Client ID pubblico (nessun Client Secret);
+  - token salvato **cifrato** con Windows;
+  - chat via **EventSub WebSocket**;
+  - cancellazioni di messaggi e utenti;
+  - badge, colore dell’autore ed **emote native di Twitch**;
+  - stato **Live/Offline** del canale;
+  - **rinnovo automatico** del token e **riconnessione**.
 - **Installer** per-utente, senza richiesta di amministratore.
 
 ## Installazione
+
+L’ultima versione installabile è la **0.2.1** (senza Twitch reale). L’installer **0.3.0** verrà
+creato dopo la prova reale di Twitch e l’approvazione della Fase 4.
 
 1. Aprire la cartella `release`.
 2. Fare doppio clic su `StreamChat-Overlay-0.2.1-Setup.exe`.
@@ -44,6 +55,12 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 - **Uscire dalla modifica:** `Ctrl+Alt+E` oppure il pulsante con la spunta.
 - **Nascondere/riaprire:** `Ctrl+Alt+H` oppure clic sull'icona della tray.
 - **Impostazioni:** `Ctrl+Alt+S`, ingranaggio nell'overlay in modalità modifica, oppure tray → **Impostazioni…**.
+- **Collegare Twitch:**
+  1. creare un’app pubblica su <https://dev.twitch.tv/console/apps> con redirect `http://localhost`;
+  2. copiare il **Client ID** in **Impostazioni → Twitch** e premere **Salva**;
+  3. premere **Collega Twitch**, inserire il codice su Twitch e confermare;
+  4. avviare una diretta sul proprio canale: la chat compare nell’overlay.
+- **Scollegare Twitch:** **Impostazioni → Twitch → Scollega Twitch**. Il token cifrato viene eliminato.
 - **Uscire dall'app:** tasto destro sull'icona della tray → **Esci**. Chiudere le finestre non chiude l'app.
 
 ## Comandi per lo sviluppo
@@ -69,12 +86,22 @@ npm.cmd run dist     # crea l'installer in release/
 - Esclusione cattura: stato dell'API verificato.
 - Installazione e disinstallazione NSIS: riuscite.
 - Avvio con Windows: attivazione e disattivazione verificate sull'app installata.
+- Twitch — controllo TypeScript, compilazione e test automatico: superati.
+- Twitch — handshake EventSub reale: ricevuto `session_welcome`, nessun errore.
+- Twitch — conversione evento di esempio: badge, colore, testo ed emote corretti.
+- Twitch — endpoint OAuth: risposta `invalid client` gestita correttamente.
+- Twitch — URL emote ufficiale: `200 image/png`.
 
-Dettagli completi in `docs/FASE-3-INTERATTIVO.md`.
+Dettagli completi in `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+
+**Da verificare:** il collegamento reale con il Client ID dell'utente e l'arrivo dei messaggi in chat.
 
 ## Limiti attuali
 
-- Solo messaggi demo: nessun account reale collegato.
+- Twitch: solo la chat del **proprio canale** e una live alla volta.
+- Twitch: solo emote native; 7TV/BTTV/FFZ arriveranno con la chat unificata.
+- Twitch: dopo 30 giorni di inattività il refresh token scade e serve ricollegare l'account.
+- YouTube e TikTok non sono ancora collegati: per ora solo messaggi demo.
 - L'esclusione dalla cattura può non funzionare con alcuni giochi o programmi di registrazione.
 - L'overlay non è garantito sopra giochi in fullscreen esclusivo o con anti-cheat.
 - L'installer non è firmato, quindi SmartScreen mostrerà un avviso.
@@ -84,8 +111,9 @@ Dettagli completi in `docs/FASE-3-INTERATTIVO.md`.
 - `docs/FASE-1-PIANO.md` — piano completo, verifiche, rischi e limiti.
 - `docs/FASE-2-BASE.md` — base dell'app e overlay demo.
 - `docs/FASE-3-INTERATTIVO.md` — overlay interattivo e personalizzazione.
+- `docs/FASE-4-TWITCH.md` — Twitch: login, token, EventSub, chat, emote e riconnessione.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
 ## Prossimo passo
 
-**Fase 4:** collegare Twitch con Device Code Flow, EventSub WebSocket e chat reale, con rinnovo automatico del token e riconnessione.
+**Prova reale di Twitch:** creare l’app Twitch pubblica, inserire il Client ID, collegare l’account e verificare la chat nell’overlay. Dopo l’approvazione della Fase 4 si creerà l’installer 0.3.0 e si passerà a YouTube.

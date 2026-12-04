@@ -8,7 +8,8 @@ import type {
   OverlayAppearance,
   OverlayBounds,
   SettingsChangedPayload,
-  ShortcutsStatus
+  ShortcutsStatus,
+  TwitchStatus
 } from '../shared/types'
 
 const api: ChatApi = {
@@ -28,6 +29,14 @@ const api: ChatApi = {
   setOverlayBounds: (bounds) =>
     ipcRenderer.invoke(IPC.setOverlayBounds, bounds) as Promise<OverlayBounds>,
   getShortcuts: () => ipcRenderer.invoke(IPC.getShortcuts) as Promise<ShortcutsStatus>,
+  getTwitchStatus: () => ipcRenderer.invoke(IPC.getTwitchStatus) as Promise<TwitchStatus>,
+  setTwitchClientId: (clientId) =>
+    ipcRenderer.invoke(IPC.setTwitchClientId, clientId) as Promise<TwitchStatus>,
+  connectTwitch: () => ipcRenderer.invoke(IPC.connectTwitch) as Promise<TwitchStatus>,
+  disconnectTwitch: () => ipcRenderer.invoke(IPC.disconnectTwitch) as Promise<TwitchStatus>,
+  openTwitchVerification: () =>
+    ipcRenderer.invoke(IPC.openTwitchVerification) as Promise<void>,
+  copyText: (text) => ipcRenderer.invoke(IPC.copyText, text) as Promise<void>,
   toggleOverlay: () => ipcRenderer.invoke(IPC.toggleOverlay) as Promise<boolean>,
   showOverlay: () => ipcRenderer.invoke(IPC.showOverlay) as Promise<boolean>,
   hideOverlay: () => ipcRenderer.invoke(IPC.hideOverlay) as Promise<boolean>,
@@ -43,6 +52,13 @@ const api: ChatApi = {
     }
     ipcRenderer.on(IPC.chatMessage, listener)
     return () => ipcRenderer.removeListener(IPC.chatMessage, listener)
+  },
+  onMessageRemoved: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, messageId: string): void => {
+      callback(messageId)
+    }
+    ipcRenderer.on(IPC.chatMessageRemoved, listener)
+    return () => ipcRenderer.removeListener(IPC.chatMessageRemoved, listener)
   },
   onClear: (callback) => {
     const listener = (): void => callback()

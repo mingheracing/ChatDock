@@ -1,4 +1,4 @@
-import { app, ipcMain, shell } from 'electron'
+import { app, clipboard, ipcMain, shell } from 'electron'
 import { IPC } from '../shared/constants'
 import type {
   AppInfo,
@@ -6,11 +6,13 @@ import type {
   ChatMessage,
   OverlayAppearance,
   OverlayBounds,
-  ShortcutsStatus
+  ShortcutsStatus,
+  TwitchStatus
 } from '../shared/types'
 import type { ChatStore } from './chat-store'
 import type { ConfigStore } from './config'
 import type { ShortcutManager } from './shortcuts'
+import type { TwitchService } from './twitch/service'
 import type { WindowManager } from './windows'
 
 export interface IpcDependencies {
@@ -18,10 +20,15 @@ export interface IpcDependencies {
   chatStore: ChatStore
   windows: WindowManager
   shortcuts: ShortcutManager
+  twitch: TwitchService
   setDemoMode: (enabled: boolean) => AppSettings
   setEditMode: (enabled: boolean) => boolean
   setExcludeFromCapture: (enabled: boolean) => AppSettings
   updateAppearance: (patch: Partial<OverlayAppearance>) => AppSettings
+  setTwitchClientId: (clientId: string) => Promise<TwitchStatus>
+  connectTwitch: () => Promise<TwitchStatus>
+  disconnectTwitch: () => Promise<TwitchStatus>
+  openTwitchVerification: () => Promise<void>
   notifySettingsChanged: () => void
   quit: () => void
 }
@@ -29,6 +36,29 @@ export interface IpcDependencies {
 function requireBoolean(value: unknown): boolean {
   if (typeof value !== 'boolean') {
     throw new Error('Valore non valido.')
+  }
+  return value
+}
+
+function parseClientId(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new Error('Client ID non valido.')
+  }
+  const trimmed = value.trim()
+  if (trimmed === '') {
+    return ''
+  }
+  if (!/^[A-Za-z0-9]{8,64}$/.test(trimmed)) {
+    throw new Error(
+      'Client ID non valido: deve contenere solo lettere e numeri, da 8 a 64 caratteri.'
+    )
+  }
+  return trimmed
+}
+
+function parseClipboardText(value: unknown): string {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 2000) {
+    throw new Error('Testo non valido per gli appunti.')
   }
   return value
 }
@@ -153,6 +183,24 @@ export function registerIpc(dependencies: IpcDependencies): void {
   )
 
   handle(IPC.getShortcuts, (): ShortcutsStatus => dependencies.shortcuts.getStatus())
+
+  handle(IPC.getTwitchStatus, (): TwitchStatus => dependencies.twitch.getStatus())
+
+  handle(IPC.setTwitchClientId, (clientId): Promise<TwitchStatus> =>
+    dependencies.setTwitchClientId(parseClientId(clientId))
+  )
+
+  handle(IPC.connectTwitch, (): Promise<TwitchStatus> => dependencies.connectTwitch())
+
+  handle(IPC.disconnectTwitch, (): Promise<TwitchStatus> => dependencies.disconnectTwitch())
+
+  handle(IPC.openTwitchVerification, (): Promise<void> =>
+    dependencies.openTwitchVerification()
+  )
+
+  handle(IPC.copyText, (text): void => {
+    clipboard.writeText(parseClipboardText(text))
+  })
 
   handle(IPC.toggleOverlay, (): boolean => {
     const visible = dependencies.windows.toggleOverlay()

@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { PLATFORM_META } from '../../../shared/constants'
 import type { ChatMessage } from '../../../shared/types'
 import { PlatformIcon } from './PlatformIcon'
@@ -7,6 +7,29 @@ const timeFormatter = new Intl.DateTimeFormat('it-IT', {
   hour: '2-digit',
   minute: '2-digit'
 })
+
+function renderMessageContent(message: ChatMessage): ReactNode {
+  if (!message.parts || message.parts.length === 0) {
+    return message.text
+  }
+
+  return message.parts.map((part, index) => {
+    if (part.type === 'emote') {
+      return (
+        <img
+          key={`${part.url}-${index}`}
+          className="emote"
+          src={part.url}
+          alt={part.name}
+          title={part.name}
+          draggable={false}
+          referrerPolicy="no-referrer"
+        />
+      )
+    }
+    return <span key={`text-${index}`}>{part.text}</span>
+  })
+}
 
 export function MessageItem({ message }: { message: ChatMessage }): React.JSX.Element {
   const meta = PLATFORM_META[message.platform]
@@ -37,7 +60,7 @@ export function MessageItem({ message }: { message: ChatMessage }): React.JSX.El
           {timeFormatter.format(message.timestamp)}
         </time>
       </div>
-      <p className="message-text">{message.text}</p>
+      <p className="message-text">{renderMessageContent(message)}</p>
     </article>
   )
 }

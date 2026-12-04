@@ -136,6 +136,12 @@ export async function runSmokeTest(
     const platformLogos = (await overlay.webContents.executeJavaScript(
       'Array.from(document.querySelectorAll(".platform-logo")).map((node) => node.getAttribute("data-platform"))'
     )) as string[]
+    const twitchStatus = (await overlay.webContents.executeJavaScript(
+      'window.api.getTwitchStatus()'
+    )) as { state?: string; clientId?: string }
+    const twitchInvalidRejected = (await overlay.webContents.executeJavaScript(
+      "window.api.setTwitchClientId('!!!').then(() => false).catch(() => true)"
+    )) as boolean
     const image = await overlay.webContents.capturePage()
     writeFileSync(imagePath, image.toPNG())
 
@@ -363,11 +369,17 @@ export async function runSmokeTest(
         settingsText.includes('Aspetto') &&
         settingsText.includes('Scorciatoie globali') &&
         settingsText.includes('Nascondi dalla cattura schermo') &&
+        settingsText.includes('Twitch') &&
+        settingsText.includes('Client ID') &&
+        twitchStatus.state === 'disconnected' &&
+        twitchInvalidRejected &&
         (app.isPackaged ? loginItemEnabled && loginItemRestored : true),
       overlayText,
       settingsText,
       apiType,
       platformLogos,
+      twitchStatus,
+      twitchInvalidRejected,
       imagePath,
       editImagePath,
       settingsImagePath,

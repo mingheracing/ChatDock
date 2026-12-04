@@ -5,7 +5,8 @@ import type {
   ChatMessage,
   OverlayAppearance,
   OverlayBounds,
-  ShortcutsStatus
+  ShortcutsStatus,
+  TwitchStatus
 } from '../../shared/types'
 import { IconButton } from './components/IconButton'
 import { CheckIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
@@ -81,6 +82,7 @@ export function OverlayApp(): React.JSX.Element {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [editMode, setEditMode] = useState(false)
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
+  const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
   const [bounds, setBounds] = useState<OverlayBounds | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
@@ -88,6 +90,18 @@ export function OverlayApp(): React.JSX.Element {
 
   const demoMode = settings?.demoMode ?? true
   const appearance = settings?.appearance ?? FALLBACK_APPEARANCE
+  const statusLabel =
+    twitch?.state === 'connected'
+      ? twitch.live
+        ? 'Live'
+        : 'Twitch'
+      : twitch?.state === 'waiting-for-user'
+        ? 'Twitch…'
+        : twitch?.state === 'connecting'
+          ? 'Connessione…'
+          : demoMode
+            ? 'Demo'
+            : 'Offline'
 
   const scrollToBottom = useCallback((): void => {
     const element = listRef.current
@@ -102,12 +116,14 @@ export function OverlayApp(): React.JSX.Element {
 
     void (async () => {
       try {
-        const [loadedSettings, recent, loadedEditMode, loadedShortcuts] = await Promise.all([
-          window.api.getSettings(),
-          window.api.getRecentMessages(),
-          window.api.getEditMode(),
-          window.api.getShortcuts()
-        ])
+        const [loadedSettings, recent, loadedEditMode, loadedShortcuts, loadedTwitch] =
+          await Promise.all([
+            window.api.getSettings(),
+            window.api.getRecentMessages(),
+            window.api.getEditMode(),
+            window.api.getShortcuts(),
+            window.api.getTwitchStatus()
+          ])
         if (!mounted) {
           return
         }
@@ -116,6 +132,7 @@ export function OverlayApp(): React.JSX.Element {
         setSettings(loadedSettings)
         setEditMode(loadedEditMode)
         setShortcuts(loadedShortcuts)
+        setTwitch(loadedTwitch)
         setMessages(
           recent.filter((message) => message.timestamp >= cutoff).slice(-MAX_RENDERED)
         )
@@ -139,6 +156,10 @@ export function OverlayApp(): React.JSX.Element {
       })
     })
 
+    const offMessageRemoved = window.api.onMessageRemoved((messageId) => {
+      setMessages((current) => current.filter((message) => message.id !== messageId))
+    })
+
     const offClear = window.api.onClear(() => {
       setMessages([])
     })
@@ -148,11 +169,13 @@ export function OverlayApp(): React.JSX.Element {
       setSettings(payload.settings)
       setEditMode(payload.editMode)
       setShortcuts(payload.shortcuts)
+      setTwitch(payload.twitch)
     })
 
     return () => {
       mounted = false
       offMessage()
+      offMessageRemoved()
       offClear()
       offSettings()
     }
@@ -320,7 +343,7 @@ export function OverlayApp(): React.JSX.Element {
         <header className="overlay-header">
           <div className="overlay-title">Chat Unificata</div>
           <div className="header-actions">
-            <span className="overlay-status">{demoMode ? 'Demo' : 'Offline'}</span>
+            <span className="overlay-status">{statusLabel}</span>
             {editMode ? (
               <>
                 <IconButton
@@ -385,7 +408,11 @@ export function OverlayApp(): React.JSX.Element {
         >
           {messages.length === 0 ? (
             <div className="empty-state">
-              {demoMode ? 'In attesa dei messaggi demo…' : 'Nessun messaggio'}
+              {demoMode
+                ? 'In attesa dei messaggi demo…'
+                : twitch?.state === 'connected'
+                  ? 'In attesa della chat di Twitch…'
+                  : 'Nessun messaggio'}
             </div>
           ) : (
             messages.map((message) => <MessageItem key={message.id} message={message} />)

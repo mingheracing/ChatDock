@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../shared/types'
+import type { ChatMessage, Platform } from '../shared/types'
 
 export class ChatStore {
   private messages: ChatMessage[] = []
@@ -23,12 +23,51 @@ export class ChatStore {
     return true
   }
 
+  remove(id: string): ChatMessage | null {
+    const index = this.messages.findIndex((message) => message.id === id)
+    if (index === -1) {
+      return null
+    }
+    const [removed] = this.messages.splice(index, 1)
+    this.ids.delete(removed.id)
+    return removed
+  }
+
+  removeByAuthor(platform: Platform, authorId: string): ChatMessage[] {
+    return this.removeWhere(
+      (message) => message.platform === platform && message.author.id === authorId
+    )
+  }
+
+  clearPlatform(platform: Platform): ChatMessage[] {
+    return this.removeWhere((message) => message.platform === platform)
+  }
+
+  clearDemo(): ChatMessage[] {
+    return this.removeWhere((message) => message.id.startsWith('demo-'))
+  }
+
   getAll(): ChatMessage[] {
     return [...this.messages]
   }
 
-  clear(): void {
+  clear(): ChatMessage[] {
+    const removed = this.messages
     this.messages = []
     this.ids.clear()
+    return removed
+  }
+
+  private removeWhere(predicate: (message: ChatMessage) => boolean): ChatMessage[] {
+    const removed: ChatMessage[] = []
+    this.messages = this.messages.filter((message) => {
+      if (!predicate(message)) {
+        return true
+      }
+      removed.push(message)
+      this.ids.delete(message.id)
+      return false
+    })
+    return removed
   }
 }

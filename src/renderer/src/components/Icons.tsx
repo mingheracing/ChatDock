@@ -99,3 +99,22 @@ export function PlusIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
     </svg>
   )
 }
+
+export function CopyIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+  )
+}
+
+export function ExternalIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M14 3h7v7" />
+      <path d="M10 14 21 3" />
+      <path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" />
+    </svg>
+  )
+}

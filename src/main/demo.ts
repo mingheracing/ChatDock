@@ -4,19 +4,19 @@ const PLATFORMS: Platform[] = ['twitch', 'youtube', 'tiktok']
 
 const AUTHORS: Record<Platform, Array<{ name: string; color: string }>> = {
   twitch: [
-    { name: 'MarioPlays', color: '#b794ff' },
-    { name: 'GiuliaLive', color: '#9d7bff' },
-    { name: 'LucaTTV', color: '#d0b8ff' }
+    { name: 'MarioPlays', color: '#9f7aea' },
+    { name: 'GiuliaLive', color: '#8b5cf6' },
+    { name: 'LucaTTV', color: '#b794f6' }
   ],
   youtube: [
-    { name: 'AnnaCrea', color: '#ff8fa3' },
-    { name: 'MarcoTube', color: '#ff6b81' },
-    { name: 'SofiaVlog', color: '#ffb3c1' }
+    { name: 'AnnaCrea', color: '#d64550' },
+    { name: 'MarcoTube', color: '#c53030' },
+    { name: 'SofiaVlog', color: '#e06c75' }
   ],
   tiktok: [
-    { name: 'DarioDance', color: '#5ffbf5' },
-    { name: 'ElenaClip', color: '#25f4ee' },
-    { name: 'NicoLive', color: '#8ffcf8' }
+    { name: 'DarioDance', color: '#3fd6d0' },
+    { name: 'ElenaClip', color: '#14c8c2' },
+    { name: 'NicoLive', color: '#6ee7e2' }
   ]
 }
 

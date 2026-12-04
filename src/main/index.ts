@@ -3,7 +3,8 @@ import { APP_ID, APP_NAME, IPC } from '../shared/constants'
 import type {
   AppSettings,
   OverlayAppearance,
-  SettingsChangedPayload
+  SettingsChangedPayload,
+  TwitchStatus
 } from '../shared/types'
 import { ChatStore } from './chat-store'
 import { ConfigStore } from './config'
@@ -13,6 +14,7 @@ import { applySecurityPolicies, hardenWebContents } from './security'
 import { emptyShortcutsStatus, ShortcutManager } from './shortcuts'
 import { runSmokeTest } from './smoke'
 import { TrayController } from './tray'
+import { TwitchService } from './twitch/service'
 import { WindowManager } from './windows'
 
 app.setName(APP_NAME)
@@ -30,7 +32,19 @@ if (!gotSingleInstanceLock) {
   let windows: WindowManager
   let shortcuts: ShortcutManager
   let tray: TrayController
+  let twitch: TwitchService | null = null
   let isQuitting = false
+
+  const fallbackTwitchStatus = (): TwitchStatus => ({
+    state: 'disconnected',
+    login: null,
+    live: false,
+    message: null,
+    deviceCode: null,
+    verificationUri: null,
+    hasToken: false,
+    clientId: config.get().twitchClientId
+  })
 
   const notifySettingsChanged = (): void => {
     if (!config || !windows) {
@@ -40,7 +54,8 @@ if (!gotSingleInstanceLock) {
       settings: config.get(),
       overlayVisible: windows.isOverlayVisible(),
       editMode: windows.getEditMode(),
-      shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus()
+      shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus(),
+      twitch: twitch?.getStatus() ?? fallbackTwitchStatus()
     }
     windows.sendToAll(IPC.settingsChanged, payload)
   }
@@ -51,18 +66,69 @@ if (!gotSingleInstanceLock) {
     }
 
     const settings = config.update({ demoMode: enabled })
+    const removed = chatStore.clearDemo()
+    for (const message of removed) {
+      windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+    }
     if (enabled) {
-      chatStore.clear()
-      windows.sendClear()
       demo.start()
+      twitch?.suspend()
     } else {
       demo.stop()
-      chatStore.clear()
-      windows.sendClear()
+      if (twitch?.getStatus().hasToken) {
+        void twitch.start()
+      } else {
+        twitch?.clearDemoMessage()
+      }
     }
     notifySettingsChanged()
     tray?.refresh()
     return settings
+  }
+
+  const connectTwitch = async (): Promise<TwitchStatus> => {
+    if (!twitch) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    if (config.get().demoMode) {
+      config.update({ demoMode: false })
+      demo.stop()
+      const removed = chatStore.clearDemo()
+      for (const message of removed) {
+        windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+      }
+      notifySettingsChanged()
+      tray?.refresh()
+    }
+    return twitch.connect()
+  }
+
+  const disconnectTwitch = async (): Promise<TwitchStatus> => {
+    if (!twitch) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    return twitch.disconnect()
+  }
+
+  const setTwitchClientId = async (clientId: string): Promise<TwitchStatus> => {
+    if (!twitch) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const previous = config.get().twitchClientId
+    if (previous === clientId) {
+      return twitch.getStatus()
+    }
+    config.update({ twitchClientId: clientId })
+    await twitch.disconnect()
+    notifySettingsChanged()
+    return twitch.getStatus()
+  }
+
+  const openTwitchVerification = async (): Promise<void> => {
+    if (!twitch) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    await twitch.openVerificationPage()
   }
 
   const setEditMode = (enabled: boolean): boolean => {
@@ -97,6 +163,7 @@ if (!gotSingleInstanceLock) {
 
   const quit = (): void => {
     isQuitting = true
+    twitch?.shutdown()
     demo?.stop()
     shortcuts?.unregister()
     tray?.destroy()
@@ -124,6 +191,7 @@ if (!gotSingleInstanceLock) {
   app.on('before-quit', () => {
     isQuitting = true
     windows?.markQuitting()
+    twitch?.shutdown()
     demo?.stop()
     shortcuts?.unregister()
     tray?.destroy()
@@ -145,6 +213,32 @@ if (!gotSingleInstanceLock) {
         if (chatStore.add(message)) {
           windows.sendToOverlay(IPC.chatMessage, message)
         }
+      })
+
+      twitch = new TwitchService(config, {
+        onMessage: (message) => {
+          if (chatStore.add(message)) {
+            windows.sendToOverlay(IPC.chatMessage, message)
+          }
+        },
+        onMessageRemoved: (messageId) => {
+          if (chatStore.remove(messageId)) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, messageId)
+          }
+        },
+        onPlatformClear: (platform) => {
+          const removed = chatStore.clearPlatform(platform)
+          for (const message of removed) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+          }
+        },
+        onUserClear: (platform, authorId) => {
+          const removed = chatStore.removeByAuthor(platform, authorId)
+          for (const message of removed) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+          }
+        },
+        onStatusChange: () => notifySettingsChanged()
       })
 
       shortcuts = new ShortcutManager({
@@ -189,10 +283,15 @@ if (!gotSingleInstanceLock) {
         chatStore,
         windows,
         shortcuts,
+        twitch,
         setDemoMode,
         setEditMode,
         setExcludeFromCapture,
         updateAppearance,
+        setTwitchClientId,
+        connectTwitch,
+        disconnectTwitch,
+        openTwitchVerification,
         notifySettingsChanged,
         quit
       })
@@ -202,6 +301,10 @@ if (!gotSingleInstanceLock) {
 
       if (config.get().demoMode) {
         demo.start()
+      }
+
+      if (process.env.SMOKE_TEST !== '1') {
+        void twitch.start()
       }
 
       void runSmokeTest(windows, shortcuts)
