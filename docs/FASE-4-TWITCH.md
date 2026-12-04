@@ -38,6 +38,8 @@ Scope richiesto: **`user:read:chat`**.
 ### 3. Rinnovo del token
 
 - L’access token Twitch dura circa **4 ore**.
+- Alla connessione l’app verifica il token con `GET https://id.twitch.tv/oauth2/validate` e
+  controlla che lo scope `user:read:chat` sia presente.
 - L’app lo rinnova in anticipo, qualche minuto prima della scadenza.
 - Il refresh token del Device Code Flow è **monouso**: a ogni rinnovo viene salvato quello nuovo.
 - Se il refresh token non è più valido (per esempio dopo **30 giorni di inattività**), l’app
