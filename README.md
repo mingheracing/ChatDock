@@ -4,23 +4,29 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Stato
 
-**Fase 2 completata** (in attesa di approvazione): l'app si avvia, mostra un overlay trasparente con messaggi demo, ha un'icona nella tray, una finestra impostazioni e un installer `.exe` per-utente.
+**Fase 3 completata** (in attesa di approvazione): l'overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica.
 
 Le connessioni reali alle tre piattaforme arriveranno nelle fasi successive.
 
 ## Cosa c'è in questa versione
 
-- Finestra sovrapposta **trasparente**, senza cornice, sempre sopra le altre applicazioni.
-- Spostamento dell'overlay trascinando l'intestazione; la posizione viene ricordata.
-- **Messaggi demo** di Twitch, YouTube e TikTok, con badge, colori e orario.
-- **Icona nella tray**: clic per mostrare/nascondere; menu con demo, impostazioni ed esci.
-- **Impostazioni**: modalità demo, mostra/nascondi overlay, reimposta posizione, avvio con Windows, cartella dati e informazioni tecniche.
+- Overlay **trasparente** senza cornice, sempre sopra le altre applicazioni.
+- **Click-through**: in modalità normale i clic passano al gioco o al programma sotto.
+- **Modalità modifica** con `Ctrl+Alt+E`: bordo viola, toolbar e maniglie per spostare e ridimensionare.
+- **Scorciatoie globali**:
+  - `Ctrl+Alt+E` — modalità modifica;
+  - `Ctrl+Alt+H` — mostra/nascondi overlay;
+  - `Ctrl+Alt+S` — impostazioni.
+- **Aspetto personalizzabile**: opacità dello sfondo, dimensione del testo e durata dei messaggi.
+- **Esclusione dalla cattura schermo** attivabile nelle impostazioni.
+- **Icona nella tray**: clic per mostrare/nascondere; menu con modifica, cattura, demo, impostazioni ed esci.
+- **Messaggi demo** di Twitch, YouTube e TikTok con badge, colori e orario.
 - **Installer** per-utente, senza richiesta di amministratore.
 
 ## Installazione
 
 1. Aprire la cartella `release`.
-2. Fare doppio clic su `StreamChat-Overlay-0.1.0-Setup.exe`.
+2. Fare doppio clic su `StreamChat-Overlay-0.2.0-Setup.exe`.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
 5. Al termine l'overlay appare in alto a destra e l'icona compare nella tray.
@@ -29,10 +35,13 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 
 ## Uso quotidiano
 
-- **Spostare l'overlay:** trascinare l'intestazione "Chat Unificata".
-- **Nascondere l'overlay:** clic sull'icona dell'occhio oppure clic sull'icona della tray.
-- **Riaprire l'overlay:** clic sull'icona della tray.
-- **Impostazioni:** ingranaggio nell'overlay, oppure tasto destro sull'icona della tray → **Impostazioni…**.
+- **Clic attraverso l'overlay:** è il comportamento normale; non serve fare nulla.
+- **Modificare l'overlay:** `Ctrl+Alt+E`, oppure tray → **Modalità modifica**.
+- **Spostare:** in modalità modifica, trascinare l'intestazione "Chat Unificata".
+- **Ridimensionare:** in modalità modifica, trascinare un bordo o un angolo.
+- **Uscire dalla modifica:** `Ctrl+Alt+E` oppure il pulsante con la spunta.
+- **Nascondere/riaprire:** `Ctrl+Alt+H` oppure clic sull'icona della tray.
+- **Impostazioni:** `Ctrl+Alt+S`, ingranaggio nell'overlay in modalità modifica, oppure tray → **Impostazioni…**.
 - **Uscire dall'app:** tasto destro sull'icona della tray → **Esci**. Chiudere le finestre non chiude l'app.
 
 ## Comandi per lo sviluppo
@@ -43,7 +52,7 @@ Su questo PC usare sempre `npm.cmd`, non `npm`.
 npm.cmd install      # installa le dipendenze
 npm.cmd run dev      # avvia l'app in sviluppo
 npm.cmd run build    # controlla e compila
-npm.cmd run smoke    # test automatico di avvio
+npm.cmd run smoke    # test automatico completo
 npm.cmd run dist     # crea l'installer in release/
 ```
 
@@ -52,24 +61,29 @@ npm.cmd run dist     # crea l'installer in release/
 - Controllo TypeScript e compilazione: superati.
 - Avvio in sviluppo: riuscito.
 - Test automatico in sviluppo, pacchettizzato e installato: `ok: true`.
-- Installazione e disinstallazione dell'installer NSIS: riuscite.
+- Click-through reale, modalità modifica, maniglie e ridimensionamento: verificati.
+- Scorciatoie `Ctrl+Alt+E`, `Ctrl+Alt+H` e `Ctrl+Alt+S`: verificate con invio tasti reale.
+- Aspetto e scadenza messaggi: verificati.
+- Esclusione cattura: stato dell'API verificato.
+- Installazione e disinstallazione NSIS: riuscite.
 - Avvio con Windows: attivazione e disattivazione verificate sull'app installata.
 
-Dettagli completi in `docs/FASE-2-BASE.md`.
+Dettagli completi in `docs/FASE-3-INTERATTIVO.md`.
 
 ## Limiti attuali
 
 - Solo messaggi demo: nessun account reale collegato.
-- Click-through, modalità modifica, ridimensionamento, scorciatoie globali, esclusione dalla cattura schermo e personalizzazione arrivano nella Fase 3.
+- L'esclusione dalla cattura può non funzionare con alcuni giochi o programmi di registrazione.
 - L'overlay non è garantito sopra giochi in fullscreen esclusivo o con anti-cheat.
 - L'installer non è firmato, quindi SmartScreen mostrerà un avviso.
 
 ## Documenti
 
 - `docs/FASE-1-PIANO.md` — piano completo, verifiche, rischi e limiti.
-- `docs/FASE-2-BASE.md` — cosa è stato costruito e testato nella Fase 2.
+- `docs/FASE-2-BASE.md` — base dell'app e overlay demo.
+- `docs/FASE-3-INTERATTIVO.md` — overlay interattivo e personalizzazione.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
 ## Prossimo passo
 
-**Fase 3:** rendere l'overlay interattivo e personalizzabile (modalità modifica, ridimensionamento, click-through, scorciatoie globali, persistenza, esclusione dalla cattura schermo e aspetto).
+**Fase 4:** collegare Twitch con Device Code Flow, EventSub WebSocket e chat reale, con rinnovo automatico del token e riconnessione.

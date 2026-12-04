@@ -7,9 +7,10 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 ## Stato attuale
 
 - **Fase 1: completata** (analisi documentazione, piano, rischi, decisioni).
-- **Fase 2: completata, in attesa di approvazione** (base Electron, overlay demo, tray, impostazioni, installer NSIS).
-- L'app compila, si avvia, si installa e si disinstalla; i test automatici sono superati.
-- Repository Git inizializzato; commit della Fase 1 presente.
+- **Fase 2: completata e approvata** (base Electron, overlay demo, tray, impostazioni, installer NSIS).
+- **Fase 3: completata, in attesa di approvazione** (overlay interattivo, click-through, ridimensionamento, scorciatoie globali, esclusione cattura, aspetto).
+- Versione attuale: **0.2.0**. L'app compila, si avvia, si installa e si disinstalla; i test automatici sono superati in sviluppo, pacchettizzata e installata.
+- Repository Git inizializzato; commit delle Fasi 1 e 2 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
 - Git non è sempre nel PATH delle shell non interattive: usare `C:\Program Files\Git\cmd\git.exe` se serve.
@@ -40,6 +41,18 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Test automatico:** `SMOKE_TEST=1` avvia l'app, verifica overlay e impostazioni, prova nascondi/mostra e (se installata) l'avvio con Windows; risultato in `%TEMP%\streamchat-smoke.json`.
 - **Installer:** NSIS per-utente, non firmato; output in `release/`.
 
+## Implementazione Fase 3
+
+- **Overlay interattivo:** `WindowManager` gestisce due modalità. Normale = click-through (`setIgnoreMouseEvents(true, { forward: true })`, cioè `WS_EX_TRANSPARENT` su Windows); modifica = finestra interattiva con bordo viola, toolbar e otto maniglie.
+- **Modalità modifica:** attivabile con `Ctrl+Alt+E`, tray o impostazioni. Non viene salvata: l'app riparte sempre in modalità normale. All'uscita l'overlay torna click-through.
+- **Spostamento e ridimensionamento:** trascinamento dell'intestazione (`-webkit-app-region: drag`); ridimensionamento via maniglie nel renderer che calcolano i nuovi limiti e li inviano al main con `setOverlayBounds`. Limiti 280×220 – 1000×1400 px, salvati in `config.json`.
+- **Scorciatoie globali** (`src/main/shortcuts.ts`, `globalShortcut`): `Ctrl+Alt+E` modifica, `Ctrl+Alt+H` mostra/nascondi, `Ctrl+Alt+S` impostazioni. Stato di registrazione esposto nelle impostazioni.
+- **Aspetto:** `appearance` in configurazione con `backgroundOpacity` 0–100 (default 45), `fontSize` 12–24 (default 16), `messageDurationSeconds` 10–300 (default 60). Applicato al renderer tramite variabili CSS; i messaggi più vecchi vengono rimossi da un timer nel renderer.
+- **Esclusione cattura:** `excludeFromCapture` chiama `win.setContentProtection()`; su Windows 10 2004+ corrisponde a `WDA_EXCLUDEFROMCAPTURE`.
+- **Payload IPC:** `SettingsChangedPayload` = `{ settings, overlayVisible, editMode, shortcuts }`; ogni modifica notifica overlay e impostazioni.
+- **Test automatico esteso:** verifica click-through reale (`GetWindowLongPtr`/`WS_EX_TRANSPARENT`), otto maniglie, trascinamento simulato della maniglia, ridimensionamento via IPC, scorciatoie globali con invio tasti reale (`keybd_event`), `isContentProtected`, aspetto calcolato, scadenza messaggi, avvio con Windows. Screenshot in `%TEMP%\streamchat-smoke.png`, `-edit.png`, `-settings.png`.
+- **Installer:** `release/StreamChat-Overlay-0.2.0-Setup.exe`.
+
 ## Assunzioni (da confermare)
 
 - Si leggono solo le live dei canali dell'utente.
@@ -51,9 +64,9 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 ## Fasi
 
 1. **Analisi e piano** — completata.
-2. **Base e overlay demo** — completata: scaffold, finestra trasparente, tray, messaggi demo, impostazioni, installer. In attesa di approvazione.
-3. **Overlay interattivo** — prossima: modifica, ridimensionamento, click-through, scorciatoie, persistenza, esclusione cattura, aspetto.
-4. **Twitch** — login Device Code, rinnovo token, EventSub, chat, cancellazioni, badge, emote native, live on/off, riconnessione.
+2. **Base e overlay demo** — completata e approvata: scaffold, finestra trasparente, tray, messaggi demo, impostazioni, installer.
+3. **Overlay interattivo** — completata: modalità modifica, click-through, ridimensionamento, scorciatoie globali, persistenza, esclusione cattura, aspetto. In attesa di approvazione.
+4. **Twitch** — prossima: login Device Code, rinnovo token, EventSub, chat, cancellazioni, badge, emote native, live on/off, riconnessione.
 5. **YouTube** — wizard Google Cloud Personal, OAuth PKCE, rinnovo token, scoperta live, `streamList`, controllo quota, riconnessione.
 6. **TikTok** — chiave Euler, connessione con username, chat, live on/off, riconnessione, isolamento errori.
 7. **Chat unificata ed emote** — timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
@@ -81,7 +94,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.1.0-Setup.exe`.
+- `dist`: crea `release/StreamChat-Overlay-0.2.0-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -95,4 +108,4 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-Fase 3: rendere l'overlay interattivo e personalizzabile (modalità modifica, ridimensionamento, click-through, scorciatoie globali, persistenza, esclusione dalla cattura schermo e aspetto). Attendere approvazione dell'utente dopo la Fase 2.
+Fase 4: collegare Twitch con Device Code Flow, EventSub WebSocket e chat reale, con rinnovo automatico del token e riconnessione. Attendere approvazione dell'utente dopo la Fase 3.

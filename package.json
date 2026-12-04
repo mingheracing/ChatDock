@@ -1,6 +1,6 @@
 {
   "name": "streamchat-overlay",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Chat unificata Twitch, YouTube e TikTok in una finestra sovrapposta.",
   "main": "./out/main/index.js",
   "author": "Progetto Chat",

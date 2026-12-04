@@ -57,3 +57,45 @@ export function FolderIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
     </svg>
   )
 }
+
+export function LockIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <rect x="4" y="10" width="16" height="10" rx="2" />
+      <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+    </svg>
+  )
+}
+
+export function EditIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  )
+}
+
+export function CheckIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="m4 12 5 5L20 6" />
+    </svg>
+  )
+}
+
+export function MinusIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M5 12h14" />
+    </svg>
+  )
+}
+
+export function PlusIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  )
+}

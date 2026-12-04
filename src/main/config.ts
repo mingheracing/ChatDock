@@ -1,13 +1,21 @@
 import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { AppSettings, OverlayBounds } from '../shared/types'
+import type { AppSettings, OverlayAppearance, OverlayBounds } from '../shared/types'
 
 const DEFAULT_BOUNDS: OverlayBounds = { width: 420, height: 600 }
+
+export const DEFAULT_APPEARANCE: OverlayAppearance = {
+  backgroundOpacity: 45,
+  fontSize: 16,
+  messageDurationSeconds: 60
+}
 
 const DEFAULT_SETTINGS: AppSettings = {
   demoMode: true,
   startWithWindows: false,
+  excludeFromCapture: false,
+  appearance: DEFAULT_APPEARANCE,
   overlayBounds: DEFAULT_BOUNDS
 }
 
@@ -19,17 +27,44 @@ function finiteNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value))
+}
+
 function sanitizeBounds(value: unknown): OverlayBounds {
   const raw = (value ?? {}) as Partial<OverlayBounds>
-  const width = Math.max(320, Math.min(900, Math.round(finiteNumber(raw.width) ?? DEFAULT_BOUNDS.width)))
-  const height = Math.max(240, Math.min(1200, Math.round(finiteNumber(raw.height) ?? DEFAULT_BOUNDS.height)))
+  const width = clamp(Math.round(finiteNumber(raw.width) ?? DEFAULT_BOUNDS.width), 280, 1000)
+  const height = clamp(Math.round(finiteNumber(raw.height) ?? DEFAULT_BOUNDS.height), 220, 1400)
   const x = finiteNumber(raw.x)
   const y = finiteNumber(raw.y)
   return {
     width,
     height,
-    ...(x !== undefined ? { x } : {}),
-    ...(y !== undefined ? { y } : {})
+    ...(x !== undefined ? { x: Math.round(x) } : {}),
+    ...(y !== undefined ? { y: Math.round(y) } : {})
+  }
+}
+
+function sanitizeAppearance(value: unknown): OverlayAppearance {
+  const raw = (value ?? {}) as Partial<OverlayAppearance>
+  return {
+    backgroundOpacity: clamp(
+      Math.round(finiteNumber(raw.backgroundOpacity) ?? DEFAULT_APPEARANCE.backgroundOpacity),
+      0,
+      100
+    ),
+    fontSize: clamp(
+      Math.round(finiteNumber(raw.fontSize) ?? DEFAULT_APPEARANCE.fontSize),
+      12,
+      24
+    ),
+    messageDurationSeconds: clamp(
+      Math.round(
+        finiteNumber(raw.messageDurationSeconds) ?? DEFAULT_APPEARANCE.messageDurationSeconds
+      ),
+      10,
+      300
+    )
   }
 }
 
@@ -50,14 +85,24 @@ export class ConfigStore {
     const nextBounds = patch.overlayBounds
       ? sanitizeBounds({ ...this.data.overlayBounds, ...patch.overlayBounds })
       : this.data.overlayBounds
+    const nextAppearance = patch.appearance
+      ? sanitizeAppearance({ ...this.data.appearance, ...patch.appearance })
+      : this.data.appearance
 
     this.data = {
       ...this.data,
       ...patch,
-      overlayBounds: nextBounds
+      overlayBounds: nextBounds,
+      appearance: nextAppearance
     }
     this.save()
     return this.get()
+  }
+
+  updateAppearance(patch: Partial<OverlayAppearance>): AppSettings {
+    return this.update({
+      appearance: sanitizeAppearance({ ...this.data.appearance, ...patch })
+    })
   }
 
   private load(): AppSettings {
@@ -72,6 +117,11 @@ export class ConfigStore {
           typeof parsed.startWithWindows === 'boolean'
             ? parsed.startWithWindows
             : DEFAULT_SETTINGS.startWithWindows,
+        excludeFromCapture:
+          typeof parsed.excludeFromCapture === 'boolean'
+            ? parsed.excludeFromCapture
+            : DEFAULT_SETTINGS.excludeFromCapture,
+        appearance: sanitizeAppearance(parsed.appearance),
         overlayBounds: sanitizeBounds(parsed.overlayBounds)
       }
     } catch (error) {

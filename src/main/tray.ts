@@ -5,6 +5,10 @@ export interface TrayActions {
   toggleOverlay: () => void
   isDemoMode: () => boolean
   setDemoMode: (enabled: boolean) => void
+  isEditMode: () => boolean
+  setEditMode: (enabled: boolean) => void
+  isExcludeFromCapture: () => boolean
+  setExcludeFromCapture: (enabled: boolean) => void
   openSettings: () => void
   quit: () => void
 }
@@ -35,8 +39,20 @@ export class TrayController {
 
     const menu = Menu.buildFromTemplate([
       {
-        label: 'Mostra/Nascondi overlay',
+        label: 'Mostra/Nascondi overlay  (Ctrl+Alt+H)',
         click: () => this.actions.toggleOverlay()
+      },
+      {
+        label: 'Modalità modifica  (Ctrl+Alt+E)',
+        type: 'checkbox',
+        checked: this.actions.isEditMode(),
+        click: (item) => this.actions.setEditMode(item.checked)
+      },
+      {
+        label: 'Nascondi dalla cattura schermo',
+        type: 'checkbox',
+        checked: this.actions.isExcludeFromCapture(),
+        click: (item) => this.actions.setExcludeFromCapture(item.checked)
       },
       {
         label: 'Modalità demo',
@@ -46,7 +62,7 @@ export class TrayController {
       },
       { type: 'separator' },
       {
-        label: 'Impostazioni…',
+        label: 'Impostazioni…  (Ctrl+Alt+S)',
         click: () => this.actions.openSettings()
       },
       { type: 'separator' },

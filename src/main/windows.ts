@@ -1,19 +1,39 @@
 import { app, BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 import { IPC } from '../shared/constants'
-import type { AppSettings } from '../shared/types'
+import type { AppSettings, OverlayBounds } from '../shared/types'
 import type { ConfigStore } from './config'
 import { resourcePath } from './paths'
 
 type WindowType = 'overlay' | 'settings'
 
+const DEFAULT_WIDTH = 420
+const DEFAULT_HEIGHT = 600
+const MIN_WIDTH = 280
+const MIN_HEIGHT = 220
+const MAX_WIDTH = 1000
+const MAX_HEIGHT = 1400
+const MIN_VISIBLE = 80
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value))
+}
+
+function finiteNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
 export class WindowManager {
   private overlayWindow: BrowserWindow | null = null
   private settingsWindow: BrowserWindow | null = null
   private moveTimer: ReturnType<typeof setTimeout> | null = null
+  private editMode = false
   private quitting = false
 
-  constructor(private readonly config: ConfigStore) {}
+  constructor(
+    private readonly config: ConfigStore,
+    private readonly onBoundsChanged?: () => void
+  ) {}
 
   createOverlay(): BrowserWindow {
     if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
@@ -65,12 +85,23 @@ export class WindowManager {
     win.setFullScreenable(false)
 
     win.once('ready-to-show', () => {
-      if (!this.quitting) {
+      if (this.quitting) {
+        return
+      }
+      this.applyOverlayMode()
+      if (this.editMode) {
+        win.show()
+        win.focus()
+      } else {
         win.showInactive()
       }
     })
 
     win.on('moved', () => {
+      this.scheduleBoundsSave()
+    })
+
+    win.on('resize', () => {
       this.scheduleBoundsSave()
     })
 
@@ -112,7 +143,7 @@ export class WindowManager {
 
     const win = new BrowserWindow({
       width: 780,
-      height: 720,
+      height: 760,
       minWidth: 680,
       minHeight: 560,
       title: 'Impostazioni — Chat Unificata',
@@ -177,7 +208,14 @@ export class WindowManager {
       this.overlayWindow && !this.overlayWindow.isDestroyed()
         ? this.overlayWindow
         : this.createOverlay()
-    win.showInactive()
+
+    this.applyOverlayMode()
+    if (this.editMode) {
+      win.show()
+      win.focus()
+    } else {
+      win.showInactive()
+    }
     win.moveTop()
   }
 
@@ -200,6 +238,80 @@ export class WindowManager {
     return this.overlayWindow?.isVisible() ?? false
   }
 
+  setEditMode(enabled: boolean): boolean {
+    this.editMode = enabled
+    const win =
+      this.overlayWindow && !this.overlayWindow.isDestroyed()
+        ? this.overlayWindow
+        : this.createOverlay()
+
+    this.applyOverlayMode()
+    if (enabled) {
+      win.show()
+      win.focus()
+    } else if (win.isVisible()) {
+      win.showInactive()
+    }
+    return this.editMode
+  }
+
+  getEditMode(): boolean {
+    return this.editMode
+  }
+
+  applyContentProtection(): void {
+    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
+      this.overlayWindow.setContentProtection(this.config.get().excludeFromCapture)
+    }
+  }
+
+  getOverlayBounds(): OverlayBounds {
+    const win = this.overlayWindow
+    if (win && !win.isDestroyed()) {
+      const bounds = win.getBounds()
+      return {
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height
+      }
+    }
+    return this.resolveOverlayBounds()
+  }
+
+  setOverlayBounds(bounds: OverlayBounds): OverlayBounds {
+    const win = this.overlayWindow
+    if (!win || win.isDestroyed()) {
+      return this.getOverlayBounds()
+    }
+
+    const current = win.getBounds()
+    const width = clamp(
+      Math.round(finiteNumber(bounds.width) ?? current.width),
+      MIN_WIDTH,
+      MAX_WIDTH
+    )
+    const height = clamp(
+      Math.round(finiteNumber(bounds.height) ?? current.height),
+      MIN_HEIGHT,
+      MAX_HEIGHT
+    )
+    let x = Math.round(finiteNumber(bounds.x) ?? current.x)
+    let y = Math.round(finiteNumber(bounds.y) ?? current.y)
+
+    const display = screen.getDisplayNearestPoint({
+      x: x + Math.round(width / 2),
+      y: y + Math.round(height / 2)
+    })
+    const area = display.workArea
+    x = clamp(x, area.x - width + MIN_VISIBLE, area.x + area.width - MIN_VISIBLE)
+    y = clamp(y, area.y, area.y + area.height - MIN_VISIBLE)
+
+    win.setBounds({ x, y, width, height })
+    this.scheduleBoundsSave()
+    return { x, y, width, height }
+  }
+
   openSettings(): BrowserWindow {
     const win = this.createSettings()
     win.show()
@@ -208,12 +320,12 @@ export class WindowManager {
   }
 
   resetOverlayPosition(): AppSettings {
-    const current = this.config.get().overlayBounds
-    const next = this.getDefaultBounds(current.width, current.height)
+    const next = this.getDefaultBounds(DEFAULT_WIDTH, DEFAULT_HEIGHT)
     this.config.update({ overlayBounds: next })
     if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      this.overlayWindow.setPosition(next.x, next.y)
+      this.overlayWindow.setBounds(next)
     }
+    this.onBoundsChanged?.()
     return this.config.get()
   }
 
@@ -258,6 +370,16 @@ export class WindowManager {
   quit(): void {
     this.quitting = true
     app.quit()
+  }
+
+  private applyOverlayMode(): void {
+    const win = this.overlayWindow
+    if (!win || win.isDestroyed()) {
+      return
+    }
+    win.setIgnoreMouseEvents(!this.editMode, { forward: true })
+    win.setFocusable(this.editMode)
+    win.setContentProtection(this.config.get().excludeFromCapture)
   }
 
   private loadWindow(win: BrowserWindow, type: WindowType): void {
@@ -318,6 +440,7 @@ export class WindowManager {
       const [x, y] = win.getPosition()
       const [width, height] = win.getSize()
       this.config.update({ overlayBounds: { x, y, width, height } })
+      this.onBoundsChanged?.()
     }, 250)
   }
 }

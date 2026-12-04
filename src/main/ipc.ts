@@ -1,17 +1,88 @@
 import { app, ipcMain, shell } from 'electron'
 import { IPC } from '../shared/constants'
-import type { AppInfo, AppSettings, ChatMessage } from '../shared/types'
+import type {
+  AppInfo,
+  AppSettings,
+  ChatMessage,
+  OverlayAppearance,
+  OverlayBounds,
+  ShortcutsStatus
+} from '../shared/types'
 import type { ChatStore } from './chat-store'
 import type { ConfigStore } from './config'
+import type { ShortcutManager } from './shortcuts'
 import type { WindowManager } from './windows'
 
 export interface IpcDependencies {
   config: ConfigStore
   chatStore: ChatStore
   windows: WindowManager
+  shortcuts: ShortcutManager
   setDemoMode: (enabled: boolean) => AppSettings
+  setEditMode: (enabled: boolean) => boolean
+  setExcludeFromCapture: (enabled: boolean) => AppSettings
+  updateAppearance: (patch: Partial<OverlayAppearance>) => AppSettings
   notifySettingsChanged: () => void
   quit: () => void
+}
+
+function requireBoolean(value: unknown): boolean {
+  if (typeof value !== 'boolean') {
+    throw new Error('Valore non valido.')
+  }
+  return value
+}
+
+function parseAppearancePatch(value: unknown): Partial<OverlayAppearance> {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Aspetto non valido.')
+  }
+  const raw = value as Record<string, unknown>
+  const patch: Partial<OverlayAppearance> = {}
+
+  for (const key of ['backgroundOpacity', 'fontSize', 'messageDurationSeconds'] as const) {
+    if (!(key in raw)) {
+      continue
+    }
+    const number = raw[key]
+    if (typeof number !== 'number' || !Number.isFinite(number)) {
+      throw new Error(`Valore non valido per ${key}.`)
+    }
+    patch[key] = number
+  }
+
+  if (Object.keys(patch).length === 0) {
+    throw new Error('Nessuna impostazione dell’aspetto da aggiornare.')
+  }
+  return patch
+}
+
+function parseBounds(value: unknown): OverlayBounds {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Dimensioni non valide.')
+  }
+  const raw = value as Record<string, unknown>
+  const width = raw.width
+  const height = raw.height
+  if (typeof width !== 'number' || !Number.isFinite(width)) {
+    throw new Error('Larghezza non valida.')
+  }
+  if (typeof height !== 'number' || !Number.isFinite(height)) {
+    throw new Error('Altezza non valida.')
+  }
+
+  const bounds: OverlayBounds = { width, height }
+  for (const key of ['x', 'y'] as const) {
+    const number = raw[key]
+    if (number === undefined) {
+      continue
+    }
+    if (typeof number !== 'number' || !Number.isFinite(number)) {
+      throw new Error(`Posizione ${key} non valida.`)
+    }
+    bounds[key] = number
+  }
+  return bounds
 }
 
 export function registerIpc(dependencies: IpcDependencies): void {
@@ -42,29 +113,46 @@ export function registerIpc(dependencies: IpcDependencies): void {
 
   handle(IPC.getRecentMessages, (): ChatMessage[] => dependencies.chatStore.getAll())
 
-  handle(IPC.setDemoMode, (enabled): AppSettings => {
-    if (typeof enabled !== 'boolean') {
-      throw new Error('Valore non valido.')
-    }
-    return dependencies.setDemoMode(enabled)
-  })
+  handle(IPC.setDemoMode, (enabled): AppSettings =>
+    dependencies.setDemoMode(requireBoolean(enabled))
+  )
 
   handle(IPC.setStartWithWindows, (enabled): AppSettings => {
-    if (typeof enabled !== 'boolean') {
-      throw new Error('Valore non valido.')
-    }
+    const value = requireBoolean(enabled)
     if (!app.isPackaged) {
       throw new Error('L’avvio con Windows è disponibile solo nell’app installata.')
     }
     app.setLoginItemSettings({
-      openAtLogin: enabled,
+      openAtLogin: value,
       path: process.execPath,
       args: []
     })
-    dependencies.config.update({ startWithWindows: enabled })
+    dependencies.config.update({ startWithWindows: value })
     dependencies.notifySettingsChanged()
     return dependencies.config.get()
   })
+
+  handle(IPC.setExcludeFromCapture, (enabled): AppSettings =>
+    dependencies.setExcludeFromCapture(requireBoolean(enabled))
+  )
+
+  handle(IPC.updateAppearance, (patch): AppSettings =>
+    dependencies.updateAppearance(parseAppearancePatch(patch))
+  )
+
+  handle(IPC.getEditMode, (): boolean => dependencies.windows.getEditMode())
+
+  handle(IPC.setEditMode, (enabled): boolean =>
+    dependencies.setEditMode(requireBoolean(enabled))
+  )
+
+  handle(IPC.getOverlayBounds, (): OverlayBounds => dependencies.windows.getOverlayBounds())
+
+  handle(IPC.setOverlayBounds, (bounds): OverlayBounds =>
+    dependencies.windows.setOverlayBounds(parseBounds(bounds))
+  )
+
+  handle(IPC.getShortcuts, (): ShortcutsStatus => dependencies.shortcuts.getStatus())
 
   handle(IPC.toggleOverlay, (): boolean => {
     const visible = dependencies.windows.toggleOverlay()

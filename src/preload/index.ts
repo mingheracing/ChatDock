@@ -5,7 +5,10 @@ import type {
   AppSettings,
   ChatApi,
   ChatMessage,
-  SettingsChangedPayload
+  OverlayAppearance,
+  OverlayBounds,
+  SettingsChangedPayload,
+  ShortcutsStatus
 } from '../shared/types'
 
 const api: ChatApi = {
@@ -15,6 +18,16 @@ const api: ChatApi = {
   setDemoMode: (enabled) => ipcRenderer.invoke(IPC.setDemoMode, enabled) as Promise<AppSettings>,
   setStartWithWindows: (enabled) =>
     ipcRenderer.invoke(IPC.setStartWithWindows, enabled) as Promise<AppSettings>,
+  setExcludeFromCapture: (enabled) =>
+    ipcRenderer.invoke(IPC.setExcludeFromCapture, enabled) as Promise<AppSettings>,
+  updateAppearance: (patch) =>
+    ipcRenderer.invoke(IPC.updateAppearance, patch) as Promise<AppSettings>,
+  getEditMode: () => ipcRenderer.invoke(IPC.getEditMode) as Promise<boolean>,
+  setEditMode: (enabled) => ipcRenderer.invoke(IPC.setEditMode, enabled) as Promise<boolean>,
+  getOverlayBounds: () => ipcRenderer.invoke(IPC.getOverlayBounds) as Promise<OverlayBounds>,
+  setOverlayBounds: (bounds) =>
+    ipcRenderer.invoke(IPC.setOverlayBounds, bounds) as Promise<OverlayBounds>,
+  getShortcuts: () => ipcRenderer.invoke(IPC.getShortcuts) as Promise<ShortcutsStatus>,
   toggleOverlay: () => ipcRenderer.invoke(IPC.toggleOverlay) as Promise<boolean>,
   showOverlay: () => ipcRenderer.invoke(IPC.showOverlay) as Promise<boolean>,
   hideOverlay: () => ipcRenderer.invoke(IPC.hideOverlay) as Promise<boolean>,

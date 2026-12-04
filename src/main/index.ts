@@ -1,11 +1,16 @@
 import { app, Menu } from 'electron'
 import { APP_ID, APP_NAME, IPC } from '../shared/constants'
-import type { AppSettings, SettingsChangedPayload } from '../shared/types'
+import type {
+  AppSettings,
+  OverlayAppearance,
+  SettingsChangedPayload
+} from '../shared/types'
 import { ChatStore } from './chat-store'
 import { ConfigStore } from './config'
 import { DemoService } from './demo'
 import { registerIpc } from './ipc'
 import { applySecurityPolicies, hardenWebContents } from './security'
+import { emptyShortcutsStatus, ShortcutManager } from './shortcuts'
 import { runSmokeTest } from './smoke'
 import { TrayController } from './tray'
 import { WindowManager } from './windows'
@@ -23,6 +28,7 @@ if (!gotSingleInstanceLock) {
   let chatStore: ChatStore
   let demo: DemoService
   let windows: WindowManager
+  let shortcuts: ShortcutManager
   let tray: TrayController
   let isQuitting = false
 
@@ -30,11 +36,11 @@ if (!gotSingleInstanceLock) {
     if (!config || !windows) {
       return
     }
-    const settings = config.get()
     const payload: SettingsChangedPayload = {
-      demoMode: settings.demoMode,
-      startWithWindows: settings.startWithWindows,
-      overlayVisible: windows.isOverlayVisible()
+      settings: config.get(),
+      overlayVisible: windows.isOverlayVisible(),
+      editMode: windows.getEditMode(),
+      shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus()
     }
     windows.sendToAll(IPC.settingsChanged, payload)
   }
@@ -59,9 +65,40 @@ if (!gotSingleInstanceLock) {
     return settings
   }
 
+  const setEditMode = (enabled: boolean): boolean => {
+    if (!windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const next = windows.setEditMode(enabled)
+    notifySettingsChanged()
+    tray?.refresh()
+    return next
+  }
+
+  const setExcludeFromCapture = (enabled: boolean): AppSettings => {
+    if (!config || !windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = config.update({ excludeFromCapture: enabled })
+    windows.applyContentProtection()
+    notifySettingsChanged()
+    tray?.refresh()
+    return settings
+  }
+
+  const updateAppearance = (patch: Partial<OverlayAppearance>): AppSettings => {
+    if (!config) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = config.updateAppearance(patch)
+    notifySettingsChanged()
+    return settings
+  }
+
   const quit = (): void => {
     isQuitting = true
     demo?.stop()
+    shortcuts?.unregister()
     tray?.destroy()
     if (windows) {
       windows.quit()
@@ -88,6 +125,7 @@ if (!gotSingleInstanceLock) {
     isQuitting = true
     windows?.markQuitting()
     demo?.stop()
+    shortcuts?.unregister()
     tray?.destroy()
   })
 
@@ -102,12 +140,26 @@ if (!gotSingleInstanceLock) {
 
       config = new ConfigStore()
       chatStore = new ChatStore()
-      windows = new WindowManager(config)
+      windows = new WindowManager(config, () => notifySettingsChanged())
       demo = new DemoService((message) => {
         if (chatStore.add(message)) {
           windows.sendToOverlay(IPC.chatMessage, message)
         }
       })
+
+      shortcuts = new ShortcutManager({
+        toggleEditMode: () => {
+          setEditMode(!windows.getEditMode())
+        },
+        toggleOverlay: () => {
+          windows.toggleOverlay()
+          notifySettingsChanged()
+        },
+        openSettings: () => {
+          windows.openSettings()
+        }
+      })
+      shortcuts.register()
 
       tray = new TrayController({
         toggleOverlay: () => {
@@ -117,6 +169,14 @@ if (!gotSingleInstanceLock) {
         isDemoMode: () => config.get().demoMode,
         setDemoMode: (enabled) => {
           setDemoMode(enabled)
+        },
+        isEditMode: () => windows.getEditMode(),
+        setEditMode: (enabled) => {
+          setEditMode(enabled)
+        },
+        isExcludeFromCapture: () => config.get().excludeFromCapture,
+        setExcludeFromCapture: (enabled) => {
+          setExcludeFromCapture(enabled)
         },
         openSettings: () => {
           windows.openSettings()
@@ -128,7 +188,11 @@ if (!gotSingleInstanceLock) {
         config,
         chatStore,
         windows,
+        shortcuts,
         setDemoMode,
+        setEditMode,
+        setExcludeFromCapture,
+        updateAppearance,
         notifySettingsChanged,
         quit
       })
@@ -140,7 +204,7 @@ if (!gotSingleInstanceLock) {
         demo.start()
       }
 
-      void runSmokeTest(windows)
+      void runSmokeTest(windows, shortcuts)
     })
     .catch((error) => {
       console.error('Avvio dell’app fallito.', error)

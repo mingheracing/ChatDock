@@ -31,9 +31,20 @@ export interface OverlayBounds {
   height: number
 }
 
+export interface OverlayAppearance {
+  /** Opacità dello sfondo dell'overlay, da 0 a 100. */
+  backgroundOpacity: number
+  /** Dimensione del testo dei messaggi in pixel, da 12 a 24. */
+  fontSize: number
+  /** Dopo quanti secondi un messaggio scompare, da 10 a 300. */
+  messageDurationSeconds: number
+}
+
 export interface AppSettings {
   demoMode: boolean
   startWithWindows: boolean
+  excludeFromCapture: boolean
+  appearance: OverlayAppearance
   overlayBounds: OverlayBounds
 }
 
@@ -48,10 +59,21 @@ export interface AppInfo {
   userDataPath: string
 }
 
+export type ShortcutAction = 'editMode' | 'toggleOverlay' | 'openSettings'
+
+export interface ShortcutInfo {
+  action: ShortcutAction
+  accelerator: string
+  registered: boolean
+}
+
+export type ShortcutsStatus = Record<ShortcutAction, ShortcutInfo>
+
 export interface SettingsChangedPayload {
-  demoMode: boolean
-  startWithWindows: boolean
+  settings: AppSettings
   overlayVisible: boolean
+  editMode: boolean
+  shortcuts: ShortcutsStatus
 }
 
 export interface ChatApi {
@@ -60,6 +82,13 @@ export interface ChatApi {
   getRecentMessages: () => Promise<ChatMessage[]>
   setDemoMode: (enabled: boolean) => Promise<AppSettings>
   setStartWithWindows: (enabled: boolean) => Promise<AppSettings>
+  setExcludeFromCapture: (enabled: boolean) => Promise<AppSettings>
+  updateAppearance: (patch: Partial<OverlayAppearance>) => Promise<AppSettings>
+  getEditMode: () => Promise<boolean>
+  setEditMode: (enabled: boolean) => Promise<boolean>
+  getOverlayBounds: () => Promise<OverlayBounds>
+  setOverlayBounds: (bounds: OverlayBounds) => Promise<OverlayBounds>
+  getShortcuts: () => Promise<ShortcutsStatus>
   toggleOverlay: () => Promise<boolean>
   showOverlay: () => Promise<boolean>
   hideOverlay: () => Promise<boolean>

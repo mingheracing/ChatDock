@@ -13,6 +13,8 @@ export function MessageItem({ message }: { message: ChatMessage }): React.JSX.El
   return (
     <article
       className="message"
+      data-message-id={message.id}
+      data-timestamp={message.timestamp}
       style={{ '--platform-color': meta.color } as CSSProperties}
     >
       <div className="message-rail" />
