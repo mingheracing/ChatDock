@@ -9,7 +9,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 1: completata** (analisi documentazione, piano, rischi, decisioni).
 - **Fase 2: completata e approvata** (base Electron, overlay demo, tray, impostazioni, installer NSIS).
 - **Fase 3: completata, in attesa di approvazione** (overlay interattivo, click-through, ridimensionamento, scorciatoie globali, esclusione cattura, aspetto).
-- Versione attuale: **0.2.0**. L'app compila, si avvia, si installa e si disinstalla; i test automatici sono superati in sviluppo, pacchettizzata e installata.
+- Versione attuale: **0.2.1** (revisione grafica della Fase 3). L'app compila, si avvia, si installa e si disinstalla; i test automatici sono superati in sviluppo, pacchettizzata e installata.
 - Repository Git inizializzato; commit delle Fasi 1 e 2 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -51,7 +51,15 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Esclusione cattura:** `excludeFromCapture` chiama `win.setContentProtection()`; su Windows 10 2004+ corrisponde a `WDA_EXCLUDEFROMCAPTURE`.
 - **Payload IPC:** `SettingsChangedPayload` = `{ settings, overlayVisible, editMode, shortcuts }`; ogni modifica notifica overlay e impostazioni.
 - **Test automatico esteso:** verifica click-through reale (`GetWindowLongPtr`/`WS_EX_TRANSPARENT`), otto maniglie, trascinamento simulato della maniglia, ridimensionamento via IPC, scorciatoie globali con invio tasti reale (`keybd_event`), `isContentProtected`, aspetto calcolato, scadenza messaggi, avvio con Windows. Screenshot in `%TEMP%\streamchat-smoke.png`, `-edit.png`, `-settings.png`.
-- **Installer:** `release/StreamChat-Overlay-0.2.0-Setup.exe`.
+- **Installer:** `release/StreamChat-Overlay-0.2.1-Setup.exe`.
+
+## Revisione grafica 0.2.1
+
+- Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
+- Rimossi: bagliori, ombre, gradienti, `backdrop-filter`, animazioni, avatar, barra colorata del messaggio, striscia piattaforme, piè di pagina, pallini decorativi.
+- Aggiunto `src/renderer/src/components/PlatformIcon.tsx` con i loghi SVG di Twitch, YouTube e TikTok, colorati con `--platform-color`.
+- Sfondo overlay nero puro con opacità regolabile; impostazioni appiattite (niente gradienti/ombre).
+- Il test automatico verifica anche la presenza dei tre loghi (`data-platform`).
 
 ## Assunzioni (da confermare)
 
@@ -94,7 +102,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.2.0-Setup.exe`.
+- `dist`: crea `release/StreamChat-Overlay-0.2.1-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 

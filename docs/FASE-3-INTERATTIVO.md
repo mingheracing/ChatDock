@@ -91,11 +91,24 @@ Verifiche contenute nel test automatico:
 - Avvio con Windows: attivazione e disattivazione verificate sull'app installata.
 - Installazione e disinstallazione NSIS: riuscite, cartella rimossa.
 
+## Revisione grafica (versione 0.2.1)
+
+Su richiesta dell'utente l'aspetto è stato reso essenziale:
+
+- rimossi bagliori (glow), ombre, gradienti, sfocatura dello sfondo e animazioni;
+- rimossi avatar, barra colorata laterale, striscia delle piattaforme, piè di pagina e pallini decorativi;
+- restano solo: titolo discreto, stato Demo/Offline, nome autore, badge, orario e testo del messaggio;
+- al posto delle sigle "TW/YT/TT" ci sono i **loghi reali** di Twitch, YouTube e TikTok (SVG) accanto al nome;
+- sfondo nero puro con opacità regolabile (predefinita 45%);
+- anche le impostazioni sono state appiattite: niente gradienti né ombre.
+
+Verifiche della revisione: typecheck, build, test automatico in sviluppo, pacchettizzato e installato tutti `ok: true`; il test controlla ora anche la presenza dei tre loghi.
+
 ## Dati dell'installer
 
-- File: `release/StreamChat-Overlay-0.2.0-Setup.exe`
-- Dimensione: 122.398.453 byte (circa 116,7 MB)
-- SHA-256: `A31EFF96ADCFD35C631A9E02400F3CCF1D37CDFC41C68B0A8C6D57E53AFD01B2`
+- File: `release/StreamChat-Overlay-0.2.1-Setup.exe`
+- Dimensione: 122.397.644 byte (circa 116,7 MB)
+- SHA-256: `6F2B2F64D7CD20FF53504A0714400B6E8DADFA06B4726FFE225D460EC5BDD5F9`
 - Firma: **non firmata** (atteso, budget zero). SmartScreen mostrerà un avviso.
 
 ## Limiti di questa fase
@@ -107,7 +120,7 @@ Verifiche contenute nel test automatico:
 
 ## Come provare a mano
 
-1. Installare `release/StreamChat-Overlay-0.2.0-Setup.exe` (SmartScreen → **Ulteriori informazioni** → **Esegui comunque**).
+1. Installare `release/StreamChat-Overlay-0.2.1-Setup.exe` (SmartScreen → **Ulteriori informazioni** → **Esegui comunque**).
 2. L'overlay appare in alto a destra con i messaggi demo.
 3. Provare a cliccare su un'altra finestra attraverso l'overlay: i clic devono passare.
 4. Premere `Ctrl+Alt+E`: l'overlay mostra bordo viola, toolbar e maniglie.

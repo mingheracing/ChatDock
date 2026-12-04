@@ -1,24 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
-import { PLATFORM_META } from '../../shared/constants'
 import type {
   AppSettings,
   ChatMessage,
   OverlayAppearance,
   OverlayBounds,
-  Platform,
   ShortcutsStatus
 } from '../../shared/types'
 import { IconButton } from './components/IconButton'
-import {
-  CheckIcon,
-  EditIcon,
-  EyeOffIcon,
-  LockIcon,
-  MinusIcon,
-  PlusIcon,
-  SettingsIcon
-} from './components/Icons'
+import { CheckIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
 import { MessageItem } from './components/MessageItem'
 
 const MAX_RENDERED = 100
@@ -319,14 +309,6 @@ export function OverlayApp(): React.JSX.Element {
     [editMode]
   )
 
-  const counts = useMemo(() => {
-    const result: Record<Platform, number> = { twitch: 0, youtube: 0, tiktok: 0 }
-    for (const message of messages) {
-      result[message.platform] += 1
-    }
-    return result
-  }, [messages])
-
   const shellStyle = {
     '--panel-alpha': (appearance.backgroundOpacity / 100).toFixed(2),
     '--message-font-size': `${appearance.fontSize}px`
@@ -336,25 +318,9 @@ export function OverlayApp(): React.JSX.Element {
     <div className={`overlay-stage${editMode ? ' is-editing' : ''}`}>
       <div className={`overlay-shell${editMode ? ' is-editing' : ''}`} style={shellStyle}>
         <header className="overlay-header">
-          <div className="brand">
-            <span className="brand-mark" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-            <div className="brand-text">
-              <div className="brand-title">Chat Unificata</div>
-              <div className="brand-subtitle">
-                {demoMode ? 'Modalità demo' : 'In attesa di connessione'}
-              </div>
-            </div>
-          </div>
-
+          <div className="overlay-title">Chat Unificata</div>
           <div className="header-actions">
-            <span className={`live-pill${demoMode ? ' is-demo' : ''}`}>
-              <span className="live-dot" />
-              {demoMode ? 'DEMO' : 'OFFLINE'}
-            </span>
+            <span className="overlay-status">{demoMode ? 'Demo' : 'Offline'}</span>
             {editMode ? (
               <>
                 <IconButton
@@ -374,12 +340,7 @@ export function OverlayApp(): React.JSX.Element {
                   <EyeOffIcon />
                 </IconButton>
               </>
-            ) : (
-              <span className="locked-pill" title="Premi Ctrl+Alt+E per modificare l’overlay">
-                <LockIcon />
-                Ctrl+Alt+E
-              </span>
-            )}
+            ) : null}
           </div>
         </header>
 
@@ -401,6 +362,9 @@ export function OverlayApp(): React.JSX.Element {
             <span className="edit-size">
               {bounds ? `${Math.round(bounds.width)}×${Math.round(bounds.height)}` : '—'}
             </span>
+            {shortcuts && !shortcuts.editMode.registered ? (
+              <span className="edit-warning">Ctrl+Alt+E non disponibile</span>
+            ) : null}
             <IconButton
               label="Fine modifica"
               className="edit-done"
@@ -411,23 +375,6 @@ export function OverlayApp(): React.JSX.Element {
           </div>
         ) : null}
 
-        <div className="platform-strip">
-          {(Object.keys(PLATFORM_META) as Platform[]).map((platform) => {
-            const meta = PLATFORM_META[platform]
-            return (
-              <div
-                className="platform-chip"
-                key={platform}
-                style={{ '--platform-color': meta.color } as CSSProperties}
-              >
-                <span className="platform-dot" />
-                <span className="platform-name">{meta.label}</span>
-                <span className="platform-count">{counts[platform]}</span>
-              </div>
-            )
-          })}
-        </div>
-
         <main
           className="message-list"
           ref={listRef}
@@ -437,25 +384,13 @@ export function OverlayApp(): React.JSX.Element {
           aria-label="Messaggi della chat unificata"
         >
           {messages.length === 0 ? (
-            <EmptyState demoMode={demoMode} />
+            <div className="empty-state">
+              {demoMode ? 'In attesa dei messaggi demo…' : 'Nessun messaggio'}
+            </div>
           ) : (
             messages.map((message) => <MessageItem key={message.id} message={message} />)
           )}
         </main>
-
-        <footer className="overlay-footer">
-          <span className="footer-hint">
-            {editMode
-              ? 'Trascina i bordi per ridimensionare'
-              : shortcuts && !shortcuts.editMode.registered
-                ? 'Scorciatoia Ctrl+Alt+E non disponibile'
-                : 'Ctrl+Alt+E per modificare · Ctrl+Alt+H mostra/nascondi'}
-          </span>
-          <span className="footer-status">
-            <span className={`status-dot${demoMode ? ' online' : ''}`} />
-            {demoMode ? 'Demo attiva' : 'Nessun account collegato'}
-          </span>
-        </footer>
 
         {editMode
           ? RESIZE_DIRECTIONS.map((direction) => (
@@ -468,22 +403,6 @@ export function OverlayApp(): React.JSX.Element {
             ))
           : null}
       </div>
-    </div>
-  )
-}
-
-function EmptyState({ demoMode }: { demoMode: boolean }): React.JSX.Element {
-  return (
-    <div className="empty-state">
-      <div className="empty-icon" aria-hidden="true">
-        💬
-      </div>
-      <h2>{demoMode ? 'Sto preparando i messaggi demo…' : 'Nessun messaggio'}</h2>
-      <p>
-        {demoMode
-          ? 'Tra un istante vedrai le chat di Twitch, YouTube e TikTok.'
-          : 'Attiva la modalità demo dalla tray oppure collega un account nelle prossime fasi.'}
-      </p>
     </div>
   )
 }

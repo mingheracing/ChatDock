@@ -230,7 +230,7 @@ export function SettingsApp(): React.JSX.Element {
         <div>
           <div className="eyebrow">StreamChat Overlay</div>
           <h1>Impostazioni</h1>
-          <p>Fase 3 — overlay interattivo, scorciatoie e personalizzazione.</p>
+          <p>Overlay, scorciatoie e personalizzazione.</p>
         </div>
         <span className="version-pill">v{info.version}</span>
       </header>
@@ -433,7 +433,9 @@ export function SettingsApp(): React.JSX.Element {
       </section>
 
       <footer className="settings-footer">
-        <span>Fase 3 · {info.isPackaged ? 'App installata' : 'Sviluppo'}</span>
+        <span>
+          {info.isPackaged ? 'App installata' : 'Sviluppo'} · v{info.version}
+        </span>
         <button className="button danger" onClick={() => void window.api.quit()}>
           Esci dall’app
         </button>

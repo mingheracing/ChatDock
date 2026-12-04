@@ -133,6 +133,9 @@ export async function runSmokeTest(
     const apiType = (await overlay.webContents.executeJavaScript(
       'typeof window.api'
     )) as string
+    const platformLogos = (await overlay.webContents.executeJavaScript(
+      'Array.from(document.querySelectorAll(".platform-logo")).map((node) => node.getAttribute("data-platform"))'
+    )) as string[]
     const image = await overlay.webContents.capturePage()
     writeFileSync(imagePath, image.toPNG())
 
@@ -321,9 +324,9 @@ export async function runSmokeTest(
       ok:
         typeof overlayText === 'string' &&
         overlayText.includes('Chat Unificata') &&
-        overlayText.includes('Twitch') &&
-        overlayText.includes('YouTube') &&
-        overlayText.includes('TikTok') &&
+        platformLogos.includes('twitch') &&
+        platformLogos.includes('youtube') &&
+        platformLogos.includes('tiktok') &&
         apiType === 'object' &&
         shortcutsRegistered &&
         initialEditMode === false &&
@@ -364,6 +367,7 @@ export async function runSmokeTest(
       overlayText,
       settingsText,
       apiType,
+      platformLogos,
       imagePath,
       editImagePath,
       settingsImagePath,

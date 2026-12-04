@@ -11,6 +11,8 @@ Le connessioni reali alle tre piattaforme arriveranno nelle fasi successive.
 ## Cosa c'è in questa versione
 
 - Overlay **trasparente** senza cornice, sempre sopra le altre applicazioni.
+- **Grafica essenziale**: solo i messaggi, senza effetti, bagliori o decorazioni.
+- **Loghi reali** di Twitch, YouTube e TikTok accanto al nome dell'autore.
 - **Click-through**: in modalità normale i clic passano al gioco o al programma sotto.
 - **Modalità modifica** con `Ctrl+Alt+E`: bordo viola, toolbar e maniglie per spostare e ridimensionare.
 - **Scorciatoie globali**:
@@ -26,7 +28,7 @@ Le connessioni reali alle tre piattaforme arriveranno nelle fasi successive.
 ## Installazione
 
 1. Aprire la cartella `release`.
-2. Fare doppio clic su `StreamChat-Overlay-0.2.0-Setup.exe`.
+2. Fare doppio clic su `StreamChat-Overlay-0.2.1-Setup.exe`.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
 5. Al termine l'overlay appare in alto a destra e l'icona compare nella tray.
