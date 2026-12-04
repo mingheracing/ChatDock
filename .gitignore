@@ -1,0 +1,40 @@
+# Dipendenze
+node_modules/
+.pnpm-store/
+
+# Build e installer
+dist/
+out/
+release/
+*.tsbuildinfo
+
+# Log
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Segreti e configurazione locale
+.env
+.env.*
+!.env.example
+secrets/
+*.pfx
+*.p12
+*.pem
+*.key
+
+# Dati locali e cache
+userData/
+coverage/
+.cache/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
