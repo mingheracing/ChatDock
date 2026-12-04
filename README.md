@@ -4,7 +4,7 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Stato
 
-**Fase 4 implementata, in attesa di prova reale e approvazione.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. Twitch si collega con il **solo nome del canale**, senza login, token o Client ID.
+**Fase 4 completata e approvata.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. Twitch si collega con il **solo nome del canale**, senza login, token o Client ID.
 
 YouTube e TikTok arriveranno nelle fasi successive.
 
@@ -93,7 +93,7 @@ npm.cmd run dist     # crea l'installer in release/
 
 Dettagli completi in `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
-**Da verificare:** la prova nell’app installata con il canale scelto dall’utente.
+**Prova nell’app installata:** completata e approvata dall’utente.
 
 ## Limiti attuali
 
@@ -115,4 +115,4 @@ Dettagli completi in `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
 ## Prossimo passo
 
-**Prova reale di Twitch:** installare la 0.3.0, scrivere il nome del canale in **Impostazioni → Twitch** e premere **Connetti**. Dopo l’approvazione della Fase 4 si passerà a YouTube.
+**Fase 5 (YouTube):** scegliere se usare il solo nome del canale (nessun login, endpoint pubblici non ufficiali) oppure il login Google ufficiale con progetto Google Cloud in Personal mode.

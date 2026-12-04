@@ -9,8 +9,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 1: completata** (analisi documentazione, piano, rischi, decisioni).
 - **Fase 2: completata e approvata** (base Electron, overlay demo, tray, impostazioni, installer NSIS).
 - **Fase 3: completata e approvata** (overlay interattivo, click-through, ridimensionamento, scorciatoie globali, esclusione cattura, aspetto).
-- **Fase 4: implementata, in attesa di prova reale e approvazione** (Twitch: chat anonima con il solo nome del canale, cancellazioni, badge, emote, Live/Offline, riconnessione).
-- Versione attuale: **0.3.0** (Fase 4). L'app compila e lo smoke test è `ok: true`. La chat Twitch è stata provata con un canale reale; manca la prova nell'app installata dall'utente.
+- **Fase 4: completata e approvata** (Twitch: chat anonima con il solo nome del canale, cancellazioni, badge, emote, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
+- Versione attuale: **0.3.0** (Fase 4). L'app compila e lo smoke test è `ok: true`.
 - Repository Git inizializzato; commit delle Fasi 1–3 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -71,8 +71,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Sicurezza:** nessun token o segreto; CSP estesa a `https://static-cdn.jtvnw.net` per le emote; WebSocket e richieste di rete solo nel processo principale.
 - **Smoke test:** usa una cartella dati separata (`%TEMP%\streamchat-smoke-userdata`) per non toccare la configurazione reale e partire dai valori predefiniti.
 - **Test reali eseguiti:** connessione IRC al canale `pgl` con 25 messaggi in 20 secondi; mapper con riga IRC di esempio (badge, colore, due emote); canale inesistente; Live/Offline; URL emote `200 image/png`.
-- **Da verificare:** prova nell'app installata con il canale scelto dall'utente.
-- **Installer 0.3.0:** creato per la prova dell'utente.
+- **Prova nell'app installata:** completata e approvata dall'utente.
+- **Installer 0.3.0:** creato e installato (`release/StreamChat-Overlay-0.3.0-Setup.exe`).
 
 ## Revisione grafica 0.2.1
 
@@ -95,8 +95,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 1. **Analisi e piano** — completata.
 2. **Base e overlay demo** — completata e approvata: scaffold, finestra trasparente, tray, messaggi demo, impostazioni, installer.
 3. **Overlay interattivo** — completata e approvata: modalità modifica, click-through, ridimensionamento, scorciatoie globali, persistenza, esclusione cattura, aspetto.
-4. **Twitch** — implementata, in attesa di prova reale e approvazione: nome canale, chat anonima, cancellazioni, badge, emote native, live on/off, riconnessione.
-5. **YouTube** — prossima: wizard Google Cloud Personal, OAuth PKCE, rinnovo token, scoperta live, `streamList`, controllo quota, riconnessione.
+4. **Twitch** — completata e approvata: nome canale, chat anonima, cancellazioni, badge, emote native, live on/off, riconnessione.
+5. **YouTube** — prossima: scelta dell'approccio (solo nome canale oppure login Google ufficiale), chat, live on/off, riconnessione.
 6. **TikTok** — chiave Euler, connessione con username, chat, live on/off, riconnessione, isolamento errori.
 7. **Chat unificata ed emote** — timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
 8. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
@@ -137,4 +137,4 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Prova reale di Twitch:** installare la 0.3.0, aprire **Impostazioni → Twitch**, scrivere il nome del canale (per esempio `iltuocanale`) e premere **Connetti**. Verificare che i messaggi compaiano nell'overlay. Dopo l'approvazione si passa alla Fase 5 (YouTube).
+**Fase 5 (YouTube):** decidere con l'utente se usare il **solo nome del canale** (nessun login, endpoint pubblici non ufficiali) oppure il **login Google ufficiale** (progetto Google Cloud in Personal mode, OAuth PKCE, quota giornaliera). Poi implementare chat, Live/Offline e riconnessione.
