@@ -1,0 +1,33 @@
+appId: com.streamchat.overlay
+productName: StreamChat Overlay
+copyright: Copyright © 2026 Progetto Chat
+
+directories:
+  buildResources: build
+  output: release
+
+files:
+  - out/**/*
+
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+  - from: resources/tray.png
+    to: tray.png
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.ico
+  artifactName: StreamChat-Overlay-${version}-Setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: StreamChat Overlay
+  deleteAppDataOnUninstall: false

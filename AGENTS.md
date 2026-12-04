@@ -7,10 +7,12 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 ## Stato attuale
 
 - **Fase 1: completata** (analisi documentazione, piano, rischi, decisioni).
-- Nessun codice applicativo ancora scritto.
+- **Fase 2: completata, in attesa di approvazione** (base Electron, overlay demo, tray, impostazioni, installer NSIS).
+- L'app compila, si avvia, si installa e si disinstalla; i test automatici sono superati.
 - Repository Git inizializzato; commit della Fase 1 presente.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
+- Git non è sempre nel PATH delle shell non interattive: usare `C:\Program Files\Git\cmd\git.exe` se serve.
 
 ## Decisioni
 
@@ -26,6 +28,18 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
 - **Nome:** "StreamChat Overlay" per file/installer; "Chat Unificata" nell'interfaccia.
 
+## Implementazione Fase 2
+
+- **Versioni:** Electron 45.6.1, electron-vite 6.0.0, Vite 8.4.1, React 19.3.1, TypeScript 7.0.2, electron-builder 26.18.0.
+- **Finestre:** overlay e impostazioni create da `src/main/windows.ts`; chiusura = nascondi, l'app resta nella tray.
+- **Overlay:** trasparente, `alwaysOnTop` livello `screen-saver`, nascosto dalla taskbar, posizione salvata in `config.json`; trascinamento tramite `-webkit-app-region: drag` sull'intestazione.
+- **Impostazioni:** modalità demo, mostra/nascondi, reimposta posizione, avvio con Windows (solo app installata), cartella dati, informazioni.
+- **Tray:** clic = mostra/nascondi; menu con modalità demo, impostazioni, esci.
+- **Dati:** `%APPDATA%\Chat Unificata\config.json`; messaggi demo solo in memoria (max 100).
+- **Sicurezza:** preload con API tipizzate, IPC con controllo del mittente, CSP nella build installata, permessi negati, navigazione esterna bloccata.
+- **Test automatico:** `SMOKE_TEST=1` avvia l'app, verifica overlay e impostazioni, prova nascondi/mostra e (se installata) l'avvio con Windows; risultato in `%TEMP%\streamchat-smoke.json`.
+- **Installer:** NSIS per-utente, non firmato; output in `release/`.
+
 ## Assunzioni (da confermare)
 
 - Si leggono solo le live dei canali dell'utente.
@@ -37,8 +51,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 ## Fasi
 
 1. **Analisi e piano** — completata.
-2. **Base e overlay demo** — prossima: scaffold, finestra trasparente, tray, messaggi demo, installer.
-3. **Overlay interattivo** — modifica, trascinamento, ridimensionamento, click-through, scorciatoie, persistenza, esclusione cattura, aspetto.
+2. **Base e overlay demo** — completata: scaffold, finestra trasparente, tray, messaggi demo, impostazioni, installer. In attesa di approvazione.
+3. **Overlay interattivo** — prossima: modifica, ridimensionamento, click-through, scorciatoie, persistenza, esclusione cattura, aspetto.
 4. **Twitch** — login Device Code, rinnovo token, EventSub, chat, cancellazioni, badge, emote native, live on/off, riconnessione.
 5. **YouTube** — wizard Google Cloud Personal, OAuth PKCE, rinnovo token, scoperta live, `streamList`, controllo quota, riconnessione.
 6. **TikTok** — chiave Euler, connessione con username, chat, live on/off, riconnessione, isolamento errori.
@@ -54,16 +68,22 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - Istruzioni manuali passo-passo, in italiano semplice.
 - Budget zero.
 
-## Comandi (da completare in Fase 2)
+## Comandi
 
 ```powershell
 npm.cmd install
 npm.cmd run dev
+npm.cmd run typecheck
 npm.cmd run build
+npm.cmd run smoke
 npm.cmd run dist
 ```
 
-Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
+- `dev`: avvio con ricarica automatica.
+- `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
+- `dist`: crea `release/StreamChat-Overlay-0.1.0-Setup.exe`.
+- Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
+- Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
 ## Limiti noti
 
@@ -75,4 +95,4 @@ Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps
 
 ## Prossimo passo
 
-Fase 2: scaffold Electron + TypeScript + React, finestra overlay demo, tray, messaggi finti e installer `.exe`. Attendere approvazione dell'utente.
+Fase 3: rendere l'overlay interattivo e personalizzabile (modalità modifica, ridimensionamento, click-through, scorciatoie globali, persistenza, esclusione dalla cattura schermo e aspetto). Attendere approvazione dell'utente dopo la Fase 2.
