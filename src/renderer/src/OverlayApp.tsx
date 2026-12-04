@@ -95,13 +95,11 @@ export function OverlayApp(): React.JSX.Element {
       ? twitch.live
         ? 'Live'
         : 'Twitch'
-      : twitch?.state === 'waiting-for-user'
-        ? 'Twitch…'
-        : twitch?.state === 'connecting'
-          ? 'Connessione…'
-          : demoMode
-            ? 'Demo'
-            : 'Offline'
+      : twitch?.state === 'connecting'
+        ? 'Connessione…'
+        : demoMode
+          ? 'Demo'
+          : 'Offline'
 
   const scrollToBottom = useCallback((): void => {
     const element = listRef.current

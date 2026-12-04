@@ -1,37 +1,5 @@
 import type { AuthorBadge, BadgeType, ChatMessage, ChatPart } from '../../shared/types'
-
-interface TwitchBadge {
-  set_id?: string
-  id?: string
-  info?: string
-}
-
-interface TwitchFragment {
-  type?: string
-  text?: string
-  emote?: {
-    id?: string
-    emote_set_id?: string
-    owner_id?: string
-  }
-}
-
-interface TwitchMessageEvent {
-  message_id?: string
-  broadcaster_user_id?: string
-  broadcaster_user_login?: string
-  chatter_user_id?: string
-  chatter_user_login?: string
-  chatter_user_name?: string
-  color?: string
-  badges?: TwitchBadge[]
-  message?: {
-    text?: string
-    fragments?: TwitchFragment[]
-  }
-  message_timestamp?: string
-  message_type?: string
-}
+import type { IrcMessage } from './irc'
 
 const BADGE_MAP: Record<string, { type: BadgeType; label: string }> = {
   broadcaster: { type: 'owner', label: 'AUTORE' },
@@ -50,63 +18,148 @@ const BADGE_MAP: Record<string, { type: BadgeType; label: string }> = {
 const MAX_BADGES = 3
 const DEFAULT_AUTHOR_COLOR = '#b794f6'
 
+let fallbackCounter = 0
+
 export function twitchEmoteUrl(emoteId: string): string {
   return `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(emoteId)}/default/dark/2.0`
 }
 
-export function mapTwitchBadges(badges: TwitchBadge[] | undefined): AuthorBadge[] {
-  if (!Array.isArray(badges)) {
-    return []
+function addBadge(
+  mapped: AuthorBadge[],
+  seen: Set<string>,
+  entry: { type: BadgeType; label: string } | undefined
+): void {
+  if (!entry || mapped.length >= MAX_BADGES) {
+    return
   }
+  const key = `${entry.type}:${entry.label}`
+  if (seen.has(key)) {
+    return
+  }
+  seen.add(key)
+  mapped.push({ type: entry.type, label: entry.label })
+}
 
+/**
+ * Converte il tag `badges` di Twitch (es. `moderator/1,subscriber/12`) in
+ * badge leggibili. Aggiunge i badge impliciti dei tag `mod`, `subscriber` e
+ * `turbo` se non sono già presenti.
+ */
+export function mapIrcBadges(tags: Record<string, string>): AuthorBadge[] {
   const mapped: AuthorBadge[] = []
   const seen = new Set<string>()
+  const raw = tags.badges
 
-  for (const badge of badges) {
-    if (typeof badge?.set_id !== 'string') {
-      continue
+  if (typeof raw === 'string' && raw.length > 0) {
+    for (const entry of raw.split(',')) {
+      const setId = entry.split('/')[0]
+      if (setId) {
+        addBadge(mapped, seen, BADGE_MAP[setId])
+      }
+      if (mapped.length >= MAX_BADGES) {
+        break
+      }
     }
-    const entry = BADGE_MAP[badge.set_id]
-    if (!entry) {
-      continue
-    }
-    const key = `${entry.type}:${entry.label}`
-    if (seen.has(key)) {
-      continue
-    }
-    seen.add(key)
-    mapped.push({ type: entry.type, label: entry.label })
-    if (mapped.length >= MAX_BADGES) {
-      break
-    }
+  }
+
+  if (tags.mod === '1') {
+    addBadge(mapped, seen, BADGE_MAP.moderator)
+  }
+  if (tags.subscriber === '1') {
+    addBadge(mapped, seen, BADGE_MAP.subscriber)
+  }
+  if (tags.turbo === '1') {
+    addBadge(mapped, seen, BADGE_MAP.turbo)
   }
 
   return mapped
 }
 
-function mapFragments(fragments: TwitchFragment[] | undefined): ChatPart[] {
-  if (!Array.isArray(fragments)) {
+interface EmoteRange {
+  id: string
+  start: number
+  end: number
+}
+
+function parseEmoteRanges(raw: string | undefined): EmoteRange[] {
+  if (typeof raw !== 'string' || raw.length === 0) {
     return []
   }
 
-  const parts: ChatPart[] = []
-  for (const fragment of fragments) {
-    if (typeof fragment?.text !== 'string') {
+  const ranges: EmoteRange[] = []
+  for (const set of raw.split('/')) {
+    const colon = set.indexOf(':')
+    if (colon <= 0) {
       continue
     }
-    const emoteId = fragment.emote?.id
-    if (fragment.type === 'emote' && typeof emoteId === 'string' && emoteId.length > 0) {
-      parts.push({
-        type: 'emote',
-        name: fragment.text,
-        url: twitchEmoteUrl(emoteId)
-      })
+    const id = set.slice(0, colon)
+    if (!/^\d+$/.test(id)) {
       continue
     }
-    if (fragment.text.length > 0) {
-      parts.push({ type: 'text', text: fragment.text })
+    for (const range of set.slice(colon + 1).split(',')) {
+      const dash = range.indexOf('-')
+      if (dash <= 0) {
+        continue
+      }
+      const start = Number(range.slice(0, dash))
+      const end = Number(range.slice(dash + 1))
+      if (
+        !Number.isInteger(start) ||
+        !Number.isInteger(end) ||
+        start < 0 ||
+        end < start
+      ) {
+        continue
+      }
+      ranges.push({ id, start, end })
     }
   }
+
+  ranges.sort((a, b) => a.start - b.start)
+  return ranges
+}
+
+/**
+ * Divide il testo del messaggio in parti di testo ed emote usando il tag
+ * `emotes`. I limiti sono in caratteri Unicode, quindi si usa Array.from.
+ */
+export function buildMessageParts(text: string, emotesTag: string | undefined): ChatPart[] {
+  const characters = Array.from(text)
+  if (characters.length === 0) {
+    return []
+  }
+
+  const ranges = parseEmoteRanges(emotesTag)
+  if (ranges.length === 0) {
+    return [{ type: 'text', text }]
+  }
+
+  const parts: ChatPart[] = []
+  let cursor = 0
+
+  for (const range of ranges) {
+    if (range.start < cursor || range.start >= characters.length) {
+      continue
+    }
+    const end = Math.min(range.end, characters.length - 1)
+    if (end < range.start) {
+      continue
+    }
+    if (range.start > cursor) {
+      parts.push({ type: 'text', text: characters.slice(cursor, range.start).join('') })
+    }
+    parts.push({
+      type: 'emote',
+      name: characters.slice(range.start, end + 1).join(''),
+      url: twitchEmoteUrl(range.id)
+    })
+    cursor = end + 1
+  }
+
+  if (cursor < characters.length) {
+    parts.push({ type: 'text', text: characters.slice(cursor).join('') })
+  }
+
   return parts
 }
 
@@ -117,79 +170,66 @@ function validColor(value: unknown): string {
 }
 
 function parseTimestamp(value: unknown): number {
-  if (typeof value === 'string') {
-    const parsed = Date.parse(value)
-    if (Number.isFinite(parsed)) {
-      return parsed
-    }
+  const parsed = typeof value === 'string' ? Number(value) : Number.NaN
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : Date.now()
+}
+
+function nicknameFromPrefix(prefix: string | null): string {
+  if (!prefix) {
+    return 'utente'
   }
-  return Date.now()
+  const bang = prefix.indexOf('!')
+  return bang > 0 ? prefix.slice(0, bang) : prefix
 }
 
 /**
- * Converte un evento `channel.chat.message` di EventSub in un messaggio
- * dell'overlay. Restituisce null se l'evento non è utilizzabile.
+ * Converte un messaggio PRIVMSG della chat IRC di Twitch in un messaggio
+ * dell'overlay. Restituisce null se il messaggio non è utilizzabile.
  */
-export function mapTwitchMessage(rawEvent: unknown): ChatMessage | null {
-  if (typeof rawEvent !== 'object' || rawEvent === null) {
+export function mapIrcMessage(message: IrcMessage, channel: string): ChatMessage | null {
+  if (message.command !== 'PRIVMSG' || message.params.length < 2) {
     return null
   }
 
-  const event = rawEvent as TwitchMessageEvent
-  const messageId = event.message_id
-  if (typeof messageId !== 'string' || messageId.length === 0) {
+  const text = message.params[1] ?? ''
+  if (text.length === 0) {
     return null
   }
 
-  const login = event.chatter_user_login
+  const tags = message.tags
+  const nick = nicknameFromPrefix(message.prefix)
   const name =
-    typeof event.chatter_user_name === 'string' && event.chatter_user_name.length > 0
-      ? event.chatter_user_name
-      : typeof login === 'string' && login.length > 0
-        ? login
-        : 'Utente'
+    typeof tags['display-name'] === 'string' && tags['display-name'].length > 0
+      ? tags['display-name']
+      : nick
 
-  const parts = mapFragments(event.message?.fragments)
+  const messageId =
+    typeof tags.id === 'string' && tags.id.length > 0
+      ? tags.id
+      : `${nick}-${Date.now()}-${(fallbackCounter += 1)}`
+
+  const parts = buildMessageParts(text, tags.emotes)
   const hasEmote = parts.some((part) => part.type === 'emote')
-  const fallbackText =
-    typeof event.message?.text === 'string' ? event.message.text : ''
-
-  let text = fallbackText
-  if (parts.length > 0 && hasEmote) {
-    text = parts
-      .map((part) => (part.type === 'text' ? part.text : part.name))
-      .join('')
-  } else if (text.length === 0) {
-    text = parts
-      .map((part) => (part.type === 'text' ? part.text : part.name))
-      .join('')
-  }
-
-  if (text.length === 0 && parts.length === 0) {
-    return null
-  }
+  const renderedText = hasEmote
+    ? parts.map((part) => (part.type === 'text' ? part.text : part.name)).join('')
+    : text
 
   return {
     id: `twitch-${messageId}`,
     platform: 'twitch',
-    channel:
-      typeof event.broadcaster_user_login === 'string' && event.broadcaster_user_login.length > 0
-        ? event.broadcaster_user_login
-        : 'twitch',
+    channel,
     author: {
       id:
-        typeof event.chatter_user_id === 'string' && event.chatter_user_id.length > 0
-          ? event.chatter_user_id
-          : typeof login === 'string' && login.length > 0
-            ? login
-            : 'unknown',
+        typeof tags['user-id'] === 'string' && tags['user-id'].length > 0
+          ? tags['user-id']
+          : nick,
       name,
-      color: validColor(event.color),
+      color: validColor(tags.color),
       avatarInitial: name.charAt(0).toUpperCase(),
-      badges: mapTwitchBadges(event.badges)
+      badges: mapIrcBadges(tags)
     },
-    text,
-    ...(hasEmote && parts.length > 0 ? { parts } : {}),
-    timestamp: parseTimestamp(event.message_timestamp)
+    text: renderedText,
+    ...(hasEmote ? { parts } : {}),
+    timestamp: parseTimestamp(tags['tmi-sent-ts'])
   }
 }

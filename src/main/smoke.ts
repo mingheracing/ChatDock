@@ -138,9 +138,9 @@ export async function runSmokeTest(
     )) as string[]
     const twitchStatus = (await overlay.webContents.executeJavaScript(
       'window.api.getTwitchStatus()'
-    )) as { state?: string; clientId?: string }
+    )) as { state?: string; channel?: string }
     const twitchInvalidRejected = (await overlay.webContents.executeJavaScript(
-      "window.api.setTwitchClientId('!!!').then(() => false).catch(() => true)"
+      "window.api.setTwitchChannel('!!!').then(() => false).catch(() => true)"
     )) as boolean
     const image = await overlay.webContents.capturePage()
     writeFileSync(imagePath, image.toPNG())
@@ -370,7 +370,7 @@ export async function runSmokeTest(
         settingsText.includes('Scorciatoie globali') &&
         settingsText.includes('Nascondi dalla cattura schermo') &&
         settingsText.includes('Twitch') &&
-        settingsText.includes('Client ID') &&
+        settingsText.includes('Canale Twitch') &&
         twitchStatus.state === 'disconnected' &&
         twitchInvalidRejected &&
         (app.isPackaged ? loginItemEnabled && loginItemRestored : true),

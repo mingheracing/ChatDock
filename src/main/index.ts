@@ -1,4 +1,6 @@
 import { app, Menu } from 'electron'
+import { rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { APP_ID, APP_NAME, IPC } from '../shared/constants'
 import type {
   AppSettings,
@@ -21,6 +23,21 @@ app.setName(APP_NAME)
 app.setAppUserModelId(APP_ID)
 Menu.setApplicationMenu(null)
 
+// Il test automatico usa una cartella dati separata, così non tocca le
+// impostazioni reali dell'utente e parte sempre dai valori predefiniti.
+if (process.env.SMOKE_TEST === '1') {
+  const smokeUserData = join(
+    process.env.TEMP ?? app.getPath('temp'),
+    'streamchat-smoke-userdata'
+  )
+  try {
+    rmSync(smokeUserData, { recursive: true, force: true })
+  } catch (error) {
+    console.warn('Impossibile pulire la cartella dati del test.', error)
+  }
+  app.setPath('userData', smokeUserData)
+}
+
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 
 if (!gotSingleInstanceLock) {
@@ -37,13 +54,9 @@ if (!gotSingleInstanceLock) {
 
   const fallbackTwitchStatus = (): TwitchStatus => ({
     state: 'disconnected',
-    login: null,
+    channel: null,
     live: false,
-    message: null,
-    deviceCode: null,
-    verificationUri: null,
-    hasToken: false,
-    clientId: config.get().twitchClientId
+    message: null
   })
 
   const notifySettingsChanged = (): void => {
@@ -75,7 +88,7 @@ if (!gotSingleInstanceLock) {
       twitch?.suspend()
     } else {
       demo.stop()
-      if (twitch?.getStatus().hasToken) {
+      if (twitch?.getStatus().channel) {
         void twitch.start()
       } else {
         twitch?.clearDemoMessage()
@@ -110,25 +123,13 @@ if (!gotSingleInstanceLock) {
     return twitch.disconnect()
   }
 
-  const setTwitchClientId = async (clientId: string): Promise<TwitchStatus> => {
+  const setTwitchChannel = async (channel: string): Promise<TwitchStatus> => {
     if (!twitch) {
       throw new Error('Applicazione non ancora pronta.')
     }
-    const previous = config.get().twitchClientId
-    if (previous === clientId) {
-      return twitch.getStatus()
-    }
-    config.update({ twitchClientId: clientId })
-    await twitch.disconnect()
+    const status = twitch.setChannel(channel)
     notifySettingsChanged()
-    return twitch.getStatus()
-  }
-
-  const openTwitchVerification = async (): Promise<void> => {
-    if (!twitch) {
-      throw new Error('Applicazione non ancora pronta.')
-    }
-    await twitch.openVerificationPage()
+    return status
   }
 
   const setEditMode = (enabled: boolean): boolean => {
@@ -288,10 +289,9 @@ if (!gotSingleInstanceLock) {
         setEditMode,
         setExcludeFromCapture,
         updateAppearance,
-        setTwitchClientId,
+        setTwitchChannel,
         connectTwitch,
         disconnectTwitch,
-        openTwitchVerification,
         notifySettingsChanged,
         quit
       })

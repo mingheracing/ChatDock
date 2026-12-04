@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { AppSettings, OverlayAppearance, OverlayBounds } from '../shared/types'
+import { normalizeTwitchChannel } from '../shared/twitch-channel'
 
 const DEFAULT_BOUNDS: OverlayBounds = { width: 420, height: 600 }
 
@@ -17,15 +18,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   excludeFromCapture: false,
   appearance: DEFAULT_APPEARANCE,
   overlayBounds: DEFAULT_BOUNDS,
-  twitchClientId: ''
-}
-
-function sanitizeClientId(value: unknown): string {
-  if (typeof value !== 'string') {
-    return ''
-  }
-  const trimmed = value.trim()
-  return /^[A-Za-z0-9]{8,64}$/.test(trimmed) ? trimmed : ''
+  twitchChannel: ''
 }
 
 function clone<T>(value: T): T {
@@ -132,7 +125,7 @@ export class ConfigStore {
             : DEFAULT_SETTINGS.excludeFromCapture,
         appearance: sanitizeAppearance(parsed.appearance),
         overlayBounds: sanitizeBounds(parsed.overlayBounds),
-        twitchClientId: sanitizeClientId(parsed.twitchClientId)
+        twitchChannel: normalizeTwitchChannel(parsed.twitchChannel)
       }
     } catch (error) {
       console.error('Impossibile leggere config.json; uso i valori predefiniti.', error)

@@ -1,5 +1,6 @@
 import { app, clipboard, ipcMain, shell } from 'electron'
 import { IPC } from '../shared/constants'
+import { normalizeTwitchChannel } from '../shared/twitch-channel'
 import type {
   AppInfo,
   AppSettings,
@@ -25,10 +26,9 @@ export interface IpcDependencies {
   setEditMode: (enabled: boolean) => boolean
   setExcludeFromCapture: (enabled: boolean) => AppSettings
   updateAppearance: (patch: Partial<OverlayAppearance>) => AppSettings
-  setTwitchClientId: (clientId: string) => Promise<TwitchStatus>
+  setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>
   disconnectTwitch: () => Promise<TwitchStatus>
-  openTwitchVerification: () => Promise<void>
   notifySettingsChanged: () => void
   quit: () => void
 }
@@ -40,20 +40,21 @@ function requireBoolean(value: unknown): boolean {
   return value
 }
 
-function parseClientId(value: unknown): string {
+function parseTwitchChannel(value: unknown): string {
   if (typeof value !== 'string') {
-    throw new Error('Client ID non valido.')
+    throw new Error('Nome del canale Twitch non valido.')
   }
   const trimmed = value.trim()
   if (trimmed === '') {
     return ''
   }
-  if (!/^[A-Za-z0-9]{8,64}$/.test(trimmed)) {
+  const normalized = normalizeTwitchChannel(trimmed)
+  if (normalized === '') {
     throw new Error(
-      'Client ID non valido: deve contenere solo lettere e numeri, da 8 a 64 caratteri.'
+      'Nome del canale non valido. Usa solo lettere, numeri e trattino basso, per esempio: iltuocanale.'
     )
   }
-  return trimmed
+  return normalized
 }
 
 function parseClipboardText(value: unknown): string {
@@ -186,17 +187,13 @@ export function registerIpc(dependencies: IpcDependencies): void {
 
   handle(IPC.getTwitchStatus, (): TwitchStatus => dependencies.twitch.getStatus())
 
-  handle(IPC.setTwitchClientId, (clientId): Promise<TwitchStatus> =>
-    dependencies.setTwitchClientId(parseClientId(clientId))
+  handle(IPC.setTwitchChannel, (channel): Promise<TwitchStatus> =>
+    dependencies.setTwitchChannel(parseTwitchChannel(channel))
   )
 
   handle(IPC.connectTwitch, (): Promise<TwitchStatus> => dependencies.connectTwitch())
 
   handle(IPC.disconnectTwitch, (): Promise<TwitchStatus> => dependencies.disconnectTwitch())
-
-  handle(IPC.openTwitchVerification, (): Promise<void> =>
-    dependencies.openTwitchVerification()
-  )
 
   handle(IPC.copyText, (text): void => {
     clipboard.writeText(parseClipboardText(text))

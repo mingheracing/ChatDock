@@ -30,12 +30,10 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.setOverlayBounds, bounds) as Promise<OverlayBounds>,
   getShortcuts: () => ipcRenderer.invoke(IPC.getShortcuts) as Promise<ShortcutsStatus>,
   getTwitchStatus: () => ipcRenderer.invoke(IPC.getTwitchStatus) as Promise<TwitchStatus>,
-  setTwitchClientId: (clientId) =>
-    ipcRenderer.invoke(IPC.setTwitchClientId, clientId) as Promise<TwitchStatus>,
+  setTwitchChannel: (channel) =>
+    ipcRenderer.invoke(IPC.setTwitchChannel, channel) as Promise<TwitchStatus>,
   connectTwitch: () => ipcRenderer.invoke(IPC.connectTwitch) as Promise<TwitchStatus>,
   disconnectTwitch: () => ipcRenderer.invoke(IPC.disconnectTwitch) as Promise<TwitchStatus>,
-  openTwitchVerification: () =>
-    ipcRenderer.invoke(IPC.openTwitchVerification) as Promise<void>,
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text) as Promise<void>,
   toggleOverlay: () => ipcRenderer.invoke(IPC.toggleOverlay) as Promise<boolean>,
   showOverlay: () => ipcRenderer.invoke(IPC.showOverlay) as Promise<boolean>,

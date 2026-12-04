@@ -9,8 +9,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 1: completata** (analisi documentazione, piano, rischi, decisioni).
 - **Fase 2: completata e approvata** (base Electron, overlay demo, tray, impostazioni, installer NSIS).
 - **Fase 3: completata e approvata** (overlay interattivo, click-through, ridimensionamento, scorciatoie globali, esclusione cattura, aspetto).
-- **Fase 4: implementata, in attesa di prova reale e approvazione** (Twitch: Device Code Flow, token cifrato, EventSub, chat, cancellazioni, badge, emote, Live/Offline, rinnovo e riconnessione).
-- Versione attuale: **0.3.0** (Fase 4). L'app compila e lo smoke test è `ok: true`. La prova end-to-end con Twitch richiede il Client ID dell'utente.
+- **Fase 4: implementata, in attesa di prova reale e approvazione** (Twitch: chat anonima con il solo nome del canale, cancellazioni, badge, emote, Live/Offline, riconnessione).
+- Versione attuale: **0.3.0** (Fase 4). L'app compila e lo smoke test è `ok: true`. La chat Twitch è stata provata con un canale reale; manca la prova nell'app installata dall'utente.
 - Repository Git inizializzato; commit delle Fasi 1–3 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -20,15 +20,15 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 
 - **Stack:** Electron + TypeScript + React, con Vite/electron-vite; installer con electron-builder (NSIS).
 - **Installer:** `.exe` per-utente, senza privilegi di amministratore, non firmato (budget zero).
-- **Twitch:** EventSub WebSocket + Device Code Flow con client pubblico; scope `user:read:chat`; rinnovo automatico del token.
-- **Twitch:** Client ID (non segreto) in `config.json`; token in `twitch-token.bin` cifrato con `safeStorage`; nessun Client Secret.
-- **Twitch:** sottoscrizioni `channel.chat.message` più `channel.chat.clear`, `channel.chat.clear_user_messages`, `channel.chat.message_delete`, `stream.online`, `stream.offline`.
-- **Twitch:** refresh token monouso; scade dopo 30 giorni di inattività; access token circa 4 ore.
-- **Twitch:** riconnessione con attesa crescente (1–60 s), keepalive watchdog e gestione di `session_reconnect`.
+- **Twitch:** chat pubblica via IRC su WebSocket (`wss://irc-ws.chat.twitch.tv:443`) con utente anonimo `justinfan`; nessun login, token, Client ID o Client Secret.
+- **Twitch:** solo il nome del canale in `config.json`; lettura in sola lettura; nessun dato personale salvato.
+- **Twitch:** `CAP REQ :twitch.tv/tags twitch.tv/commands` per badge, colore, emote e cancellazioni; `PRIVMSG`, `CLEARCHAT`, `CLEARMSG`, `NOTICE`, `PING`, `RECONNECT`.
+- **Twitch:** stato Live/Offline tramite endpoint pubblico `https://gql.twitch.tv/gql` con il Client ID pubblico del sito Twitch, interrogato circa ogni minuto; se non risponde la chat continua.
+- **Twitch:** riconnessione con attesa crescente (1–60 s) e watchdog di 10 minuti.
 - **YouTube:** OAuth desktop con PKCE e redirect loopback; scope `youtube.readonly`; `liveBroadcasts.list(mine=true)`; `liveChatMessages.streamList`; mai `search.list`.
 - **YouTube:** progetto Google Cloud in **Personal mode** (solo account creatore, niente verifica, niente scadenza a 7 giorni).
 - **TikTok:** `tiktok-live-connector` con solo username; firma tramite Euler Stream (piano gratuito); modulo isolato e disattivabile; licenza AGPL-3.0.
-- **Sicurezza:** `safeStorage` per i token; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
+- **Sicurezza:** nessun token salvato; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
 - **Overlay:** trasparente, sempre sopra, click-through, modalità modifica, scorciatoie globali, esclusione cattura schermo.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
@@ -60,19 +60,19 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 
 ## Implementazione Fase 4
 
-- **Moduli Twitch:** `src/main/twitch/api.ts` (Device Code, refresh, revoca, Helix, EventSub), `token-store.ts` (cifratura con `safeStorage`), `eventsub.ts` (WebSocket, keepalive, `session_reconnect`), `mapper.ts` (eventi → messaggi, badge, emote), `service.ts` (orchestrazione, stato, rinnovo, riconnessione).
-- **Device Code Flow:** `POST https://id.twitch.tv/oauth2/device` con `client_id` e `scopes`; polling di `POST https://id.twitch.tv/oauth2/token` con `grant_type=urn:ietf:params:oauth:grant-type:device_code`; gestione di `authorization_pending`, `slow_down`, `expired_token`, `access_denied`.
-- **Token:** access token e refresh token salvati in `%APPDATA%\Chat Unificata\twitch-token.bin` cifrato; validazione con `/oauth2/validate` e controllo dello scope `user:read:chat`; il refresh token viene sostituito a ogni rinnovo; se non è più valido il token viene cancellato e l'app chiede di ricollegare.
-- **EventSub:** connessione a `wss://eventsub.wss.twitch.tv/ws`; sottoscrizioni create dopo `session_welcome`; `channel.chat.message` è critica, le altre sono facoltative e un loro errore non blocca la chat; la sottoscrizione duplicata (`409`) è ignorata.
-- **Chat:** messaggi con badge (AUTORE, MOD, VIP, SUB, FONDATORE, PARTNER, STAFF, ADMIN, PRIME, TURBO), colore autore, orario e frammenti testo/emote; emote da `https://static-cdn.jtvnw.net/emoticons/v2/<id>/default/dark/2.0`.
-- **Cancellazioni:** `channel.chat.clear` svuota Twitch, `channel.chat.clear_user_messages` rimuove un autore, `channel.chat.message_delete` rimuove un messaggio; il renderer riceve `chat:message-removed`.
-- **Live/Offline:** `stream.online` e `stream.offline` aggiornano l'etichetta dell'overlay; all'avvio lo stato è letto con `GET /helix/streams`.
-- **Demo:** attivando la demo la connessione Twitch viene sospesa senza cancellare il token; disattivandola, se il token esiste, la connessione riparte.
-- **Interfaccia:** scheda Twitch nelle impostazioni con Client ID, stato, codice dispositivo, apertura pagina Twitch, copia codice, collega/scollega/riprova e guida; stato Live/Twitch/Connessione…/Demo/Offline nell'overlay.
-- **Sicurezza:** CSP estesa a `https://static-cdn.jtvnw.net` per le emote; nessun Client Secret; token mai in `config.json` né nei log.
-- **Test reali eseguiti:** handshake EventSub con `session_welcome`; mapper con evento di esempio; endpoint OAuth con Client ID non valido (`400 invalid client`); URL emote `200 image/png`.
-- **Da verificare:** login Device Code e chat reale con il Client ID dell'utente.
-- **Installer 0.3.0:** da creare solo dopo la prova reale e l'approvazione.
+- **Moduli Twitch:** `src/main/twitch/irc.ts` (WebSocket IRC, parser, keepalive), `live.ts` (canale e Live/Offline), `mapper.ts` (messaggi → badge/emote), `service.ts` (orchestrazione, stato, riconnessione); `src/shared/twitch-channel.ts` normalizza il nome del canale.
+- **Connessione anonima:** `wss://irc-ws.chat.twitch.tv:443`; `PASS SCHMOOPIIE`, `NICK justinfan<numero>`, `USER`, `CAP REQ :twitch.tv/tags twitch.tv/commands`, `JOIN #canale`. Nessun account e nessun token.
+- **Chat:** messaggi con badge (AUTORE, MOD, VIP, SUB, FONDATORE, PARTNER, STAFF, ADMIN, PRIME, TURBO), colore autore, orario e parti testo/emote; emote da `https://static-cdn.jtvnw.net/emoticons/v2/<id>/default/dark/2.0`. Gli indici delle emote sono trattati come caratteri Unicode.
+- **Cancellazioni:** `CLEARCHAT` senza utente svuota Twitch, `CLEARCHAT` con `target-user-id` rimuove un autore, `CLEARMSG` con `target-msg-id` rimuove un messaggio; il renderer riceve `chat:message-removed`.
+- **Live/Offline:** query pubblica `user(login){id displayName stream{id}}` su `https://gql.twitch.tv/gql` con il Client ID pubblico del sito Twitch, ogni 60 secondi; un errore non blocca la chat.
+- **Canale inesistente:** riconosciuto con la stessa query; l'app mostra un errore e non resta in attesa.
+- **Demo:** attivando la demo la connessione Twitch viene sospesa senza cancellare il canale; disattivandola, se c'è un canale salvato, la connessione riparte.
+- **Interfaccia:** scheda Twitch con campo **Canale Twitch**, Connetti/Riprova, Scollega e guida; stato Live/Twitch/Connessione…/Demo/Offline nell'overlay.
+- **Sicurezza:** nessun token o segreto; CSP estesa a `https://static-cdn.jtvnw.net` per le emote; WebSocket e richieste di rete solo nel processo principale.
+- **Smoke test:** usa una cartella dati separata (`%TEMP%\streamchat-smoke-userdata`) per non toccare la configurazione reale e partire dai valori predefiniti.
+- **Test reali eseguiti:** connessione IRC al canale `pgl` con 25 messaggi in 20 secondi; mapper con riga IRC di esempio (badge, colore, due emote); canale inesistente; Live/Offline; URL emote `200 image/png`.
+- **Da verificare:** prova nell'app installata con il canale scelto dall'utente.
+- **Installer 0.3.0:** creato per la prova dell'utente.
 
 ## Revisione grafica 0.2.1
 
@@ -84,8 +84,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 
 ## Assunzioni (da confermare)
 
-- Si leggono solo le live dei canali dell'utente.
-- Una live per piattaforma alla volta.
+- Si legge la chat pubblica del canale scelto, anche se non è dell'utente.
+- Un canale per piattaforma alla volta.
 - L'utente creerà il progetto Google Cloud in Personal mode.
 - L'utente creerà un account gratuito Euler Stream per TikTok.
 - Interfaccia in italiano.
@@ -95,7 +95,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 1. **Analisi e piano** — completata.
 2. **Base e overlay demo** — completata e approvata: scaffold, finestra trasparente, tray, messaggi demo, impostazioni, installer.
 3. **Overlay interattivo** — completata e approvata: modalità modifica, click-through, ridimensionamento, scorciatoie globali, persistenza, esclusione cattura, aspetto.
-4. **Twitch** — implementata, in attesa di prova reale e approvazione: Device Code, rinnovo token, EventSub, chat, cancellazioni, badge, emote native, live on/off, riconnessione.
+4. **Twitch** — implementata, in attesa di prova reale e approvazione: nome canale, chat anonima, cancellazioni, badge, emote native, live on/off, riconnessione.
 5. **YouTube** — prossima: wizard Google Cloud Personal, OAuth PKCE, rinnovo token, scoperta live, `streamList`, controllo quota, riconnessione.
 6. **TikTok** — chiave Euler, connessione con username, chat, live on/off, riconnessione, isolamento errori.
 7. **Chat unificata ed emote** — timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
@@ -123,7 +123,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.2.1-Setup.exe`.
+- `dist`: crea `release/StreamChat-Overlay-0.3.0-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -137,4 +137,4 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Prova reale di Twitch:** l'utente crea l'app pubblica su <https://dev.twitch.tv/console/apps> (redirect `http://localhost`), inserisce il Client ID in **Impostazioni → Twitch**, preme **Collega Twitch** e conferma il codice sul sito Twitch. Poi avvia una diretta e verifica che i messaggi compaiano nell'overlay. Dopo l'approvazione si crea l'installer 0.3.0 e si passa alla Fase 5 (YouTube).
+**Prova reale di Twitch:** installare la 0.3.0, aprire **Impostazioni → Twitch**, scrivere il nome del canale (per esempio `iltuocanale`) e premere **Connetti**. Verificare che i messaggi compaiano nell'overlay. Dopo l'approvazione si passa alla Fase 5 (YouTube).

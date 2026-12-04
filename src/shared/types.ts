@@ -52,26 +52,17 @@ export interface AppSettings {
   excludeFromCapture: boolean
   appearance: OverlayAppearance
   overlayBounds: OverlayBounds
-  /** Client ID dell'app Twitch creata dall'utente (non è un segreto). */
-  twitchClientId: string
+  /** Canale Twitch di cui leggere la chat pubblica, senza login. */
+  twitchChannel: string
 }
 
-export type TwitchConnectionState =
-  | 'disconnected'
-  | 'waiting-for-user'
-  | 'connecting'
-  | 'connected'
-  | 'error'
+export type TwitchConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error'
 
 export interface TwitchStatus {
   state: TwitchConnectionState
-  login: string | null
+  channel: string | null
   live: boolean
   message: string | null
-  deviceCode: string | null
-  verificationUri: string | null
-  hasToken: boolean
-  clientId: string
 }
 
 export interface AppInfo {
@@ -117,10 +108,9 @@ export interface ChatApi {
   setOverlayBounds: (bounds: OverlayBounds) => Promise<OverlayBounds>
   getShortcuts: () => Promise<ShortcutsStatus>
   getTwitchStatus: () => Promise<TwitchStatus>
-  setTwitchClientId: (clientId: string) => Promise<TwitchStatus>
+  setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>
   disconnectTwitch: () => Promise<TwitchStatus>
-  openTwitchVerification: () => Promise<void>
   copyText: (text: string) => Promise<void>
   toggleOverlay: () => Promise<boolean>
   showOverlay: () => Promise<boolean>

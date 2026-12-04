@@ -8,9 +8,7 @@ import type {
   TwitchStatus
 } from '../../shared/types'
 import {
-  CopyIcon,
   EditIcon,
-  ExternalIcon,
   EyeIcon,
   EyeOffIcon,
   FolderIcon,
@@ -86,8 +84,8 @@ export function SettingsApp(): React.JSX.Element {
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
   const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
   const [twitchBusy, setTwitchBusy] = useState(false)
-  const [clientIdDraft, setClientIdDraft] = useState('')
-  const [clientIdDirty, setClientIdDirty] = useState(false)
+  const [channelDraft, setChannelDraft] = useState('')
+  const [channelDirty, setChannelDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pendingAppearance = useRef<Partial<OverlayAppearance>>({})
@@ -147,10 +145,10 @@ export function SettingsApp(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    if (!clientIdDirty) {
-      setClientIdDraft(settings?.twitchClientId ?? '')
+    if (!channelDirty) {
+      setChannelDraft(settings?.twitchChannel ?? '')
     }
-  }, [settings?.twitchClientId, clientIdDirty])
+  }, [settings?.twitchChannel, channelDirty])
 
   const updateSettings = async (action: () => Promise<AppSettings>): Promise<void> => {
     setBusy(true)
@@ -249,36 +247,16 @@ export function SettingsApp(): React.JSX.Element {
     }
   }
 
-  const saveTwitchClientId = async (): Promise<void> => {
-    setTwitchBusy(true)
-    setError(null)
-    try {
-      const status = await window.api.setTwitchClientId(clientIdDraft.trim())
-      setTwitch(status)
-      setSettings(await window.api.getSettings())
-      setClientIdDirty(false)
-      setClientIdDraft(status.clientId)
-    } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : String(saveError))
-    } finally {
-      setTwitchBusy(false)
-    }
-  }
-
   const connectTwitchAccount = async (): Promise<void> => {
     setTwitchBusy(true)
     setError(null)
     try {
+      setTwitch(await window.api.setTwitchChannel(channelDraft.trim()))
       const status = await window.api.connectTwitch()
       setTwitch(status)
       setSettings(await window.api.getSettings())
-      if (status.state === 'waiting-for-user') {
-        try {
-          await window.api.openTwitchVerification()
-        } catch (openError) {
-          setError(openError instanceof Error ? openError.message : String(openError))
-        }
-      }
+      setChannelDirty(false)
+      setChannelDraft(status.channel ?? '')
     } catch (connectError) {
       setError(connectError instanceof Error ? connectError.message : String(connectError))
     } finally {
@@ -300,51 +278,25 @@ export function SettingsApp(): React.JSX.Element {
     }
   }
 
-  const copyTwitchCode = async (): Promise<void> => {
-    if (!twitch?.deviceCode) {
-      return
-    }
-    setError(null)
-    try {
-      await window.api.copyText(twitch.deviceCode)
-    } catch (copyError) {
-      setError(copyError instanceof Error ? copyError.message : String(copyError))
-    }
-  }
-
-  const openTwitchPage = async (): Promise<void> => {
-    setError(null)
-    try {
-      await window.api.openTwitchVerification()
-    } catch (openError) {
-      setError(openError instanceof Error ? openError.message : String(openError))
-    }
-  }
-
   if (!settings || !info) {
     return <div className="settings-loading">Caricamento impostazioni…</div>
   }
 
   const twitchState = twitch?.state ?? 'disconnected'
   const twitchConnected = twitchState === 'connected'
-  const twitchWaiting = twitchState === 'waiting-for-user'
   const twitchConnecting = twitchState === 'connecting'
   const twitchError = twitchState === 'error'
-  const canConnectTwitch = Boolean(twitch?.clientId)
+  const canConnectTwitch = channelDraft.trim().length > 0
   let twitchStatusText = 'Caricamento…'
   if (twitch) {
     if (twitch.state === 'connected') {
-      twitchStatusText = `Collegato come ${twitch.login ?? 'Twitch'}${
-        twitch.live ? ' · Live' : ' · Offline'
-      }`
-    } else if (twitch.state === 'waiting-for-user') {
-      twitchStatusText = 'In attesa di autorizzazione'
+      twitchStatusText = `twitch.tv/${twitch.channel ?? ''}${twitch.live ? ' · Live' : ' · Offline'}`
     } else if (twitch.state === 'connecting') {
       twitchStatusText = 'Connessione…'
     } else if (twitch.state === 'error') {
       twitchStatusText = 'Collegamento non riuscito'
     } else {
-      twitchStatusText = twitch.hasToken ? 'Token salvato, non connesso' : 'Non collegato'
+      twitchStatusText = twitch.channel ? 'Non collegato' : 'Nessun canale'
     }
   }
 
@@ -398,8 +350,8 @@ export function SettingsApp(): React.JSX.Element {
               <h2>Twitch</h2>
             </div>
             <p className="card-description">
-              Collega il tuo canale per mostrare la chat reale nell’overlay. Serve un’app Twitch
-              gratuita (Client ID). Il token viene salvato cifrato da Windows.
+              Scrivi il nome del canale Twitch e premi Connetti. Non serve alcun login: l’app
+              legge la chat pubblica in sola lettura.
             </p>
           </div>
           <span className={`twitch-state is-${twitchState}`}>
@@ -409,68 +361,46 @@ export function SettingsApp(): React.JSX.Element {
         </div>
 
         <div className="field">
-          <label className="field-label" htmlFor="twitch-client-id">
-            Client ID
+          <label className="field-label" htmlFor="twitch-channel">
+            Canale Twitch
           </label>
           <div className="input-row">
             <input
-              id="twitch-client-id"
+              id="twitch-channel"
               className="text-input"
               type="text"
-              value={clientIdDraft}
-              placeholder="Incolla qui il Client ID"
+              value={channelDraft}
+              placeholder="iltuocanale"
               spellCheck={false}
               autoComplete="off"
               disabled={twitchBusy}
               onChange={(event) => {
-                setClientIdDraft(event.target.value)
-                setClientIdDirty(true)
+                setChannelDraft(event.target.value)
+                setChannelDirty(true)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && canConnectTwitch && !twitchBusy) {
+                  void connectTwitchAccount()
+                }
               }}
             />
             <button
-              className="button"
-              disabled={twitchBusy || !clientIdDirty}
-              onClick={() => void saveTwitchClientId()}
+              className="button primary"
+              disabled={!canConnectTwitch || twitchBusy}
+              onClick={() => void connectTwitchAccount()}
             >
-              Salva
+              {twitchError ? 'Riprova' : twitchConnected || twitchConnecting ? 'Riconnetti' : 'Connetti'}
             </button>
           </div>
           <p className="card-note">
-            Il Client ID non è un segreto. Non serve il Client Secret: non incollarlo mai.
-            {clientIdDirty ? ' Ci sono modifiche non salvate.' : ''}
+            Puoi scrivere solo il nome oppure incollare l’indirizzo completo del canale.
+            {channelDirty ? ' Premi Connetti per applicare la modifica.' : ''}
           </p>
         </div>
 
         {twitch?.message ? <p className="card-note">{twitch.message}</p> : null}
 
-        {twitchWaiting && twitch?.deviceCode ? (
-          <div className="device-code-box">
-            <span className="device-code">{twitch.deviceCode}</span>
-            <div className="button-row">
-              <button className="button primary" onClick={() => void openTwitchPage()}>
-                <ExternalIcon />
-                Apri pagina Twitch
-              </button>
-              <button className="button" onClick={() => void copyTwitchCode()}>
-                <CopyIcon />
-                Copia codice
-              </button>
-              <button
-                className="button"
-                disabled={twitchBusy}
-                onClick={() => void disconnectTwitchAccount()}
-              >
-                Annulla
-              </button>
-            </div>
-            <p className="card-note">
-              Inserisci il codice su Twitch e conferma. La modalità demo si disattiva quando
-              colleghi l’account.
-            </p>
-          </div>
-        ) : null}
-
-        {twitchConnected ? (
+        {twitchConnected || twitchConnecting ? (
           <div className="button-row">
             <button
               className="button"
@@ -480,61 +410,22 @@ export function SettingsApp(): React.JSX.Element {
               Scollega Twitch
             </button>
           </div>
-        ) : null}
-
-        {twitchConnecting ? (
-          <div className="button-row">
-            <button
-              className="button"
-              disabled={twitchBusy}
-              onClick={() => void disconnectTwitchAccount()}
-            >
-              Scollega Twitch
-            </button>
-          </div>
-        ) : null}
-
-        {!twitchConnected && !twitchWaiting && !twitchConnecting ? (
-          <div className="button-row">
-            <button
-              className="button primary"
-              disabled={!canConnectTwitch || twitchBusy || clientIdDirty}
-              onClick={() => void connectTwitchAccount()}
-            >
-              {twitchError || twitch?.hasToken ? 'Riprova' : 'Collega Twitch'}
-            </button>
-          </div>
-        ) : null}
-
-        {!canConnectTwitch ? (
-          <p className="card-note">Salva prima il Client ID per poter collegare Twitch.</p>
         ) : null}
 
         <details className="help-details">
-          <summary>Come ottenere il Client ID</summary>
-          <ol>
+          <summary>Come funziona</summary>
+          <ul>
             <li>
-              Apri <strong>dev.twitch.tv/console/apps</strong> e accedi con il tuo account Twitch.
+              La chat di Twitch è pubblica: l’app la legge in modo anonimo, senza accedere al tuo
+              account.
             </li>
+            <li>Puoi leggere la chat di qualsiasi canale, anche se non è tuo.</li>
+            <li>L’app è solo in lettura: non può inviare messaggi.</li>
+            <li>Lo stato Live/Offline viene aggiornato circa ogni minuto.</li>
             <li>
-              Clicca <strong>Registra la tua applicazione</strong>.
+              Se la connessione si interrompe, l’app riprova da sola con attese crescenti.
             </li>
-            <li>
-              Nome: <strong>Chat Unificata</strong>. URL di reindirizzamento OAuth:{' '}
-              <code>http://localhost</code>. Categoria: <strong>Chat Bot</strong>.
-            </li>
-            <li>
-              In <strong>Client Type</strong> scegli <strong>Public</strong> (serve per il Device
-              Code Flow).
-            </li>
-            <li>
-              Crea l’app e copia il <strong>Client ID</strong> nella casella qui sopra.
-            </li>
-          </ol>
-          <p className="card-note">
-            Non serve il Client Secret. Se Twitch chiede un URL di reindirizzamento, va bene{' '}
-            <code>http://localhost</code>.
-          </p>
+          </ul>
         </details>
       </section>
 
