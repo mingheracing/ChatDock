@@ -11,7 +11,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 3: completata e approvata** (overlay interattivo, click-through, ridimensionamento, scorciatoie globali, esclusione cattura, aspetto).
 - **Fase 4: completata e approvata** (Twitch: chat anonima con il solo nome del canale, cancellazioni, badge, emote, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
 - **Fase 5: completata e approvata** (YouTube: chat pubblica con il solo nome del canale, emoji, badge, cancellazioni, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
-- Versione attuale: **0.4.0** (Fase 5). L'app compila e lo smoke test è `ok: true`.
+- **Fase 6: completata** (TikTok: chat pubblica con il solo username, badge, cancellazioni, Live/Offline, riconnessione, isolamento errori). In attesa della prova nell'app installata.
+- Versione attuale: **0.5.0** (Fase 6). L'app compila e lo smoke test è `ok: true`.
 - Repository Git inizializzato; commit delle Fasi 1–3 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -28,7 +29,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Twitch:** riconnessione con attesa crescente (1–60 s) e watchdog di 10 minuti.
 - **YouTube:** nessun login Google e nessuna chiave API personale: solo il nome del canale. L'app apre la pagina pubblica `/live` del canale ed estrae `ytInitialData`/`ytInitialPlayerResponse`, la chiave web pubblica (`INNERTUBE_API_KEY`) e il token della chat; poi legge i nuovi messaggi dall'endpoint `youtubei/v1/live_chat/get_live_chat`.
 - **YouTube:** è un endpoint **non ufficiale**: può cambiare o rompersi; la documentazione deve dirlo chiaramente. Un solo canale alla volta, sola lettura.
-- **TikTok:** `tiktok-live-connector` con solo username; firma tramite Euler Stream (piano gratuito); modulo isolato e disattivabile; licenza AGPL-3.0.
+- **TikTok:** `tiktok-live-connector` 2.5.0 con solo username; firma tramite Euler Stream (piano gratuito, nessuna chiave necessaria nell'uso normale); modulo isolato e disattivabile; licenza AGPL-3.0.
+- **TikTok:** API non ufficiale, ESM-only; usare `TikTokLiveConnection`, `WebcastEvent`, `ControlEvent`, `UserOfflineError`; i dati chat sono il proto v3 grezzo (`data.content`, `data.user.displayId`, `data.common.createTime`, `data.common.msgId`).
 - **Sicurezza:** nessun token salvato; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
 - **Overlay:** trasparente, sempre sopra, click-through, modalità modifica, scorciatoie globali, esclusione cattura schermo.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
@@ -89,7 +91,23 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Interfaccia:** scheda YouTube con campo **Canale YouTube**, Connetti/Riprova/Riconnetti, Scollega YouTube e guida; stato YouTube nell'overlay; logo YouTube rosso (`#d92d20`).
 - **Sicurezza:** nessun token o segreto; CSP estesa a `https://fonts.gstatic.com` per le emoji; richieste di rete solo nel processo principale.
 - **Test reali eseguiti:** `@SkyNews` live con 17 messaggi; `@LofiGirl` live con 59 messaggi ed emoji; `@MrBeast` offline; canale inesistente; mapper con badge e cancellazioni; app completa con messaggi nell'overlay e scollegamento.
-- **Installer 0.4.0:** da creare dopo la prova e l'approvazione (`release/StreamChat-Overlay-0.4.0-Setup.exe`).
+- **Installer 0.4.0:** creato e installato (`release/StreamChat-Overlay-0.4.0-Setup.exe`).
+
+## Implementazione Fase 6
+
+- **Moduli TikTok:** `src/shared/tiktok-username.ts` (normalizzazione username/URL), `src/main/tiktok/mapper.ts` (messaggi, badge, cancellazioni), `src/main/tiktok/service.ts` (connessione, stato, attesa Live, riconnessione, demo).
+- **Libreria:** `tiktok-live-connector` 2.5.0, ESM-only, licenza AGPL-3.0; `externalizeDepsPlugin()` lascia la dipendenza fuori dal bundle e Electron 45 (Node 24) la carica con `require`.
+- **Connessione:** `new TikTokLiveConnection(username, { processInitialData: false, enableExtendedGiftInfo: false })`; eventi `WebcastEvent.CHAT`, `IM_DELETE`, `STREAM_END`; `ControlEvent.CONNECTED`, `DISCONNECTED`, `ERROR`; `fetchIsLive()` per lo stato.
+- **Messaggi:** `data.content`, `data.user.displayId`/`nickname`, `data.user.id`, `data.common.createTime` (secondi convertiti in millisecondi), `data.common.msgId`.
+- **Badge:** da `userIdentity.isModeratorOfAnchor` (MOD), `isAnchor` (AUTORE), `user.verified` (VERIFICATO), `isSubscriberOfAnchor`/`subscribeInfo.isSubscribe` (SUB), `fansClub.data.clubName` (FAN); massimo tre.
+- **Cancellazioni:** `IM_DELETE` con `deleteMsgIds` e `deleteUserIds`; il renderer riceve `chat:message-removed`.
+- **Live/Offline:** se offline si resta in `connected` con messaggio di attesa e si ricontrolla ogni 60 secondi; `STREAM_END` svuota la chat TikTok; canale non raggiungibile per tre controlli = `error`.
+- **Riconnessione:** attese crescenti 1–60 secondi; messaggi più vecchi di 2 minuti scartati all'apertura.
+- **Interfaccia:** scheda TikTok con campo **Username TikTok**, Connetti/Riprova/Riconnetti, Scollega TikTok e guida; stato TikTok nell'overlay; logo TikTok ciano (`#14c8c2`).
+- **Sicurezza:** nessun token o cookie TikTok salvato; rete solo nel processo principale; CSP invariata.
+- **Test reali eseguiti:** normalizzazione con 8 casi; mapper con badge e cancellazioni; `tv_asahi_news` live con connessione senza chiave, messaggi convertiti e mostrati nell'overlay, stato `connected`/`live`; scollegamento.
+- **Smoke test:** nuovo controllo TikTok (stato iniziale, username non valido, scheda e campo); test live opzionale con `SMOKE_TIKTOK_LIVE=1` e `SMOKE_TIKTOK_LIVE_CHANNEL`.
+- **Installer 0.5.0:** da creare (`release/StreamChat-Overlay-0.5.0-Setup.exe`).
 
 ## Revisione grafica 0.2.1
 
@@ -103,8 +121,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 
 - Si legge la chat pubblica del canale scelto, anche se non è dell'utente.
 - Un canale per piattaforma alla volta.
-- L'utente creerà il progetto Google Cloud in Personal mode.
-- L'utente creerà un account gratuito Euler Stream per TikTok.
+- YouTube non richiede un progetto Google Cloud: si usa la pagina pubblica.
+- Non serve un account Euler Stream nell'uso normale; una chiave gratuita può servire per uso intenso di TikTok.
 - Interfaccia in italiano.
 
 ## Fasi
@@ -114,8 +132,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 3. **Overlay interattivo** — completata e approvata: modalità modifica, click-through, ridimensionamento, scorciatoie globali, persistenza, esclusione cattura, aspetto.
 4. **Twitch** — completata e approvata: nome canale, chat anonima, cancellazioni, badge, emote native, live on/off, riconnessione.
 5. **YouTube** — completata e approvata: nome canale, chat pubblica anonima, emoji, badge, cancellazioni, live on/off, riconnessione.
-6. **TikTok** — prossima: chiave Euler, connessione con username, chat, live on/off, riconnessione, isolamento errori.
-7. **Chat unificata ed emote** — timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
+6. **TikTok** — completata, in attesa di approvazione: connessione con username, chat, badge, cancellazioni, live on/off, riconnessione, isolamento errori.
+7. **Chat unificata ed emote** — prossima: timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
 8. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
@@ -140,7 +158,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.4.0-Setup.exe`.
+- `dist`: crea `release/StreamChat-Overlay-0.5.0-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -150,6 +168,7 @@ npm.cmd run dist
 - **YouTube:** la chat esiste solo durante una diretta; alcune dirette richiedono un account (età, iscritti, restrizioni geografiche).
 - **YouTube:** le emoji personalizzate del canale non sono esposte; si possono mostrare solo le emoji Unicode.
 - **TikTok:** API non ufficiale, dipendenza da Euler Stream, possibile rottura o cambio di limiti.
+- **TikTok:** la chat esiste solo durante una diretta; solo testo, senza emote personalizzate; un solo canale alla volta.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
 - **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso.
 
@@ -157,4 +176,4 @@ npm.cmd run dist
 
 **Prova della Fase 5 (YouTube):** completata e approvata dall'utente nell'app installata. Installer 0.4.0 pronto in `release/StreamChat-Overlay-0.4.0-Setup.exe`.
 
-**Prossimo passo — Fase 6 (TikTok):** collegare la chat live con il solo username tramite `tiktok-live-connector` e la firma di Euler Stream, con stato Live/Offline, riconnessione e isolamento degli errori. Serve un account gratuito Euler Stream per la chiave di firma.
+**Prossimo passo — prova della Fase 6 (TikTok):** l'app è pronta con la chat TikTok tramite il solo username. Dopo la prova e l'approvazione dell'utente si crea l'installer 0.5.0, si committa e si passa alla Fase 7 (chat unificata ed emote).

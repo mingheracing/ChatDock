@@ -6,6 +6,7 @@ import type {
   AppSettings,
   OverlayAppearance,
   SettingsChangedPayload,
+  TikTokStatus,
   TwitchStatus,
   YouTubeStatus
 } from '../shared/types'
@@ -20,6 +21,7 @@ import { TrayController } from './tray'
 import { TwitchService } from './twitch/service'
 import { WindowManager } from './windows'
 import { YouTubeService } from './youtube/service'
+import { TikTokService } from './tiktok/service'
 
 app.setName(APP_NAME)
 app.setAppUserModelId(APP_ID)
@@ -53,6 +55,7 @@ if (!gotSingleInstanceLock) {
   let tray: TrayController
   let twitch: TwitchService | null = null
   let youtube: YouTubeService | null = null
+  let tiktok: TikTokService | null = null
   let isQuitting = false
 
   const fallbackTwitchStatus = (): TwitchStatus => ({
@@ -69,6 +72,13 @@ if (!gotSingleInstanceLock) {
     message: null
   })
 
+  const fallbackTikTokStatus = (): TikTokStatus => ({
+    state: 'disconnected',
+    channel: null,
+    live: false,
+    message: null
+  })
+
   const notifySettingsChanged = (): void => {
     if (!config || !windows) {
       return
@@ -79,7 +89,8 @@ if (!gotSingleInstanceLock) {
       editMode: windows.getEditMode(),
       shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus(),
       twitch: twitch?.getStatus() ?? fallbackTwitchStatus(),
-      youtube: youtube?.getStatus() ?? fallbackYouTubeStatus()
+      youtube: youtube?.getStatus() ?? fallbackYouTubeStatus(),
+      tiktok: tiktok?.getStatus() ?? fallbackTikTokStatus()
     }
     windows.sendToAll(IPC.settingsChanged, payload)
   }
@@ -98,6 +109,7 @@ if (!gotSingleInstanceLock) {
       demo.start()
       twitch?.suspend()
       youtube?.suspend()
+      tiktok?.suspend()
     } else {
       demo.stop()
       if (twitch?.getStatus().channel) {
@@ -109,6 +121,11 @@ if (!gotSingleInstanceLock) {
         void youtube.start()
       } else {
         youtube?.clearDemoMessage()
+      }
+      if (tiktok?.getStatus().channel) {
+        void tiktok.start()
+      } else {
+        tiktok?.clearDemoMessage()
       }
     }
     notifySettingsChanged()
@@ -139,6 +156,9 @@ if (!gotSingleInstanceLock) {
     if (youtube?.getStatus().channel) {
       void youtube.start()
     }
+    if (tiktok?.getStatus().channel) {
+      void tiktok.start()
+    }
     return status
   }
 
@@ -167,6 +187,9 @@ if (!gotSingleInstanceLock) {
     if (twitch?.getStatus().channel) {
       void twitch.start()
     }
+    if (tiktok?.getStatus().channel) {
+      void tiktok.start()
+    }
     return status
   }
 
@@ -182,6 +205,37 @@ if (!gotSingleInstanceLock) {
       throw new Error('Applicazione non ancora pronta.')
     }
     const status = youtube.setChannel(channel)
+    notifySettingsChanged()
+    return status
+  }
+
+  const connectTikTok = async (): Promise<TikTokStatus> => {
+    if (!tiktok) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    stopDemoMode()
+    const status = await tiktok.connect()
+    if (twitch?.getStatus().channel) {
+      void twitch.start()
+    }
+    if (youtube?.getStatus().channel) {
+      void youtube.start()
+    }
+    return status
+  }
+
+  const disconnectTikTok = async (): Promise<TikTokStatus> => {
+    if (!tiktok) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    return tiktok.disconnect()
+  }
+
+  const setTikTokUsername = async (username: string): Promise<TikTokStatus> => {
+    if (!tiktok) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const status = tiktok.setChannel(username)
     notifySettingsChanged()
     return status
   }
@@ -220,6 +274,7 @@ if (!gotSingleInstanceLock) {
     isQuitting = true
     twitch?.shutdown()
     youtube?.shutdown()
+    tiktok?.shutdown()
     demo?.stop()
     shortcuts?.unregister()
     tray?.destroy()
@@ -249,6 +304,7 @@ if (!gotSingleInstanceLock) {
     windows?.markQuitting()
     twitch?.shutdown()
     youtube?.shutdown()
+    tiktok?.shutdown()
     demo?.stop()
     shortcuts?.unregister()
     tray?.destroy()
@@ -324,6 +380,32 @@ if (!gotSingleInstanceLock) {
         onStatusChange: () => notifySettingsChanged()
       })
 
+      tiktok = new TikTokService(config, {
+        onMessage: (message) => {
+          if (chatStore.add(message)) {
+            windows.sendToOverlay(IPC.chatMessage, message)
+          }
+        },
+        onMessageRemoved: (messageId) => {
+          if (chatStore.remove(messageId)) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, messageId)
+          }
+        },
+        onPlatformClear: (platform) => {
+          const removed = chatStore.clearPlatform(platform)
+          for (const message of removed) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+          }
+        },
+        onUserClear: (platform, authorId) => {
+          const removed = chatStore.removeByAuthor(platform, authorId)
+          for (const message of removed) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+          }
+        },
+        onStatusChange: () => notifySettingsChanged()
+      })
+
       shortcuts = new ShortcutManager({
         toggleEditMode: () => {
           setEditMode(!windows.getEditMode())
@@ -368,6 +450,7 @@ if (!gotSingleInstanceLock) {
         shortcuts,
         twitch,
         youtube,
+        tiktok,
         setDemoMode,
         setEditMode,
         setExcludeFromCapture,
@@ -378,6 +461,9 @@ if (!gotSingleInstanceLock) {
         setYouTubeChannel,
         connectYouTube,
         disconnectYouTube,
+        setTikTokUsername,
+        connectTikTok,
+        disconnectTikTok,
         notifySettingsChanged,
         quit
       })
@@ -392,6 +478,7 @@ if (!gotSingleInstanceLock) {
       if (process.env.SMOKE_TEST !== '1') {
         void twitch.start()
         void youtube.start()
+        void tiktok.start()
       }
 
       void runSmokeTest(windows, shortcuts)

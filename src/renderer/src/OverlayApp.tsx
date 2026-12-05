@@ -6,6 +6,7 @@ import type {
   OverlayAppearance,
   OverlayBounds,
   ShortcutsStatus,
+  TikTokStatus,
   TwitchStatus,
   YouTubeStatus
 } from '../../shared/types'
@@ -85,6 +86,7 @@ export function OverlayApp(): React.JSX.Element {
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
   const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
   const [youtube, setYouTube] = useState<YouTubeStatus | null>(null)
+  const [tiktok, setTikTok] = useState<TikTokStatus | null>(null)
   const [bounds, setBounds] = useState<OverlayBounds | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
@@ -94,11 +96,16 @@ export function OverlayApp(): React.JSX.Element {
   const appearance = settings?.appearance ?? FALLBACK_APPEARANCE
   const anyLive =
     (twitch?.state === 'connected' && twitch.live) ||
-    (youtube?.state === 'connected' && youtube.live)
+    (youtube?.state === 'connected' && youtube.live) ||
+    (tiktok?.state === 'connected' && tiktok.live)
   const anyConnecting =
-    twitch?.state === 'connecting' || youtube?.state === 'connecting'
+    twitch?.state === 'connecting' ||
+    youtube?.state === 'connecting' ||
+    tiktok?.state === 'connecting'
   const anyConnected =
-    twitch?.state === 'connected' || youtube?.state === 'connected'
+    twitch?.state === 'connected' ||
+    youtube?.state === 'connected' ||
+    tiktok?.state === 'connected'
   const statusLabel = anyLive
     ? 'Live'
     : anyConnecting
@@ -122,15 +129,23 @@ export function OverlayApp(): React.JSX.Element {
 
     void (async () => {
       try {
-        const [loadedSettings, recent, loadedEditMode, loadedShortcuts, loadedTwitch, loadedYouTube] =
-          await Promise.all([
-            window.api.getSettings(),
-            window.api.getRecentMessages(),
-            window.api.getEditMode(),
-            window.api.getShortcuts(),
-            window.api.getTwitchStatus(),
-            window.api.getYouTubeStatus()
-          ])
+        const [
+          loadedSettings,
+          recent,
+          loadedEditMode,
+          loadedShortcuts,
+          loadedTwitch,
+          loadedYouTube,
+          loadedTikTok
+        ] = await Promise.all([
+          window.api.getSettings(),
+          window.api.getRecentMessages(),
+          window.api.getEditMode(),
+          window.api.getShortcuts(),
+          window.api.getTwitchStatus(),
+          window.api.getYouTubeStatus(),
+          window.api.getTikTokStatus()
+        ])
         if (!mounted) {
           return
         }
@@ -141,6 +156,7 @@ export function OverlayApp(): React.JSX.Element {
         setShortcuts(loadedShortcuts)
         setTwitch(loadedTwitch)
         setYouTube(loadedYouTube)
+        setTikTok(loadedTikTok)
         setMessages(
           recent.filter((message) => message.timestamp >= cutoff).slice(-MAX_RENDERED)
         )
@@ -179,6 +195,7 @@ export function OverlayApp(): React.JSX.Element {
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
       setYouTube(payload.youtube)
+      setTikTok(payload.tiktok)
     })
 
     return () => {

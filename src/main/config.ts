@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import type { AppSettings, OverlayAppearance, OverlayBounds } from '../shared/types'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
 import { normalizeYouTubeChannel } from '../shared/youtube-channel'
+import { normalizeTikTokUsername } from '../shared/tiktok-username'
 
 const DEFAULT_BOUNDS: OverlayBounds = { width: 420, height: 600 }
 
@@ -20,7 +21,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   appearance: DEFAULT_APPEARANCE,
   overlayBounds: DEFAULT_BOUNDS,
   twitchChannel: '',
-  youtubeChannel: ''
+  youtubeChannel: '',
+  tiktokUsername: ''
 }
 
 function clone<T>(value: T): T {
@@ -128,7 +130,8 @@ export class ConfigStore {
         appearance: sanitizeAppearance(parsed.appearance),
         overlayBounds: sanitizeBounds(parsed.overlayBounds),
         twitchChannel: normalizeTwitchChannel(parsed.twitchChannel),
-        youtubeChannel: normalizeYouTubeChannel(parsed.youtubeChannel)
+        youtubeChannel: normalizeYouTubeChannel(parsed.youtubeChannel),
+        tiktokUsername: normalizeTikTokUsername(parsed.tiktokUsername)
       }
     } catch (error) {
       console.error('Impossibile leggere config.json; uso i valori predefiniti.', error)

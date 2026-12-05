@@ -2,6 +2,7 @@ import { app, clipboard, ipcMain, shell } from 'electron'
 import { IPC } from '../shared/constants'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
 import { normalizeYouTubeChannel } from '../shared/youtube-channel'
+import { normalizeTikTokUsername } from '../shared/tiktok-username'
 import type {
   AppInfo,
   AppSettings,
@@ -9,6 +10,7 @@ import type {
   OverlayAppearance,
   OverlayBounds,
   ShortcutsStatus,
+  TikTokStatus,
   TwitchStatus,
   YouTubeStatus
 } from '../shared/types'
@@ -18,6 +20,7 @@ import type { ShortcutManager } from './shortcuts'
 import type { TwitchService } from './twitch/service'
 import type { WindowManager } from './windows'
 import type { YouTubeService } from './youtube/service'
+import type { TikTokService } from './tiktok/service'
 
 export interface IpcDependencies {
   config: ConfigStore
@@ -26,6 +29,7 @@ export interface IpcDependencies {
   shortcuts: ShortcutManager
   twitch: TwitchService
   youtube: YouTubeService
+  tiktok: TikTokService
   setDemoMode: (enabled: boolean) => AppSettings
   setEditMode: (enabled: boolean) => boolean
   setExcludeFromCapture: (enabled: boolean) => AppSettings
@@ -36,6 +40,9 @@ export interface IpcDependencies {
   setYouTubeChannel: (channel: string) => Promise<YouTubeStatus>
   connectYouTube: () => Promise<YouTubeStatus>
   disconnectYouTube: () => Promise<YouTubeStatus>
+  setTikTokUsername: (username: string) => Promise<TikTokStatus>
+  connectTikTok: () => Promise<TikTokStatus>
+  disconnectTikTok: () => Promise<TikTokStatus>
   notifySettingsChanged: () => void
   quit: () => void
 }
@@ -76,6 +83,23 @@ function parseYouTubeChannel(value: unknown): string {
   if (normalized === '') {
     throw new Error(
       'Nome del canale YouTube non valido. Usa @nomecanale, il nome semplice oppure l’indirizzo completo.'
+    )
+  }
+  return normalized
+}
+
+function parseTikTokUsername(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new Error('Username TikTok non valido.')
+  }
+  const trimmed = value.trim()
+  if (trimmed === '') {
+    return ''
+  }
+  const normalized = normalizeTikTokUsername(trimmed)
+  if (normalized === '') {
+    throw new Error(
+      'Username TikTok non valido. Usa @iltuocanale, il nome semplice oppure l’indirizzo completo del canale.'
     )
   }
   return normalized
@@ -228,6 +252,16 @@ export function registerIpc(dependencies: IpcDependencies): void {
   handle(IPC.connectYouTube, (): Promise<YouTubeStatus> => dependencies.connectYouTube())
 
   handle(IPC.disconnectYouTube, (): Promise<YouTubeStatus> => dependencies.disconnectYouTube())
+
+  handle(IPC.getTikTokStatus, (): TikTokStatus => dependencies.tiktok.getStatus())
+
+  handle(IPC.setTikTokUsername, (username): Promise<TikTokStatus> =>
+    dependencies.setTikTokUsername(parseTikTokUsername(username))
+  )
+
+  handle(IPC.connectTikTok, (): Promise<TikTokStatus> => dependencies.connectTikTok())
+
+  handle(IPC.disconnectTikTok, (): Promise<TikTokStatus> => dependencies.disconnectTikTok())
 
   handle(IPC.copyText, (text): void => {
     clipboard.writeText(parseClipboardText(text))

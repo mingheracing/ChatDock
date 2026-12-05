@@ -5,6 +5,7 @@ import type {
   OverlayAppearance,
   ShortcutAction,
   ShortcutsStatus,
+  TikTokStatus,
   TwitchStatus,
   YouTubeStatus
 } from '../../shared/types'
@@ -16,6 +17,7 @@ import {
   ResetIcon
 } from './components/Icons'
 import { youtubeChannelLabel } from '../../shared/youtube-channel'
+import { normalizeTikTokUsername } from '../../shared/tiktok-username'
 import { PlatformIcon } from './components/PlatformIcon'
 import { Toggle } from './components/Toggle'
 
@@ -92,6 +94,10 @@ export function SettingsApp(): React.JSX.Element {
   const [youtubeBusy, setYoutubeBusy] = useState(false)
   const [youtubeDraft, setYoutubeDraft] = useState('')
   const [youtubeDirty, setYoutubeDirty] = useState(false)
+  const [tiktok, setTikTok] = useState<TikTokStatus | null>(null)
+  const [tiktokBusy, setTiktokBusy] = useState(false)
+  const [tiktokDraft, setTiktokDraft] = useState('')
+  const [tiktokDirty, setTiktokDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pendingAppearance = useRef<Partial<OverlayAppearance>>({})
@@ -110,7 +116,8 @@ export function SettingsApp(): React.JSX.Element {
           loadedEditMode,
           loadedShortcuts,
           loadedTwitch,
-          loadedYouTube
+          loadedYouTube,
+          loadedTikTok
         ] = await Promise.all([
           window.api.getSettings(),
           window.api.getAppInfo(),
@@ -118,7 +125,8 @@ export function SettingsApp(): React.JSX.Element {
           window.api.getEditMode(),
           window.api.getShortcuts(),
           window.api.getTwitchStatus(),
-          window.api.getYouTubeStatus()
+          window.api.getYouTubeStatus(),
+          window.api.getTikTokStatus()
         ])
         if (!mounted) {
           return
@@ -130,6 +138,7 @@ export function SettingsApp(): React.JSX.Element {
         setShortcuts(loadedShortcuts)
         setTwitch(loadedTwitch)
         setYouTube(loadedYouTube)
+        setTikTok(loadedTikTok)
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : String(loadError))
       }
@@ -142,6 +151,7 @@ export function SettingsApp(): React.JSX.Element {
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
       setYouTube(payload.youtube)
+      setTikTok(payload.tiktok)
     })
 
     return () => {
@@ -165,6 +175,12 @@ export function SettingsApp(): React.JSX.Element {
       setYoutubeDraft(settings?.youtubeChannel ?? '')
     }
   }, [settings?.youtubeChannel, youtubeDirty])
+
+  useEffect(() => {
+    if (!tiktokDirty) {
+      setTiktokDraft(settings?.tiktokUsername ?? '')
+    }
+  }, [settings?.tiktokUsername, tiktokDirty])
 
   const updateSettings = async (action: () => Promise<AppSettings>): Promise<void> => {
     setBusy(true)
@@ -325,6 +341,37 @@ export function SettingsApp(): React.JSX.Element {
     }
   }
 
+  const connectTikTokAccount = async (): Promise<void> => {
+    setTiktokBusy(true)
+    setError(null)
+    try {
+      setTikTok(await window.api.setTikTokUsername(tiktokDraft.trim()))
+      const status = await window.api.connectTikTok()
+      setTikTok(status)
+      setSettings(await window.api.getSettings())
+      setTiktokDirty(false)
+      setTiktokDraft(status.channel ?? '')
+    } catch (connectError) {
+      setError(connectError instanceof Error ? connectError.message : String(connectError))
+    } finally {
+      setTiktokBusy(false)
+    }
+  }
+
+  const disconnectTikTokAccount = async (): Promise<void> => {
+    setTiktokBusy(true)
+    setError(null)
+    try {
+      setTikTok(await window.api.disconnectTikTok())
+    } catch (disconnectError) {
+      setError(
+        disconnectError instanceof Error ? disconnectError.message : String(disconnectError)
+      )
+    } finally {
+      setTiktokBusy(false)
+    }
+  }
+
   if (!settings || !info) {
     return <div className="settings-loading">Caricamento impostazioni…</div>
   }
@@ -363,6 +410,25 @@ export function SettingsApp(): React.JSX.Element {
       youtubeStatusText = 'Collegamento non riuscito'
     } else {
       youtubeStatusText = youtube.channel ? 'Non collegato' : 'Nessun canale'
+    }
+  }
+
+  const tiktokState = tiktok?.state ?? 'disconnected'
+  const tiktokConnected = tiktokState === 'connected'
+  const tiktokConnecting = tiktokState === 'connecting'
+  const tiktokError = tiktokState === 'error'
+  const tiktokValid = normalizeTikTokUsername(tiktokDraft) !== ''
+  const canConnectTikTok = tiktokDraft.trim().length > 0
+  let tiktokStatusText = 'Caricamento…'
+  if (tiktok) {
+    if (tiktok.state === 'connected') {
+      tiktokStatusText = `@${tiktok.channel ?? ''}${tiktok.live ? ' · Live' : ' · Offline'}`
+    } else if (tiktok.state === 'connecting') {
+      tiktokStatusText = 'Connessione…'
+    } else if (tiktok.state === 'error') {
+      tiktokStatusText = 'Collegamento non riuscito'
+    } else {
+      tiktokStatusText = tiktok.channel ? 'Non collegato' : 'Nessun canale'
     }
   }
 
@@ -587,6 +653,111 @@ export function SettingsApp(): React.JSX.Element {
               la diretta inizi.
             </li>
             <li>Non serve una chiave API personale: l’app usa la pagina pubblica del canale.</li>
+            <li>L’app è solo in lettura: non può inviare messaggi.</li>
+            <li>
+              Lo stato Live/Offline viene controllato circa ogni minuto; se la connessione si
+              interrompe, l’app riprova da sola.
+            </li>
+          </ul>
+        </details>
+      </section>
+
+      <section className="settings-card">
+        <div className="card-heading">
+          <div>
+            <div className="card-title-row">
+              <PlatformIcon
+                platform="tiktok"
+                className="tiktok-logo"
+                role="img"
+                aria-label="TikTok"
+              />
+              <h2>TikTok</h2>
+            </div>
+            <p className="card-description">
+              Scrivi lo username TikTok e premi Connetti. Non serve alcun login: l’app legge la
+              chat pubblica della diretta in sola lettura.
+            </p>
+          </div>
+          <span className={`twitch-state is-${tiktokState}`}>
+            <span className="twitch-dot" />
+            {tiktokStatusText}
+          </span>
+        </div>
+
+        <div className="field">
+          <label className="field-label" htmlFor="tiktok-username">
+            Username TikTok
+          </label>
+          <div className="input-row">
+            <input
+              id="tiktok-username"
+              className="text-input"
+              type="text"
+              value={tiktokDraft}
+              placeholder="@iltuocanale"
+              spellCheck={false}
+              autoComplete="off"
+              disabled={tiktokBusy}
+              onChange={(event) => {
+                setTiktokDraft(event.target.value)
+                setTiktokDirty(true)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && canConnectTikTok && !tiktokBusy) {
+                  void connectTikTokAccount()
+                }
+              }}
+            />
+            <button
+              className="button primary"
+              disabled={!canConnectTikTok || !tiktokValid || tiktokBusy}
+              onClick={() => void connectTikTokAccount()}
+            >
+              {tiktokError
+                ? 'Riprova'
+                : tiktokConnected || tiktokConnecting
+                  ? 'Riconnetti'
+                  : 'Connetti'}
+            </button>
+          </div>
+          <p className="card-note">
+            Puoi scrivere <code>@nomeutente</code>, il nome semplice oppure incollare l’indirizzo
+            completo del profilo.
+            {tiktokDirty ? ' Premi Connetti per applicare la modifica.' : ''}
+          </p>
+        </div>
+
+        {tiktok?.message ? <p className="card-note">{tiktok.message}</p> : null}
+
+        {tiktokConnected || tiktokConnecting ? (
+          <div className="button-row">
+            <button
+              className="button"
+              disabled={tiktokBusy}
+              onClick={() => void disconnectTikTokAccount()}
+            >
+              Scollega TikTok
+            </button>
+          </div>
+        ) : null}
+
+        <details className="help-details">
+          <summary>Come funziona</summary>
+          <ul>
+            <li>
+              La chat di TikTok è pubblica: l’app la legge in modo anonimo, senza accedere al tuo
+              account.
+            </li>
+            <li>
+              La chat esiste solo durante una diretta. Se il canale è offline, l’app attende che
+              la diretta inizi.
+            </li>
+            <li>
+              TikTok non offre un modo ufficiale per leggere la chat: l’app usa la libreria
+              <code> tiktok-live-connector</code> e un servizio esterno di firma (Euler Stream).
+              Può smettere di funzionare se TikTok cambia il sistema.
+            </li>
             <li>L’app è solo in lettura: non può inviare messaggi.</li>
             <li>
               Lo stato Live/Offline viene controllato circa ogni minuto; se la connessione si

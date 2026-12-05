@@ -148,6 +148,12 @@ export async function runSmokeTest(
     const youtubeInvalidRejected = (await overlay.webContents.executeJavaScript(
       "window.api.setYouTubeChannel('!!!').then(() => false).catch(() => true)"
     )) as boolean
+    const tiktokStatus = (await overlay.webContents.executeJavaScript(
+      'window.api.getTikTokStatus()'
+    )) as { state?: string; channel?: string }
+    const tiktokInvalidRejected = (await overlay.webContents.executeJavaScript(
+      "window.api.setTikTokUsername('###').then(() => false).catch(() => true)"
+    )) as boolean
     const image = await overlay.webContents.capturePage()
     writeFileSync(imagePath, image.toPNG())
 
@@ -332,6 +338,45 @@ export async function runSmokeTest(
       loginItemRestored = app.getLoginItemSettings().openAtLogin === false
     }
 
+    let tiktokLiveTest: {
+      attempted: boolean
+      channel: string | null
+      live: boolean
+      message: string | null
+      status: unknown
+    } = { attempted: false, channel: null, live: false, message: null, status: null }
+    if (process.env.SMOKE_TIKTOK_LIVE === '1') {
+      const channel = process.env.SMOKE_TIKTOK_LIVE_CHANNEL || 'tv_asahi_news'
+      tiktokLiveTest.attempted = true
+      tiktokLiveTest.channel = channel
+      tiktokLiveTest.status = await overlay.webContents.executeJavaScript(
+        `window.api.setTikTokUsername(${JSON.stringify(channel)})`
+      )
+      tiktokLiveTest.status = await overlay.webContents.executeJavaScript(
+        'window.api.connectTikTok()'
+      )
+
+      const deadline = Date.now() + 90000
+      while (Date.now() < deadline) {
+        const found = (await overlay.webContents.executeJavaScript(
+          `(() => {
+            const logo = document.querySelector('.message .platform-logo[data-platform="tiktok"]')
+            const message = logo ? logo.closest('.message') : null
+            return message ? message.innerText : null
+          })()`
+        )) as string | null
+        if (found) {
+          tiktokLiveTest.message = found
+          break
+        }
+        await delay(2000)
+      }
+      tiktokLiveTest.live = tiktokLiveTest.message !== null
+      tiktokLiveTest.status = await overlay.webContents.executeJavaScript(
+        'window.api.getTikTokStatus()'
+      )
+    }
+
     const result = {
       ok:
         typeof overlayText === 'string' &&
@@ -379,10 +424,15 @@ export async function runSmokeTest(
         settingsText.includes('Canale Twitch') &&
         settingsText.includes('YouTube') &&
         settingsText.includes('Canale YouTube') &&
+        settingsText.includes('TikTok') &&
+        settingsText.includes('Username TikTok') &&
         twitchStatus.state === 'disconnected' &&
         twitchInvalidRejected &&
         youtubeStatus.state === 'disconnected' &&
         youtubeInvalidRejected &&
+        tiktokStatus.state === 'disconnected' &&
+        tiktokInvalidRejected &&
+        (process.env.SMOKE_TIKTOK_LIVE === '1' ? tiktokLiveTest.live : true) &&
         (app.isPackaged ? loginItemEnabled && loginItemRestored : true),
       overlayText,
       settingsText,
@@ -392,6 +442,9 @@ export async function runSmokeTest(
       twitchInvalidRejected,
       youtubeStatus,
       youtubeInvalidRejected,
+      tiktokStatus,
+      tiktokInvalidRejected,
+      tiktokLiveTest,
       imagePath,
       editImagePath,
       settingsImagePath,

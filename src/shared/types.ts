@@ -56,6 +56,8 @@ export interface AppSettings {
   twitchChannel: string
   /** Canale YouTube di cui leggere la chat pubblica, senza login. */
   youtubeChannel: string
+  /** Username TikTok di cui leggere la chat pubblica, senza login. */
+  tiktokUsername: string
 }
 
 export type TwitchConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error'
@@ -71,6 +73,15 @@ export type YouTubeConnectionState = 'disconnected' | 'connecting' | 'connected'
 
 export interface YouTubeStatus {
   state: YouTubeConnectionState
+  channel: string | null
+  live: boolean
+  message: string | null
+}
+
+export type TikTokConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error'
+
+export interface TikTokStatus {
+  state: TikTokConnectionState
   channel: string | null
   live: boolean
   message: string | null
@@ -104,6 +115,7 @@ export interface SettingsChangedPayload {
   shortcuts: ShortcutsStatus
   twitch: TwitchStatus
   youtube: YouTubeStatus
+  tiktok: TikTokStatus
 }
 
 export interface ChatApi {
@@ -127,6 +139,10 @@ export interface ChatApi {
   setYouTubeChannel: (channel: string) => Promise<YouTubeStatus>
   connectYouTube: () => Promise<YouTubeStatus>
   disconnectYouTube: () => Promise<YouTubeStatus>
+  getTikTokStatus: () => Promise<TikTokStatus>
+  setTikTokUsername: (username: string) => Promise<TikTokStatus>
+  connectTikTok: () => Promise<TikTokStatus>
+  disconnectTikTok: () => Promise<TikTokStatus>
   copyText: (text: string) => Promise<void>
   toggleOverlay: () => Promise<boolean>
   showOverlay: () => Promise<boolean>
