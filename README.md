@@ -4,9 +4,7 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Stato
 
-**Fase 6 completata.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login.
-
-La prova finale nell’app installata è il prossimo passo prima dell’approvazione.
+**Fase 6 completata e approvata.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login.
 
 ## Cosa c'è in questa versione
 
@@ -134,7 +132,7 @@ npm.cmd run dist     # crea l'installer in release/
 
 Dettagli completi in `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
-**Prova nell’app installata:** Twitch e YouTube completate e approvate; TikTok da provare con il canale dell’utente.
+**Prova nell’app installata:** Twitch, YouTube e TikTok completate e approvate.
 
 ## Limiti attuali
 
@@ -163,4 +161,4 @@ Dettagli completi in `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FA
 
 ## Prossimo passo
 
-**Prova della Fase 6 (TikTok) nell’app installata** e approvazione. Poi Fase 7: chat unificata ed emote.
+**Prova della Fase 6 (TikTok):** completata e approvata. Prossima fase: **chat unificata ed emote** (timeline unica, deduplica, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni).

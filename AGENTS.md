@@ -11,7 +11,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 3: completata e approvata** (overlay interattivo, click-through, ridimensionamento, scorciatoie globali, esclusione cattura, aspetto).
 - **Fase 4: completata e approvata** (Twitch: chat anonima con il solo nome del canale, cancellazioni, badge, emote, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
 - **Fase 5: completata e approvata** (YouTube: chat pubblica con il solo nome del canale, emoji, badge, cancellazioni, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
-- **Fase 6: completata** (TikTok: chat pubblica con il solo username, badge, cancellazioni, Live/Offline, riconnessione, isolamento errori). In attesa della prova nell'app installata.
+- **Fase 6: completata e approvata** (TikTok: chat pubblica con il solo username, badge, cancellazioni, Live/Offline, riconnessione, isolamento errori). Provata dall'utente nell'app installata.
 - Versione attuale: **0.5.0** (Fase 6). L'app compila e lo smoke test è `ok: true`.
 - Repository Git inizializzato; commit delle Fasi 1–3 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
@@ -107,7 +107,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Sicurezza:** nessun token o cookie TikTok salvato; rete solo nel processo principale; CSP invariata.
 - **Test reali eseguiti:** normalizzazione con 8 casi; mapper con badge e cancellazioni; `tv_asahi_news` live con connessione senza chiave, messaggi convertiti e mostrati nell'overlay, stato `connected`/`live`; scollegamento.
 - **Smoke test:** nuovo controllo TikTok (stato iniziale, username non valido, scheda e campo); test live opzionale con `SMOKE_TIKTOK_LIVE=1` e `SMOKE_TIKTOK_LIVE_CHANNEL`.
-- **Installer 0.5.0:** da creare (`release/StreamChat-Overlay-0.5.0-Setup.exe`).
+- **Installer 0.5.0:** creato e installato (`release/StreamChat-Overlay-0.5.0-Setup.exe`). Fase 6 approvata dall'utente.
 
 ## Revisione grafica 0.2.1
 
@@ -132,7 +132,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 3. **Overlay interattivo** — completata e approvata: modalità modifica, click-through, ridimensionamento, scorciatoie globali, persistenza, esclusione cattura, aspetto.
 4. **Twitch** — completata e approvata: nome canale, chat anonima, cancellazioni, badge, emote native, live on/off, riconnessione.
 5. **YouTube** — completata e approvata: nome canale, chat pubblica anonima, emoji, badge, cancellazioni, live on/off, riconnessione.
-6. **TikTok** — completata, in attesa di approvazione: connessione con username, chat, badge, cancellazioni, live on/off, riconnessione, isolamento errori.
+6. **TikTok** — completata e approvata: connessione con username, chat, badge, cancellazioni, live on/off, riconnessione, isolamento errori.
 7. **Chat unificata ed emote** — prossima: timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
 8. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
@@ -174,6 +174,6 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Prova della Fase 5 (YouTube):** completata e approvata dall'utente nell'app installata. Installer 0.4.0 pronto in `release/StreamChat-Overlay-0.4.0-Setup.exe`.
+**Prova della Fase 6 (TikTok):** completata e approvata dall'utente nell'app installata. Installer 0.5.0 creato e installato.
 
-**Prossimo passo — prova della Fase 6 (TikTok):** l'app è pronta con la chat TikTok tramite il solo username. Dopo la prova e l'approvazione dell'utente si crea l'installer 0.5.0, si committa e si passa alla Fase 7 (chat unificata ed emote).
+**Prossimo passo — Fase 7 (chat unificata ed emote):** timeline unica, deduplica, scomparsa dei messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube e prestazioni.
