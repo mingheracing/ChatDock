@@ -10,7 +10,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 2: completata e approvata** (base Electron, overlay demo, tray, impostazioni, installer NSIS).
 - **Fase 3: completata e approvata** (overlay interattivo, click-through, ridimensionamento, scorciatoie globali, esclusione cattura, aspetto).
 - **Fase 4: completata e approvata** (Twitch: chat anonima con il solo nome del canale, cancellazioni, badge, emote, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
-- Versione attuale: **0.3.0** (Fase 4). L'app compila e lo smoke test è `ok: true`.
+- **Fase 5: implementata, in attesa di prova reale e approvazione** (YouTube: chat pubblica con il solo nome del canale, emoji, badge, cancellazioni, Live/Offline, riconnessione).
+- Versione attuale: **0.4.0** (Fase 5). L'app compila e lo smoke test è `ok: true`.
 - Repository Git inizializzato; commit delle Fasi 1–3 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -25,8 +26,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Twitch:** `CAP REQ :twitch.tv/tags twitch.tv/commands` per badge, colore, emote e cancellazioni; `PRIVMSG`, `CLEARCHAT`, `CLEARMSG`, `NOTICE`, `PING`, `RECONNECT`.
 - **Twitch:** stato Live/Offline tramite endpoint pubblico `https://gql.twitch.tv/gql` con il Client ID pubblico del sito Twitch, interrogato circa ogni minuto; se non risponde la chat continua.
 - **Twitch:** riconnessione con attesa crescente (1–60 s) e watchdog di 10 minuti.
-- **YouTube:** OAuth desktop con PKCE e redirect loopback; scope `youtube.readonly`; `liveBroadcasts.list(mine=true)`; `liveChatMessages.streamList`; mai `search.list`.
-- **YouTube:** progetto Google Cloud in **Personal mode** (solo account creatore, niente verifica, niente scadenza a 7 giorni).
+- **YouTube:** nessun login Google e nessuna chiave API personale: solo il nome del canale. L'app apre la pagina pubblica `/live` del canale ed estrae `ytInitialData`/`ytInitialPlayerResponse`, la chiave web pubblica (`INNERTUBE_API_KEY`) e il token della chat; poi legge i nuovi messaggi dall'endpoint `youtubei/v1/live_chat/get_live_chat`.
+- **YouTube:** è un endpoint **non ufficiale**: può cambiare o rompersi; la documentazione deve dirlo chiaramente. Un solo canale alla volta, sola lettura.
 - **TikTok:** `tiktok-live-connector` con solo username; firma tramite Euler Stream (piano gratuito); modulo isolato e disattivabile; licenza AGPL-3.0.
 - **Sicurezza:** nessun token salvato; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
 - **Overlay:** trasparente, sempre sopra, click-through, modalità modifica, scorciatoie globali, esclusione cattura schermo.
@@ -74,6 +75,22 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Prova nell'app installata:** completata e approvata dall'utente.
 - **Installer 0.3.0:** creato e installato (`release/StreamChat-Overlay-0.3.0-Setup.exe`).
 
+## Implementazione Fase 5
+
+- **Moduli YouTube:** `src/main/youtube/parse.ts` (lettura dei JSON nella pagina), `live.ts` (pagina `/live`, diretta, chiave web, token chat), `chat.ts` (endpoint InnerTube `get_live_chat`), `mapper.ts` (messaggi → badge/emoji/cancellazioni), `service.ts` (orchestrazione, polling, stato, riconnessione); `src/shared/youtube-channel.ts` normalizza nome, handle, URL e `UC...`.
+- **Ricerca diretta:** apertura di `https://www.youtube.com/<canale>/live?hl=en`; la diretta è riconosciuta da `videoDetails.isLive` oppure `microformat…liveBroadcastDetails.isLiveNow`.
+- **Lettura chat:** token estratto da `ytInitialData → … → liveChatRenderer → continuations → reloadContinuationData → continuation`; invio a `https://www.youtube.com/youtubei/v1/live_chat/get_live_chat?key=<INNERTUBE_API_KEY>`. Intervallo tra 2 e 15 secondi in base a `timeoutMs` restituito da YouTube.
+- **Header richiesti:** user agent browser, `Accept-Language`, `Cookie: CONSENT=YES+cb; SOCS=CAI`, `Origin`, `Referer`, `X-Youtube-Client-Name: 1`, `X-Youtube-Client-Version`.
+- **Messaggi:** autore, colore ARGB, badge AUTORE/MOD/VIP/VERIFICATO/SUB/FONDATORE/MEMBRO, testo ed emoji Unicode come immagini `https://fonts.gstatic.com`.
+- **Cancellazioni:** `markChatItemAsDeletedAction`, `removeChatItemAction`, `markChatItemsByAuthorAsDeletedAction`, `removeChatItemByAuthorAction`; il renderer riceve `chat:message-removed`.
+- **Live/Offline:** controllo della pagina ogni 60 secondi; canale offline = stato `connected` in attesa; diretta avviata = chat aperta; diretta finita = chat YouTube svuotata; canale inesistente = `error`; live senza chat = messaggio “chat non disponibile”.
+- **Riconnessione:** attese crescenti 1–60 s; se il token scade l'app riapre la pagina della diretta e ne ottiene uno nuovo.
+- **Messaggi vecchi:** alla prima lettura YouTube restituisce anche messaggi precedenti; vengono scartati quelli più vecchi di 2 minuti.
+- **Interfaccia:** scheda YouTube con campo **Canale YouTube**, Connetti/Riprova/Riconnetti, Scollega YouTube e guida; stato YouTube nell'overlay; logo YouTube rosso (`#d92d20`).
+- **Sicurezza:** nessun token o segreto; CSP estesa a `https://fonts.gstatic.com` per le emoji; richieste di rete solo nel processo principale.
+- **Test reali eseguiti:** `@SkyNews` live con 17 messaggi; `@LofiGirl` live con 59 messaggi ed emoji; `@MrBeast` offline; canale inesistente; mapper con badge e cancellazioni; app completa con messaggi nell'overlay e scollegamento.
+- **Installer 0.4.0:** da creare dopo la prova e l'approvazione (`release/StreamChat-Overlay-0.4.0-Setup.exe`).
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -96,7 +113,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 2. **Base e overlay demo** — completata e approvata: scaffold, finestra trasparente, tray, messaggi demo, impostazioni, installer.
 3. **Overlay interattivo** — completata e approvata: modalità modifica, click-through, ridimensionamento, scorciatoie globali, persistenza, esclusione cattura, aspetto.
 4. **Twitch** — completata e approvata: nome canale, chat anonima, cancellazioni, badge, emote native, live on/off, riconnessione.
-5. **YouTube** — prossima: scelta dell'approccio (solo nome canale oppure login Google ufficiale), chat, live on/off, riconnessione.
+5. **YouTube** — implementata, in attesa di approvazione: nome canale, chat pubblica anonima, emoji, badge, cancellazioni, live on/off, riconnessione.
 6. **TikTok** — chiave Euler, connessione con username, chat, live on/off, riconnessione, isolamento errori.
 7. **Chat unificata ed emote** — timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
 8. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
@@ -123,18 +140,19 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.3.0-Setup.exe`.
+- `dist`: crea `release/StreamChat-Overlay-0.4.0-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
 ## Limiti noti
 
-- **YouTube:** quota 10.000 unità/giorno; `streamList` costa 5 unità e si chiude dopo circa 10 secondi. A 10 secondi di intervallo sono circa 5,5 ore/giorno; serve un controllo quota adattivo.
-- **YouTube:** le emote personalizzate del canale non sono esposte dall'API; si possono mostrare solo le emoji Unicode.
+- **YouTube:** nessuna API ufficiale per la chat pubblica con il solo nome del canale: si usa la pagina web e un endpoint non ufficiale, che può rompersi.
+- **YouTube:** la chat esiste solo durante una diretta; alcune dirette richiedono un account (età, iscritti, restrizioni geografiche).
+- **YouTube:** le emoji personalizzate del canale non sono esposte; si possono mostrare solo le emoji Unicode.
 - **TikTok:** API non ufficiale, dipendenza da Euler Stream, possibile rottura o cambio di limiti.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
 - **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso.
 
 ## Prossimo passo
 
-**Fase 5 (YouTube):** decidere con l'utente se usare il **solo nome del canale** (nessun login, endpoint pubblici non ufficiali) oppure il **login Google ufficiale** (progetto Google Cloud in Personal mode, OAuth PKCE, quota giornaliera). Poi implementare chat, Live/Offline e riconnessione.
+**Prova della Fase 5 (YouTube):** installare la 0.4.0, aprire **Impostazioni → YouTube**, scrivere `@iltuocanale` (o il nome semplice) e premere **Connetti**. Verificare messaggi, badge ed emoji nell'overlay e lo stato Live/Offline. Dopo l'approvazione: creare l'installer 0.4.0 con `npm.cmd run dist`, commit finale e passaggio alla Fase 6 (TikTok).

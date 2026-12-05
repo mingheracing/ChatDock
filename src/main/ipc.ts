@@ -1,6 +1,7 @@
 import { app, clipboard, ipcMain, shell } from 'electron'
 import { IPC } from '../shared/constants'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
+import { normalizeYouTubeChannel } from '../shared/youtube-channel'
 import type {
   AppInfo,
   AppSettings,
@@ -8,13 +9,15 @@ import type {
   OverlayAppearance,
   OverlayBounds,
   ShortcutsStatus,
-  TwitchStatus
+  TwitchStatus,
+  YouTubeStatus
 } from '../shared/types'
 import type { ChatStore } from './chat-store'
 import type { ConfigStore } from './config'
 import type { ShortcutManager } from './shortcuts'
 import type { TwitchService } from './twitch/service'
 import type { WindowManager } from './windows'
+import type { YouTubeService } from './youtube/service'
 
 export interface IpcDependencies {
   config: ConfigStore
@@ -22,6 +25,7 @@ export interface IpcDependencies {
   windows: WindowManager
   shortcuts: ShortcutManager
   twitch: TwitchService
+  youtube: YouTubeService
   setDemoMode: (enabled: boolean) => AppSettings
   setEditMode: (enabled: boolean) => boolean
   setExcludeFromCapture: (enabled: boolean) => AppSettings
@@ -29,6 +33,9 @@ export interface IpcDependencies {
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>
   disconnectTwitch: () => Promise<TwitchStatus>
+  setYouTubeChannel: (channel: string) => Promise<YouTubeStatus>
+  connectYouTube: () => Promise<YouTubeStatus>
+  disconnectYouTube: () => Promise<YouTubeStatus>
   notifySettingsChanged: () => void
   quit: () => void
 }
@@ -52,6 +59,23 @@ function parseTwitchChannel(value: unknown): string {
   if (normalized === '') {
     throw new Error(
       'Nome del canale non valido. Usa solo lettere, numeri e trattino basso, per esempio: iltuocanale.'
+    )
+  }
+  return normalized
+}
+
+function parseYouTubeChannel(value: unknown): string {
+  if (typeof value !== 'string') {
+    throw new Error('Nome del canale YouTube non valido.')
+  }
+  const trimmed = value.trim()
+  if (trimmed === '') {
+    return ''
+  }
+  const normalized = normalizeYouTubeChannel(trimmed)
+  if (normalized === '') {
+    throw new Error(
+      'Nome del canale YouTube non valido. Usa @nomecanale, il nome semplice oppure l’indirizzo completo.'
     )
   }
   return normalized
@@ -194,6 +218,16 @@ export function registerIpc(dependencies: IpcDependencies): void {
   handle(IPC.connectTwitch, (): Promise<TwitchStatus> => dependencies.connectTwitch())
 
   handle(IPC.disconnectTwitch, (): Promise<TwitchStatus> => dependencies.disconnectTwitch())
+
+  handle(IPC.getYouTubeStatus, (): YouTubeStatus => dependencies.youtube.getStatus())
+
+  handle(IPC.setYouTubeChannel, (channel): Promise<YouTubeStatus> =>
+    dependencies.setYouTubeChannel(parseYouTubeChannel(channel))
+  )
+
+  handle(IPC.connectYouTube, (): Promise<YouTubeStatus> => dependencies.connectYouTube())
+
+  handle(IPC.disconnectYouTube, (): Promise<YouTubeStatus> => dependencies.disconnectYouTube())
 
   handle(IPC.copyText, (text): void => {
     clipboard.writeText(parseClipboardText(text))

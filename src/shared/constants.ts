@@ -2,7 +2,7 @@ import type { Platform } from './types'
 
 export const APP_NAME = 'Chat Unificata'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '0.3.0'
+export const APP_VERSION = '0.4.0'
 
 export const PLATFORM_META: Record<
   Platform,
@@ -44,6 +44,10 @@ export const IPC = {
   setTwitchChannel: 'twitch:set-channel',
   connectTwitch: 'twitch:connect',
   disconnectTwitch: 'twitch:disconnect',
+  getYouTubeStatus: 'youtube:get-status',
+  setYouTubeChannel: 'youtube:set-channel',
+  connectYouTube: 'youtube:connect',
+  disconnectYouTube: 'youtube:disconnect',
   copyText: 'app:copy-text',
   getRecentMessages: 'chat:get-recent',
   chatMessage: 'chat:message',

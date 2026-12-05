@@ -5,7 +5,8 @@ import type {
   OverlayAppearance,
   ShortcutAction,
   ShortcutsStatus,
-  TwitchStatus
+  TwitchStatus,
+  YouTubeStatus
 } from '../../shared/types'
 import {
   EditIcon,
@@ -14,6 +15,7 @@ import {
   FolderIcon,
   ResetIcon
 } from './components/Icons'
+import { youtubeChannelLabel } from '../../shared/youtube-channel'
 import { PlatformIcon } from './components/PlatformIcon'
 import { Toggle } from './components/Toggle'
 
@@ -86,6 +88,10 @@ export function SettingsApp(): React.JSX.Element {
   const [twitchBusy, setTwitchBusy] = useState(false)
   const [channelDraft, setChannelDraft] = useState('')
   const [channelDirty, setChannelDirty] = useState(false)
+  const [youtube, setYouTube] = useState<YouTubeStatus | null>(null)
+  const [youtubeBusy, setYoutubeBusy] = useState(false)
+  const [youtubeDraft, setYoutubeDraft] = useState('')
+  const [youtubeDirty, setYoutubeDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const pendingAppearance = useRef<Partial<OverlayAppearance>>({})
@@ -103,14 +109,16 @@ export function SettingsApp(): React.JSX.Element {
           visible,
           loadedEditMode,
           loadedShortcuts,
-          loadedTwitch
+          loadedTwitch,
+          loadedYouTube
         ] = await Promise.all([
           window.api.getSettings(),
           window.api.getAppInfo(),
           window.api.isOverlayVisible(),
           window.api.getEditMode(),
           window.api.getShortcuts(),
-          window.api.getTwitchStatus()
+          window.api.getTwitchStatus(),
+          window.api.getYouTubeStatus()
         ])
         if (!mounted) {
           return
@@ -121,6 +129,7 @@ export function SettingsApp(): React.JSX.Element {
         setEditMode(loadedEditMode)
         setShortcuts(loadedShortcuts)
         setTwitch(loadedTwitch)
+        setYouTube(loadedYouTube)
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : String(loadError))
       }
@@ -132,6 +141,7 @@ export function SettingsApp(): React.JSX.Element {
       setEditMode(payload.editMode)
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
+      setYouTube(payload.youtube)
     })
 
     return () => {
@@ -149,6 +159,12 @@ export function SettingsApp(): React.JSX.Element {
       setChannelDraft(settings?.twitchChannel ?? '')
     }
   }, [settings?.twitchChannel, channelDirty])
+
+  useEffect(() => {
+    if (!youtubeDirty) {
+      setYoutubeDraft(settings?.youtubeChannel ?? '')
+    }
+  }, [settings?.youtubeChannel, youtubeDirty])
 
   const updateSettings = async (action: () => Promise<AppSettings>): Promise<void> => {
     setBusy(true)
@@ -278,6 +294,37 @@ export function SettingsApp(): React.JSX.Element {
     }
   }
 
+  const connectYouTubeAccount = async (): Promise<void> => {
+    setYoutubeBusy(true)
+    setError(null)
+    try {
+      setYouTube(await window.api.setYouTubeChannel(youtubeDraft.trim()))
+      const status = await window.api.connectYouTube()
+      setYouTube(status)
+      setSettings(await window.api.getSettings())
+      setYoutubeDirty(false)
+      setYoutubeDraft(status.channel ?? '')
+    } catch (connectError) {
+      setError(connectError instanceof Error ? connectError.message : String(connectError))
+    } finally {
+      setYoutubeBusy(false)
+    }
+  }
+
+  const disconnectYouTubeAccount = async (): Promise<void> => {
+    setYoutubeBusy(true)
+    setError(null)
+    try {
+      setYouTube(await window.api.disconnectYouTube())
+    } catch (disconnectError) {
+      setError(
+        disconnectError instanceof Error ? disconnectError.message : String(disconnectError)
+      )
+    } finally {
+      setYoutubeBusy(false)
+    }
+  }
+
   if (!settings || !info) {
     return <div className="settings-loading">Caricamento impostazioni…</div>
   }
@@ -297,6 +344,25 @@ export function SettingsApp(): React.JSX.Element {
       twitchStatusText = 'Collegamento non riuscito'
     } else {
       twitchStatusText = twitch.channel ? 'Non collegato' : 'Nessun canale'
+    }
+  }
+
+  const youtubeState = youtube?.state ?? 'disconnected'
+  const youtubeConnected = youtubeState === 'connected'
+  const youtubeConnecting = youtubeState === 'connecting'
+  const youtubeError = youtubeState === 'error'
+  const canConnectYouTube = youtubeDraft.trim().length > 0
+  let youtubeStatusText = 'Caricamento…'
+  if (youtube) {
+    if (youtube.state === 'connected') {
+      const label = youtube.channel ? youtubeChannelLabel(youtube.channel) : 'YouTube'
+      youtubeStatusText = `${label}${youtube.live ? ' · Live' : ' · Offline'}`
+    } else if (youtube.state === 'connecting') {
+      youtubeStatusText = 'Connessione…'
+    } else if (youtube.state === 'error') {
+      youtubeStatusText = 'Collegamento non riuscito'
+    } else {
+      youtubeStatusText = youtube.channel ? 'Non collegato' : 'Nessun canale'
     }
   }
 
@@ -424,6 +490,107 @@ export function SettingsApp(): React.JSX.Element {
             <li>Lo stato Live/Offline viene aggiornato circa ogni minuto.</li>
             <li>
               Se la connessione si interrompe, l’app riprova da sola con attese crescenti.
+            </li>
+          </ul>
+        </details>
+      </section>
+
+      <section className="settings-card">
+        <div className="card-heading">
+          <div>
+            <div className="card-title-row">
+              <PlatformIcon
+                platform="youtube"
+                className="youtube-logo"
+                role="img"
+                aria-label="YouTube"
+              />
+              <h2>YouTube</h2>
+            </div>
+            <p className="card-description">
+              Scrivi il nome del canale YouTube e premi Connetti. Non serve alcun login: l’app
+              legge la chat pubblica della diretta in sola lettura.
+            </p>
+          </div>
+          <span className={`twitch-state is-${youtubeState}`}>
+            <span className="twitch-dot" />
+            {youtubeStatusText}
+          </span>
+        </div>
+
+        <div className="field">
+          <label className="field-label" htmlFor="youtube-channel">
+            Canale YouTube
+          </label>
+          <div className="input-row">
+            <input
+              id="youtube-channel"
+              className="text-input"
+              type="text"
+              value={youtubeDraft}
+              placeholder="@iltuocanale"
+              spellCheck={false}
+              autoComplete="off"
+              disabled={youtubeBusy}
+              onChange={(event) => {
+                setYoutubeDraft(event.target.value)
+                setYoutubeDirty(true)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && canConnectYouTube && !youtubeBusy) {
+                  void connectYouTubeAccount()
+                }
+              }}
+            />
+            <button
+              className="button primary"
+              disabled={!canConnectYouTube || youtubeBusy}
+              onClick={() => void connectYouTubeAccount()}
+            >
+              {youtubeError
+                ? 'Riprova'
+                : youtubeConnected || youtubeConnecting
+                  ? 'Riconnetti'
+                  : 'Connetti'}
+            </button>
+          </div>
+          <p className="card-note">
+            Puoi scrivere <code>@nomecanale</code>, il nome semplice oppure incollare l’indirizzo
+            completo del canale.
+            {youtubeDirty ? ' Premi Connetti per applicare la modifica.' : ''}
+          </p>
+        </div>
+
+        {youtube?.message ? <p className="card-note">{youtube.message}</p> : null}
+
+        {youtubeConnected || youtubeConnecting ? (
+          <div className="button-row">
+            <button
+              className="button"
+              disabled={youtubeBusy}
+              onClick={() => void disconnectYouTubeAccount()}
+            >
+              Scollega YouTube
+            </button>
+          </div>
+        ) : null}
+
+        <details className="help-details">
+          <summary>Come funziona</summary>
+          <ul>
+            <li>
+              La chat di YouTube è pubblica: l’app la legge in modo anonimo, senza accedere al tuo
+              account Google.
+            </li>
+            <li>
+              La chat esiste solo durante una diretta. Se il canale è offline, l’app attende che
+              la diretta inizi.
+            </li>
+            <li>Non serve una chiave API personale: l’app usa la pagina pubblica del canale.</li>
+            <li>L’app è solo in lettura: non può inviare messaggi.</li>
+            <li>
+              Lo stato Live/Offline viene controllato circa ogni minuto; se la connessione si
+              interrompe, l’app riprova da sola.
             </li>
           </ul>
         </details>

@@ -6,7 +6,8 @@ import type {
   AppSettings,
   OverlayAppearance,
   SettingsChangedPayload,
-  TwitchStatus
+  TwitchStatus,
+  YouTubeStatus
 } from '../shared/types'
 import { ChatStore } from './chat-store'
 import { ConfigStore } from './config'
@@ -18,6 +19,7 @@ import { runSmokeTest } from './smoke'
 import { TrayController } from './tray'
 import { TwitchService } from './twitch/service'
 import { WindowManager } from './windows'
+import { YouTubeService } from './youtube/service'
 
 app.setName(APP_NAME)
 app.setAppUserModelId(APP_ID)
@@ -50,9 +52,17 @@ if (!gotSingleInstanceLock) {
   let shortcuts: ShortcutManager
   let tray: TrayController
   let twitch: TwitchService | null = null
+  let youtube: YouTubeService | null = null
   let isQuitting = false
 
   const fallbackTwitchStatus = (): TwitchStatus => ({
+    state: 'disconnected',
+    channel: null,
+    live: false,
+    message: null
+  })
+
+  const fallbackYouTubeStatus = (): YouTubeStatus => ({
     state: 'disconnected',
     channel: null,
     live: false,
@@ -68,7 +78,8 @@ if (!gotSingleInstanceLock) {
       overlayVisible: windows.isOverlayVisible(),
       editMode: windows.getEditMode(),
       shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus(),
-      twitch: twitch?.getStatus() ?? fallbackTwitchStatus()
+      twitch: twitch?.getStatus() ?? fallbackTwitchStatus(),
+      youtube: youtube?.getStatus() ?? fallbackYouTubeStatus()
     }
     windows.sendToAll(IPC.settingsChanged, payload)
   }
@@ -86,6 +97,7 @@ if (!gotSingleInstanceLock) {
     if (enabled) {
       demo.start()
       twitch?.suspend()
+      youtube?.suspend()
     } else {
       demo.stop()
       if (twitch?.getStatus().channel) {
@@ -93,27 +105,41 @@ if (!gotSingleInstanceLock) {
       } else {
         twitch?.clearDemoMessage()
       }
+      if (youtube?.getStatus().channel) {
+        void youtube.start()
+      } else {
+        youtube?.clearDemoMessage()
+      }
     }
     notifySettingsChanged()
     tray?.refresh()
     return settings
   }
 
+  const stopDemoMode = (): void => {
+    if (!config.get().demoMode) {
+      return
+    }
+    config.update({ demoMode: false })
+    demo.stop()
+    const removed = chatStore.clearDemo()
+    for (const message of removed) {
+      windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+    }
+    notifySettingsChanged()
+    tray?.refresh()
+  }
+
   const connectTwitch = async (): Promise<TwitchStatus> => {
     if (!twitch) {
       throw new Error('Applicazione non ancora pronta.')
     }
-    if (config.get().demoMode) {
-      config.update({ demoMode: false })
-      demo.stop()
-      const removed = chatStore.clearDemo()
-      for (const message of removed) {
-        windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
-      }
-      notifySettingsChanged()
-      tray?.refresh()
+    stopDemoMode()
+    const status = await twitch.connect()
+    if (youtube?.getStatus().channel) {
+      void youtube.start()
     }
-    return twitch.connect()
+    return status
   }
 
   const disconnectTwitch = async (): Promise<TwitchStatus> => {
@@ -128,6 +154,34 @@ if (!gotSingleInstanceLock) {
       throw new Error('Applicazione non ancora pronta.')
     }
     const status = twitch.setChannel(channel)
+    notifySettingsChanged()
+    return status
+  }
+
+  const connectYouTube = async (): Promise<YouTubeStatus> => {
+    if (!youtube) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    stopDemoMode()
+    const status = await youtube.connect()
+    if (twitch?.getStatus().channel) {
+      void twitch.start()
+    }
+    return status
+  }
+
+  const disconnectYouTube = async (): Promise<YouTubeStatus> => {
+    if (!youtube) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    return youtube.disconnect()
+  }
+
+  const setYouTubeChannel = async (channel: string): Promise<YouTubeStatus> => {
+    if (!youtube) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const status = youtube.setChannel(channel)
     notifySettingsChanged()
     return status
   }
@@ -165,6 +219,7 @@ if (!gotSingleInstanceLock) {
   const quit = (): void => {
     isQuitting = true
     twitch?.shutdown()
+    youtube?.shutdown()
     demo?.stop()
     shortcuts?.unregister()
     tray?.destroy()
@@ -193,6 +248,7 @@ if (!gotSingleInstanceLock) {
     isQuitting = true
     windows?.markQuitting()
     twitch?.shutdown()
+    youtube?.shutdown()
     demo?.stop()
     shortcuts?.unregister()
     tray?.destroy()
@@ -217,6 +273,32 @@ if (!gotSingleInstanceLock) {
       })
 
       twitch = new TwitchService(config, {
+        onMessage: (message) => {
+          if (chatStore.add(message)) {
+            windows.sendToOverlay(IPC.chatMessage, message)
+          }
+        },
+        onMessageRemoved: (messageId) => {
+          if (chatStore.remove(messageId)) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, messageId)
+          }
+        },
+        onPlatformClear: (platform) => {
+          const removed = chatStore.clearPlatform(platform)
+          for (const message of removed) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+          }
+        },
+        onUserClear: (platform, authorId) => {
+          const removed = chatStore.removeByAuthor(platform, authorId)
+          for (const message of removed) {
+            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+          }
+        },
+        onStatusChange: () => notifySettingsChanged()
+      })
+
+      youtube = new YouTubeService(config, {
         onMessage: (message) => {
           if (chatStore.add(message)) {
             windows.sendToOverlay(IPC.chatMessage, message)
@@ -285,6 +367,7 @@ if (!gotSingleInstanceLock) {
         windows,
         shortcuts,
         twitch,
+        youtube,
         setDemoMode,
         setEditMode,
         setExcludeFromCapture,
@@ -292,6 +375,9 @@ if (!gotSingleInstanceLock) {
         setTwitchChannel,
         connectTwitch,
         disconnectTwitch,
+        setYouTubeChannel,
+        connectYouTube,
+        disconnectYouTube,
         notifySettingsChanged,
         quit
       })
@@ -305,6 +391,7 @@ if (!gotSingleInstanceLock) {
 
       if (process.env.SMOKE_TEST !== '1') {
         void twitch.start()
+        void youtube.start()
       }
 
       void runSmokeTest(windows, shortcuts)

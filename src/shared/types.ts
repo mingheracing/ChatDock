@@ -54,12 +54,23 @@ export interface AppSettings {
   overlayBounds: OverlayBounds
   /** Canale Twitch di cui leggere la chat pubblica, senza login. */
   twitchChannel: string
+  /** Canale YouTube di cui leggere la chat pubblica, senza login. */
+  youtubeChannel: string
 }
 
 export type TwitchConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error'
 
 export interface TwitchStatus {
   state: TwitchConnectionState
+  channel: string | null
+  live: boolean
+  message: string | null
+}
+
+export type YouTubeConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error'
+
+export interface YouTubeStatus {
+  state: YouTubeConnectionState
   channel: string | null
   live: boolean
   message: string | null
@@ -92,6 +103,7 @@ export interface SettingsChangedPayload {
   editMode: boolean
   shortcuts: ShortcutsStatus
   twitch: TwitchStatus
+  youtube: YouTubeStatus
 }
 
 export interface ChatApi {
@@ -111,6 +123,10 @@ export interface ChatApi {
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>
   disconnectTwitch: () => Promise<TwitchStatus>
+  getYouTubeStatus: () => Promise<YouTubeStatus>
+  setYouTubeChannel: (channel: string) => Promise<YouTubeStatus>
+  connectYouTube: () => Promise<YouTubeStatus>
+  disconnectYouTube: () => Promise<YouTubeStatus>
   copyText: (text: string) => Promise<void>
   toggleOverlay: () => Promise<boolean>
   showOverlay: () => Promise<boolean>

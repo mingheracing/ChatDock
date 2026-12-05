@@ -142,6 +142,12 @@ export async function runSmokeTest(
     const twitchInvalidRejected = (await overlay.webContents.executeJavaScript(
       "window.api.setTwitchChannel('!!!').then(() => false).catch(() => true)"
     )) as boolean
+    const youtubeStatus = (await overlay.webContents.executeJavaScript(
+      'window.api.getYouTubeStatus()'
+    )) as { state?: string; channel?: string }
+    const youtubeInvalidRejected = (await overlay.webContents.executeJavaScript(
+      "window.api.setYouTubeChannel('!!!').then(() => false).catch(() => true)"
+    )) as boolean
     const image = await overlay.webContents.capturePage()
     writeFileSync(imagePath, image.toPNG())
 
@@ -371,8 +377,12 @@ export async function runSmokeTest(
         settingsText.includes('Nascondi dalla cattura schermo') &&
         settingsText.includes('Twitch') &&
         settingsText.includes('Canale Twitch') &&
+        settingsText.includes('YouTube') &&
+        settingsText.includes('Canale YouTube') &&
         twitchStatus.state === 'disconnected' &&
         twitchInvalidRejected &&
+        youtubeStatus.state === 'disconnected' &&
+        youtubeInvalidRejected &&
         (app.isPackaged ? loginItemEnabled && loginItemRestored : true),
       overlayText,
       settingsText,
@@ -380,6 +390,8 @@ export async function runSmokeTest(
       platformLogos,
       twitchStatus,
       twitchInvalidRejected,
+      youtubeStatus,
+      youtubeInvalidRejected,
       imagePath,
       editImagePath,
       settingsImagePath,

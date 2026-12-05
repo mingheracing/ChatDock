@@ -9,7 +9,8 @@ import type {
   OverlayBounds,
   SettingsChangedPayload,
   ShortcutsStatus,
-  TwitchStatus
+  TwitchStatus,
+  YouTubeStatus
 } from '../shared/types'
 
 const api: ChatApi = {
@@ -34,6 +35,11 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.setTwitchChannel, channel) as Promise<TwitchStatus>,
   connectTwitch: () => ipcRenderer.invoke(IPC.connectTwitch) as Promise<TwitchStatus>,
   disconnectTwitch: () => ipcRenderer.invoke(IPC.disconnectTwitch) as Promise<TwitchStatus>,
+  getYouTubeStatus: () => ipcRenderer.invoke(IPC.getYouTubeStatus) as Promise<YouTubeStatus>,
+  setYouTubeChannel: (channel) =>
+    ipcRenderer.invoke(IPC.setYouTubeChannel, channel) as Promise<YouTubeStatus>,
+  connectYouTube: () => ipcRenderer.invoke(IPC.connectYouTube) as Promise<YouTubeStatus>,
+  disconnectYouTube: () => ipcRenderer.invoke(IPC.disconnectYouTube) as Promise<YouTubeStatus>,
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text) as Promise<void>,
   toggleOverlay: () => ipcRenderer.invoke(IPC.toggleOverlay) as Promise<boolean>,
   showOverlay: () => ipcRenderer.invoke(IPC.showOverlay) as Promise<boolean>,

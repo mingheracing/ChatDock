@@ -6,7 +6,8 @@ import type {
   OverlayAppearance,
   OverlayBounds,
   ShortcutsStatus,
-  TwitchStatus
+  TwitchStatus,
+  YouTubeStatus
 } from '../../shared/types'
 import { IconButton } from './components/IconButton'
 import { CheckIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
@@ -83,6 +84,7 @@ export function OverlayApp(): React.JSX.Element {
   const [editMode, setEditMode] = useState(false)
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
   const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
+  const [youtube, setYouTube] = useState<YouTubeStatus | null>(null)
   const [bounds, setBounds] = useState<OverlayBounds | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
@@ -90,15 +92,21 @@ export function OverlayApp(): React.JSX.Element {
 
   const demoMode = settings?.demoMode ?? true
   const appearance = settings?.appearance ?? FALLBACK_APPEARANCE
-  const statusLabel =
-    twitch?.state === 'connected'
-      ? twitch.live
-        ? 'Live'
-        : 'Twitch'
-      : twitch?.state === 'connecting'
-        ? 'Connessione…'
-        : demoMode
-          ? 'Demo'
+  const anyLive =
+    (twitch?.state === 'connected' && twitch.live) ||
+    (youtube?.state === 'connected' && youtube.live)
+  const anyConnecting =
+    twitch?.state === 'connecting' || youtube?.state === 'connecting'
+  const anyConnected =
+    twitch?.state === 'connected' || youtube?.state === 'connected'
+  const statusLabel = anyLive
+    ? 'Live'
+    : anyConnecting
+      ? 'Connessione…'
+      : demoMode
+        ? 'Demo'
+        : anyConnected
+          ? 'Online'
           : 'Offline'
 
   const scrollToBottom = useCallback((): void => {
@@ -114,13 +122,14 @@ export function OverlayApp(): React.JSX.Element {
 
     void (async () => {
       try {
-        const [loadedSettings, recent, loadedEditMode, loadedShortcuts, loadedTwitch] =
+        const [loadedSettings, recent, loadedEditMode, loadedShortcuts, loadedTwitch, loadedYouTube] =
           await Promise.all([
             window.api.getSettings(),
             window.api.getRecentMessages(),
             window.api.getEditMode(),
             window.api.getShortcuts(),
-            window.api.getTwitchStatus()
+            window.api.getTwitchStatus(),
+            window.api.getYouTubeStatus()
           ])
         if (!mounted) {
           return
@@ -131,6 +140,7 @@ export function OverlayApp(): React.JSX.Element {
         setEditMode(loadedEditMode)
         setShortcuts(loadedShortcuts)
         setTwitch(loadedTwitch)
+        setYouTube(loadedYouTube)
         setMessages(
           recent.filter((message) => message.timestamp >= cutoff).slice(-MAX_RENDERED)
         )
@@ -168,6 +178,7 @@ export function OverlayApp(): React.JSX.Element {
       setEditMode(payload.editMode)
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
+      setYouTube(payload.youtube)
     })
 
     return () => {
@@ -408,8 +419,8 @@ export function OverlayApp(): React.JSX.Element {
             <div className="empty-state">
               {demoMode
                 ? 'In attesa dei messaggi demo…'
-                : twitch?.state === 'connected'
-                  ? 'In attesa della chat di Twitch…'
+                : anyConnected
+                  ? 'In attesa dei messaggi…'
                   : 'Nessun messaggio'}
             </div>
           ) : (

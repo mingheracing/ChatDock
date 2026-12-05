@@ -4,9 +4,9 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Stato
 
-**Fase 4 completata e approvata.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. Twitch si collega con il **solo nome del canale**, senza login, token o Client ID.
+**Fase 5 implementata, in attesa di prova reale e approvazione.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. Twitch e YouTube si collegano con il **solo nome del canale**, senza login, token o chiavi API.
 
-YouTube e TikTok arriveranno nelle fasi successive.
+TikTok arriverà nella fase successiva.
 
 ## Cosa c'è in questa versione
 
@@ -30,14 +30,22 @@ YouTube e TikTok arriveranno nelle fasi successive.
   - badge, colore dell’autore ed **emote native di Twitch**;
   - stato **Live/Offline** del canale;
   - **riconnessione automatica** con attese crescenti.
+- **YouTube reale**:
+  - basta il **nome del canale** (`@nomecanale`, nome semplice o indirizzo completo);
+  - nessun login Google e nessuna chiave API personale;
+  - chat pubblica della diretta letta in modo **anonimo e in sola lettura**;
+  - cancellazioni di messaggi e utenti;
+  - badge, colore dell’autore ed **emoji Unicode**;
+  - attesa automatica se il canale è offline e collegamento quando parte la diretta;
+  - **riconnessione automatica**.
 - **Installer** per-utente, senza richiesta di amministratore.
 
 ## Installazione
 
-L’ultima versione installabile è la **0.3.0**, con Twitch collegabile tramite il nome del canale.
+L’ultima versione installabile è la **0.4.0**, con Twitch e YouTube collegabili tramite il nome del canale.
 
 1. Aprire la cartella `release`.
-2. Fare doppio clic su `StreamChat-Overlay-0.3.0-Setup.exe`.
+2. Fare doppio clic su `StreamChat-Overlay-0.4.0-Setup.exe`.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
 5. Al termine l'overlay appare in alto a destra e l'icona compare nella tray.
@@ -58,6 +66,12 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
   2. scrivere il **nome del canale** (per esempio `iltuocanale`) o incollare l’indirizzo completo;
   3. premere **Connetti**: la chat pubblica compare nell’overlay, anche se il canale non è tuo.
 - **Scollegare Twitch:** **Impostazioni → Twitch → Scollega Twitch**. Il canale resta salvato per la prossima volta.
+- **Collegare YouTube:**
+  1. aprire **Impostazioni → YouTube**;
+  2. scrivere `@iltuocanale`, il nome semplice oppure incollare l’indirizzo completo;
+  3. premere **Connetti**: se il canale è in diretta, la chat pubblica compare nell’overlay;
+  4. se il canale è offline, l’app attende e si collega quando parte la diretta.
+- **Scollegare YouTube:** **Impostazioni → YouTube → Scollega YouTube**. Il canale resta salvato.
 - **Uscire dall'app:** tasto destro sull'icona della tray → **Esci**. Chiudere le finestre non chiude l'app.
 
 ## Comandi per lo sviluppo
@@ -90,17 +104,28 @@ npm.cmd run dist     # crea l'installer in release/
 - Twitch — controllo canale inesistente: errore chiaro mostrato nell’app.
 - Twitch — stato Live/Offline tramite endpoint pubblico: verificato.
 - Twitch — URL emote ufficiale: `200 image/png`.
+- YouTube — scheda, stato iniziale e nome canale non valido: verificati nel test automatico.
+- YouTube — diretta reale `@SkyNews`: 17 messaggi ricevuti e convertiti.
+- YouTube — diretta reale `@LofiGirl`: 59 messaggi ricevuti; emoji Unicode riconosciute.
+- YouTube — badge e cancellazioni: conversione verificata con messaggi di esempio.
+- YouTube — canale offline `@MrBeast`: attesa della diretta.
+- YouTube — canale inesistente: errore chiaro.
+- YouTube — app completa: messaggi comparsi nell’overlay, stato **Live**, scheda impostazioni con **LofiGirl · Live**.
+- YouTube — scollegamento: stato restituito a `disconnected`.
 
-Dettagli completi in `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+Dettagli completi in `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
-**Prova nell’app installata:** completata e approvata dall’utente.
+**Prova nell’app installata:** Twitch completata e approvata; YouTube da provare con il canale dell’utente.
 
 ## Limiti attuali
 
 - Twitch: un solo canale alla volta e chat in **sola lettura** (non si possono inviare messaggi).
 - Twitch: solo emote native; 7TV/BTTV/FFZ arriveranno con la chat unificata.
 - Twitch: lo stato Live/Offline dipende da un endpoint pubblico di Twitch e può richiedere fino a un minuto.
-- YouTube e TikTok non sono ancora collegati: per ora solo messaggi demo.
+- YouTube: la chat viene letta dalla pagina web pubblica con un sistema **non ufficiale**; YouTube può cambiarlo o limitarlo.
+- YouTube: la chat esiste solo durante una diretta; alcune dirette possono richiedere un account (età, iscritti, restrizioni geografiche).
+- YouTube: un solo canale alla volta e solo emoji Unicode.
+- TikTok non è ancora collegato: per ora solo messaggi demo.
 - L'esclusione dalla cattura può non funzionare con alcuni giochi o programmi di registrazione.
 - L'overlay non è garantito sopra giochi in fullscreen esclusivo o con anti-cheat.
 - L'installer non è firmato, quindi SmartScreen mostrerà un avviso.
@@ -111,8 +136,9 @@ Dettagli completi in `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 - `docs/FASE-2-BASE.md` — base dell'app e overlay demo.
 - `docs/FASE-3-INTERATTIVO.md` — overlay interattivo e personalizzazione.
 - `docs/FASE-4-TWITCH.md` — Twitch: chat anonima con il nome del canale, emote e riconnessione.
+- `docs/FASE-5-YOUTUBE.md` — YouTube: chat pubblica con il solo nome del canale, emoji e badge.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
 ## Prossimo passo
 
-**Fase 5 (YouTube):** scegliere se usare il solo nome del canale (nessun login, endpoint pubblici non ufficiali) oppure il login Google ufficiale con progetto Google Cloud in Personal mode.
+**Prova di YouTube:** installare la 0.4.0, aprire **Impostazioni → YouTube**, scrivere il nome di un canale in diretta e premere **Connetti**. Dopo l’approvazione si passerà a TikTok.
