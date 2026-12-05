@@ -4,7 +4,7 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Stato
 
-**Fase 5 implementata, in attesa di prova reale e approvazione.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. Twitch e YouTube si collegano con il **solo nome del canale**, senza login, token o chiavi API.
+**Fase 5 completata e approvata.** L’overlay è trasparente, sempre sopra le altre finestre, spostabile, ridimensionabile, personalizzabile e lascia passare i clic quando non è in modalità modifica. Twitch e YouTube si collegano con il **solo nome del canale**, senza login, token o chiavi API.
 
 TikTok arriverà nella fase successiva.
 
@@ -141,4 +141,4 @@ Dettagli completi in `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/F
 
 ## Prossimo passo
 
-**Prova di YouTube:** installare la 0.4.0, aprire **Impostazioni → YouTube**, scrivere il nome di un canale in diretta e premere **Connetti**. Dopo l’approvazione si passerà a TikTok.
+**Fase 6 (TikTok):** collegare la chat live con il solo username tramite `tiktok-live-connector` e la firma di Euler Stream, con stato Live/Offline e riconnessione.

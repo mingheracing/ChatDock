@@ -10,7 +10,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 2: completata e approvata** (base Electron, overlay demo, tray, impostazioni, installer NSIS).
 - **Fase 3: completata e approvata** (overlay interattivo, click-through, ridimensionamento, scorciatoie globali, esclusione cattura, aspetto).
 - **Fase 4: completata e approvata** (Twitch: chat anonima con il solo nome del canale, cancellazioni, badge, emote, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
-- **Fase 5: implementata, in attesa di prova reale e approvazione** (YouTube: chat pubblica con il solo nome del canale, emoji, badge, cancellazioni, Live/Offline, riconnessione).
+- **Fase 5: completata e approvata** (YouTube: chat pubblica con il solo nome del canale, emoji, badge, cancellazioni, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
 - Versione attuale: **0.4.0** (Fase 5). L'app compila e lo smoke test è `ok: true`.
 - Repository Git inizializzato; commit delle Fasi 1–3 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
@@ -113,8 +113,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 2. **Base e overlay demo** — completata e approvata: scaffold, finestra trasparente, tray, messaggi demo, impostazioni, installer.
 3. **Overlay interattivo** — completata e approvata: modalità modifica, click-through, ridimensionamento, scorciatoie globali, persistenza, esclusione cattura, aspetto.
 4. **Twitch** — completata e approvata: nome canale, chat anonima, cancellazioni, badge, emote native, live on/off, riconnessione.
-5. **YouTube** — implementata, in attesa di approvazione: nome canale, chat pubblica anonima, emoji, badge, cancellazioni, live on/off, riconnessione.
-6. **TikTok** — chiave Euler, connessione con username, chat, live on/off, riconnessione, isolamento errori.
+5. **YouTube** — completata e approvata: nome canale, chat pubblica anonima, emoji, badge, cancellazioni, live on/off, riconnessione.
+6. **TikTok** — prossima: chiave Euler, connessione con username, chat, live on/off, riconnessione, isolamento errori.
 7. **Chat unificata ed emote** — timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
 8. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
@@ -155,4 +155,6 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Prova della Fase 5 (YouTube):** installare la 0.4.0, aprire **Impostazioni → YouTube**, scrivere `@iltuocanale` (o il nome semplice) e premere **Connetti**. Verificare messaggi, badge ed emoji nell'overlay e lo stato Live/Offline. Dopo l'approvazione: creare l'installer 0.4.0 con `npm.cmd run dist`, commit finale e passaggio alla Fase 6 (TikTok).
+**Prova della Fase 5 (YouTube):** completata e approvata dall'utente nell'app installata. Installer 0.4.0 pronto in `release/StreamChat-Overlay-0.4.0-Setup.exe`.
+
+**Prossimo passo — Fase 6 (TikTok):** collegare la chat live con il solo username tramite `tiktok-live-connector` e la firma di Euler Stream, con stato Live/Offline, riconnessione e isolamento degli errori. Serve un account gratuito Euler Stream per la chiave di firma.
