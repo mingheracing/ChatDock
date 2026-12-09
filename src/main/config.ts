@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { AppSettings, OverlayAppearance, OverlayBounds } from '../shared/types'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
-import { normalizeYouTubeChannel } from '../shared/youtube-channel'
+import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../shared/tiktok-username'
 
 const DEFAULT_BOUNDS: OverlayBounds = { width: 420, height: 600 }
@@ -18,6 +18,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   demoMode: true,
   startWithWindows: false,
   excludeFromCapture: false,
+  overlayMode: 'transparent',
+  twitchSharedChatIcons: true,
   appearance: DEFAULT_APPEARANCE,
   overlayBounds: DEFAULT_BOUNDS,
   twitchChannel: '',
@@ -62,7 +64,7 @@ function sanitizeAppearance(value: unknown): OverlayAppearance {
     fontSize: clamp(
       Math.round(finiteNumber(raw.fontSize) ?? DEFAULT_APPEARANCE.fontSize),
       12,
-      24
+      56
     ),
     messageDurationSeconds: clamp(
       Math.round(
@@ -72,6 +74,10 @@ function sanitizeAppearance(value: unknown): OverlayAppearance {
       300
     )
   }
+}
+
+function sanitizeOverlayMode(value: unknown): 'transparent' | 'window' {
+  return value === 'window' ? 'window' : 'transparent'
 }
 
 export class ConfigStore {
@@ -98,6 +104,7 @@ export class ConfigStore {
     this.data = {
       ...this.data,
       ...patch,
+      overlayMode: sanitizeOverlayMode(patch.overlayMode ?? this.data.overlayMode),
       overlayBounds: nextBounds,
       appearance: nextAppearance
     }
@@ -127,10 +134,15 @@ export class ConfigStore {
           typeof parsed.excludeFromCapture === 'boolean'
             ? parsed.excludeFromCapture
             : DEFAULT_SETTINGS.excludeFromCapture,
+        overlayMode: sanitizeOverlayMode(parsed.overlayMode),
+        twitchSharedChatIcons:
+          typeof parsed.twitchSharedChatIcons === 'boolean'
+            ? parsed.twitchSharedChatIcons
+            : DEFAULT_SETTINGS.twitchSharedChatIcons,
         appearance: sanitizeAppearance(parsed.appearance),
         overlayBounds: sanitizeBounds(parsed.overlayBounds),
         twitchChannel: normalizeTwitchChannel(parsed.twitchChannel),
-        youtubeChannel: normalizeYouTubeChannel(parsed.youtubeChannel),
+        youtubeChannel: normalizeYouTubeSources(parsed.youtubeChannel).join('\n'),
         tiktokUsername: normalizeTikTokUsername(parsed.tiktokUsername)
       }
     } catch (error) {

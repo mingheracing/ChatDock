@@ -1,5 +1,8 @@
 export type Platform = 'twitch' | 'youtube' | 'tiktok'
 
+/** Modalità dell'overlay: trasparente sopra le app oppure finestra nera con bordi. */
+export type OverlayMode = 'transparent' | 'window'
+
 export type BadgeType = 'moderator' | 'subscriber' | 'owner' | 'verified' | 'vip'
 
 export interface AuthorBadge {
@@ -15,6 +18,13 @@ export interface ChatAuthor {
   badges: AuthorBadge[]
 }
 
+/** Canale Twitch da cui arriva un messaggio durante una chat condivisa. */
+export interface ChatSourceChannel {
+  id: string
+  name?: string
+  avatarUrl?: string
+}
+
 export type ChatPart =
   | { type: 'text'; text: string }
   | { type: 'emote'; name: string; url: string }
@@ -27,6 +37,10 @@ export interface ChatMessage {
   text: string
   /** Parti strutturate (testo ed emote). Se assenti si usa `text`. */
   parts?: ChatPart[]
+  /** Fonte della chat (per YouTube può essere il canale o il link della diretta). */
+  source?: string
+  /** Presente solo per i messaggi di una chat condivisa Twitch. */
+  sourceChannel?: ChatSourceChannel
   timestamp: number
 }
 
@@ -40,7 +54,7 @@ export interface OverlayBounds {
 export interface OverlayAppearance {
   /** Opacità dello sfondo dell'overlay, da 0 a 100. */
   backgroundOpacity: number
-  /** Dimensione del testo dei messaggi in pixel, da 12 a 24. */
+  /** Dimensione del testo dei messaggi in pixel, da 12 a 56. */
   fontSize: number
   /** Dopo quanti secondi un messaggio scompare, da 10 a 300. */
   messageDurationSeconds: number
@@ -50,11 +64,15 @@ export interface AppSettings {
   demoMode: boolean
   startWithWindows: boolean
   excludeFromCapture: boolean
+  /** Modalità scelta per l'overlay; viene ricordata al riavvio. */
+  overlayMode: OverlayMode
+  /** Mostra la foto del canale di origine nei messaggi della chat condivisa Twitch. */
+  twitchSharedChatIcons: boolean
   appearance: OverlayAppearance
   overlayBounds: OverlayBounds
   /** Canale Twitch di cui leggere la chat pubblica, senza login. */
   twitchChannel: string
-  /** Canale YouTube di cui leggere la chat pubblica, senza login. */
+  /** Canali e/o link di dirette YouTube, separati da una riga nuova. */
   youtubeChannel: string
   /** Username TikTok di cui leggere la chat pubblica, senza login. */
   tiktokUsername: string
@@ -125,6 +143,7 @@ export interface ChatApi {
   setDemoMode: (enabled: boolean) => Promise<AppSettings>
   setStartWithWindows: (enabled: boolean) => Promise<AppSettings>
   setExcludeFromCapture: (enabled: boolean) => Promise<AppSettings>
+  setTwitchSharedChatIcons: (enabled: boolean) => Promise<AppSettings>
   updateAppearance: (patch: Partial<OverlayAppearance>) => Promise<AppSettings>
   getEditMode: () => Promise<boolean>
   setEditMode: (enabled: boolean) => Promise<boolean>
@@ -153,6 +172,7 @@ export interface ChatApi {
   openDataFolder: () => Promise<void>
   quit: () => Promise<void>
   onMessage: (callback: (message: ChatMessage) => void) => () => void
+  onMessageUpdated: (callback: (message: ChatMessage) => void) => () => void
   onMessageRemoved: (callback: (messageId: string) => void) => () => void
   onClear: (callback: () => void) => () => void
   onSettingsChanged: (callback: (payload: SettingsChangedPayload) => void) => () => void

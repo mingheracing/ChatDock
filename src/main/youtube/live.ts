@@ -1,18 +1,7 @@
+import { extractYouTubeVideoId } from '../../shared/youtube-channel'
+import { fetchYouTubePage, INITIAL_DATA_MARKERS } from './http'
+import type { YouTubePage } from './http'
 import { asRecord, extractJsonAfter, findFirstKey, readString } from './parse'
-
-const REQUEST_TIMEOUT_MS = 12000
-
-/**
- * Intestazioni di un normale browser. YouTube restituisce la pagina completa
- * solo se la richiesta sembra provenire dal sito web; i cookie accettano il
- * consenso e evitano la schermata iniziale.
- */
-const BASE_HEADERS: Record<string, string> = {
-  'User-Agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
-  'Accept-Language': 'en-US,en;q=0.9',
-  Cookie: 'CONSENT=YES+cb; SOCS=CAI'
-}
 
 export interface YouTubeChannelInfo {
   exists: boolean
@@ -26,8 +15,32 @@ export interface YouTubeChannelInfo {
   pageUrl: string
 }
 
-export function youtubeLiveUrl(channel: string): string {
-  return `https://www.youtube.com/${channel}/live?hl=en`
+interface ParsedPage {
+  player: Record<string, unknown> | null
+  initial: unknown
+  videoId: string | null
+  isLive: boolean
+  title: string | null
+  channelName: string | null
+  apiKey: string | null
+  clientVersion: string | null
+  mentionsLive: boolean
+}
+
+/**
+ * Indirizzo della pagina da aprire per una fonte YouTube.
+ * Un canale usa `/live`; una diretta incollata dall'utente usa `watch?v=`.
+ */
+export function youtubeSourceUrl(source: string): string {
+  const videoId = extractYouTubeVideoId(source)
+  if (videoId) {
+    return `https://www.youtube.com/watch?v=${videoId}&hl=en`
+  }
+  return `https://www.youtube.com/${source}/live?hl=en`
+}
+
+async function fetchPage(url: string): Promise<YouTubePage | null> {
+  return fetchYouTubePage(url)
 }
 
 function readContinuation(renderer: unknown): string | null {
@@ -58,95 +71,209 @@ function findChatContinuation(initial: unknown): string | null {
     return direct
   }
 
-  return readContinuation(findFirstKey(initial, 'liveChatRenderer'))
+  const liveChat = asRecord(findFirstKey(initial, 'liveChatRenderer'))
+  const fromLiveChat = readContinuation(liveChat)
+  if (fromLiveChat) {
+    return fromLiveChat
+  }
+
+  return readContinuation(findFirstKey(initial, 'conversationBar'))
+}
+
+function parsePage(html: string): ParsedPage | null {
+  const player = asRecord(
+    extractJsonAfter(html, ['var ytInitialPlayerResponse = ', '"ytInitialPlayerResponse":'])
+  )
+  const initial = extractJsonAfter(html, INITIAL_DATA_MARKERS)
+
+  if (!player && !initial) {
+    return null
+  }
+
+  const videoDetails = asRecord(player?.videoDetails)
+  const microformat = asRecord(asRecord(player?.microformat)?.playerMicroformatRenderer)
+  const liveDetails = asRecord(microformat?.liveBroadcastDetails)
+  const currentVideo = asRecord(
+    asRecord(asRecord(initial)?.currentVideoEndpoint)?.watchEndpoint
+  )
+  const metadata = asRecord(asRecord(initial)?.metadata)
+  const channelMetadata = asRecord(metadata?.channelMetadataRenderer)
+
+  const videoId =
+    readString(videoDetails?.videoId) ??
+    readString(currentVideo?.videoId) ??
+    readString(html.match(/"videoId":"([A-Za-z0-9_-]{11})"/)?.[1] ?? null)
+
+  return {
+    player,
+    initial,
+    videoId,
+    isLive: videoDetails?.isLive === true || liveDetails?.isLiveNow === true,
+    title: readString(videoDetails?.title),
+    channelName: readString(videoDetails?.author) ?? readString(channelMetadata?.title),
+    apiKey: readString(html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1] ?? null),
+    clientVersion: readString(
+      html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1] ?? null
+    ),
+    mentionsLive: html.includes('"isLive":true') || html.includes('"isLiveNow":true')
+  }
+}
+
+interface ResolvedChat {
+  continuation: string | null
+  apiKey: string | null
+  clientVersion: string | null
+  pageUrl: string
+  title: string | null
+  channelName: string | null
+  videoId: string | null
+  live: boolean
 }
 
 /**
- * Apre la pagina `/live` del canale e ricava:
- * - se il canale esiste;
+ * Prova a ottenere il token della chat dalla pagina principale, poi dalla
+ * pagina `watch` del video e infine dalla chat popout. Quest'ultimo passaggio
+ * rende il collegamento più stabile quando YouTube non inserisce la chat
+ * nella pagina del canale.
+ */
+async function resolveChat(
+  primary: YouTubePage,
+  parsed: ParsedPage
+): Promise<ResolvedChat> {
+  let continuation = parsed.isLive ? findChatContinuation(parsed.initial) : null
+  let apiKey = parsed.apiKey
+  let clientVersion = parsed.clientVersion
+  let pageUrl = primary.url
+  let title = parsed.title
+  let channelName = parsed.channelName
+  let videoId = parsed.videoId
+  let live = parsed.isLive
+
+  const watchUrl = videoId
+    ? `https://www.youtube.com/watch?v=${videoId}&hl=en`
+    : null
+
+  // Se la pagina del canale non contiene la chat, apri la pagina del video.
+  if (live && !continuation && watchUrl && primary.url !== watchUrl) {
+    const watch = await fetchPage(watchUrl)
+    if (watch?.ok) {
+      const watchParsed = parsePage(watch.html)
+      if (watchParsed) {
+        videoId = watchParsed.videoId ?? videoId
+        live = watchParsed.isLive
+        continuation = live ? findChatContinuation(watchParsed.initial) : null
+        apiKey = watchParsed.apiKey ?? apiKey
+        clientVersion = watchParsed.clientVersion ?? clientVersion
+        title = watchParsed.title ?? title
+        channelName = watchParsed.channelName ?? channelName
+        pageUrl = watch.url
+      }
+    }
+  }
+
+  // Se la diretta non è confermata, prova comunque la pagina del video quando
+  // il canale sembrava in diretta: /live a volte restituisce una pagina
+  // diversa da quella di visione.
+  if (!live && videoId && parsed.mentionsLive && watchUrl && primary.url !== watchUrl) {
+    const watch = await fetchPage(watchUrl)
+    if (watch?.ok) {
+      const watchParsed = parsePage(watch.html)
+      if (watchParsed?.isLive) {
+        live = true
+        videoId = watchParsed.videoId ?? videoId
+        continuation = findChatContinuation(watchParsed.initial)
+        apiKey = watchParsed.apiKey ?? apiKey
+        clientVersion = watchParsed.clientVersion ?? clientVersion
+        title = watchParsed.title ?? title
+        channelName = watchParsed.channelName ?? channelName
+        pageUrl = watch.url
+      }
+    }
+  }
+
+  // Ultimo tentativo: la chat popout è più leggera e contiene sempre il token.
+  if (live && !continuation && videoId) {
+    const chat = await fetchPage(
+      `https://www.youtube.com/live_chat?is_popout=1&v=${videoId}`
+    )
+    if (chat?.ok) {
+      const chatParsed = parsePage(chat.html)
+      if (chatParsed) {
+        continuation = findChatContinuation(chatParsed.initial)
+        apiKey = chatParsed.apiKey ?? apiKey
+        clientVersion = chatParsed.clientVersion ?? clientVersion
+        if (continuation) {
+          pageUrl = chat.url
+        }
+      }
+    }
+  }
+
+  return {
+    continuation,
+    apiKey,
+    clientVersion,
+    pageUrl,
+    title,
+    channelName,
+    videoId,
+    live
+  }
+}
+
+/**
+ * Apre la pagina di un canale o di una diretta YouTube e ricava:
+ * - se la fonte esiste;
  * - se è in diretta;
  * - il video della diretta;
  * - il token per leggere la chat.
  *
  * Restituisce null se la pagina non è raggiungibile o non è interpretabile.
  */
-export async function fetchYouTubeChannelInfo(
-  channel: string
+export async function fetchYouTubeSourceInfo(
+  source: string
 ): Promise<YouTubeChannelInfo | null> {
-  const pageUrl = youtubeLiveUrl(channel)
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  const pageUrl = youtubeSourceUrl(source)
+  const primary = await fetchPage(pageUrl)
 
-  try {
-    const response = await fetch(pageUrl, {
-      headers: BASE_HEADERS,
-      redirect: 'follow',
-      signal: controller.signal
-    })
-
-    if (response.status === 404) {
-      return {
-        exists: false,
-        live: false,
-        videoId: null,
-        title: null,
-        channelName: null,
-        apiKey: null,
-        clientVersion: null,
-        chatContinuation: null,
-        pageUrl
-      }
-    }
-
-    if (!response.ok) {
-      return null
-    }
-
-    const html = await response.text()
-    const player = asRecord(
-      extractJsonAfter(html, ['var ytInitialPlayerResponse = ', '"ytInitialPlayerResponse":'])
-    )
-    const initial = extractJsonAfter(html, [
-      'var ytInitialData = ',
-      'window["ytInitialData"] = ',
-      '"ytInitialData":'
-    ])
-
-    if (!player && !initial) {
-      return null
-    }
-
-    const videoDetails = asRecord(player?.videoDetails)
-    const microformat = asRecord(asRecord(player?.microformat)?.playerMicroformatRenderer)
-    const liveDetails = asRecord(microformat?.liveBroadcastDetails)
-    const isLive =
-      videoDetails?.isLive === true || liveDetails?.isLiveNow === true
-
-    const apiKey = readString(
-      html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1] ?? null
-    )
-    const clientVersion = readString(
-      html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1] ?? null
-    )
-
-    const metadata = asRecord(asRecord(initial)?.metadata)
-    const channelMetadata = asRecord(metadata?.channelMetadataRenderer)
-
-    return {
-      exists: true,
-      live: isLive,
-      videoId: readString(videoDetails?.videoId),
-      title: readString(videoDetails?.title),
-      channelName:
-        readString(videoDetails?.author) ?? readString(channelMetadata?.title),
-      apiKey,
-      clientVersion,
-      chatContinuation: isLive ? findChatContinuation(initial) : null,
-      pageUrl: response.url || pageUrl
-    }
-  } catch {
+  if (!primary) {
     return null
-  } finally {
-    clearTimeout(timeout)
+  }
+
+  if (primary.status === 404) {
+    return {
+      exists: false,
+      live: false,
+      videoId: null,
+      title: null,
+      channelName: null,
+      apiKey: null,
+      clientVersion: null,
+      chatContinuation: null,
+      pageUrl
+    }
+  }
+
+  if (!primary.ok) {
+    return null
+  }
+
+  const parsed = parsePage(primary.html)
+  if (!parsed) {
+    return null
+  }
+
+  const resolved = await resolveChat(primary, parsed)
+
+  return {
+    exists: true,
+    live: resolved.live,
+    videoId: resolved.videoId,
+    title: resolved.title,
+    channelName: resolved.channelName,
+    apiKey: resolved.apiKey,
+    clientVersion: resolved.clientVersion,
+    chatContinuation: resolved.live ? resolved.continuation : null,
+    pageUrl: resolved.pageUrl
   }
 }

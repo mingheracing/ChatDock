@@ -33,9 +33,22 @@ export class ChatStore {
     return removed
   }
 
-  removeByAuthor(platform: Platform, authorId: string): ChatMessage[] {
+  /** Sostituisce un messaggio già presente, per esempio quando arriva la foto del canale. */
+  update(message: ChatMessage): boolean {
+    const index = this.messages.findIndex((item) => item.id === message.id)
+    if (index === -1) {
+      return false
+    }
+    this.messages[index] = message
+    return true
+  }
+
+  removeByAuthor(platform: Platform, authorId: string, source?: string): ChatMessage[] {
     return this.removeWhere(
-      (message) => message.platform === platform && message.author.id === authorId
+      (message) =>
+        message.platform === platform &&
+        message.author.id === authorId &&
+        (source === undefined || message.source === source)
     )
   }
 

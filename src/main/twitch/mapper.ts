@@ -163,6 +163,57 @@ export function buildMessageParts(text: string, emotesTag: string | undefined): 
   return parts
 }
 
+/**
+ * Sostituisce le parole del testo che corrispondono a un'emote di terze parti
+ * (7TV, BetterTTV, FrankerFaceZ) con l'immagine corrispondente. Le emote
+ * native di Twitch, già presenti nelle parti, restano invariate.
+ */
+export function applyThirdPartyEmotes(
+  parts: ChatPart[],
+  emotes: ReadonlyMap<string, string> | undefined
+): ChatPart[] {
+  if (!emotes || emotes.size === 0) {
+    return parts
+  }
+
+  const result: ChatPart[] = []
+  const pushText = (text: string): void => {
+    if (text === '') {
+      return
+    }
+    const last = result[result.length - 1]
+    if (last && last.type === 'text') {
+      last.text += text
+    } else {
+      result.push({ type: 'text', text })
+    }
+  }
+
+  for (const part of parts) {
+    if (part.type !== 'text') {
+      result.push(part)
+      continue
+    }
+    for (const piece of part.text.split(/(\s+)/)) {
+      if (piece === '') {
+        continue
+      }
+      if (/^\s+$/.test(piece)) {
+        pushText(piece)
+        continue
+      }
+      const url = emotes.get(piece)
+      if (url) {
+        result.push({ type: 'emote', name: piece, url })
+      } else {
+        pushText(piece)
+      }
+    }
+  }
+
+  return result
+}
+
 function validColor(value: unknown): string {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value)
     ? value
@@ -186,7 +237,11 @@ function nicknameFromPrefix(prefix: string | null): string {
  * Converte un messaggio PRIVMSG della chat IRC di Twitch in un messaggio
  * dell'overlay. Restituisce null se il messaggio non è utilizzabile.
  */
-export function mapIrcMessage(message: IrcMessage, channel: string): ChatMessage | null {
+export function mapIrcMessage(
+  message: IrcMessage,
+  channel: string,
+  thirdPartyEmotes?: ReadonlyMap<string, string>
+): ChatMessage | null {
   if (message.command !== 'PRIVMSG' || message.params.length < 2) {
     return null
   }
@@ -208,11 +263,16 @@ export function mapIrcMessage(message: IrcMessage, channel: string): ChatMessage
       ? tags.id
       : `${nick}-${Date.now()}-${(fallbackCounter += 1)}`
 
-  const parts = buildMessageParts(text, tags.emotes)
+  const parts = applyThirdPartyEmotes(buildMessageParts(text, tags.emotes), thirdPartyEmotes)
   const hasEmote = parts.some((part) => part.type === 'emote')
   const renderedText = hasEmote
     ? parts.map((part) => (part.type === 'text' ? part.text : part.name)).join('')
     : text
+  const sourceRoomId = tags['source-room-id']
+  const sourceChannel =
+    typeof sourceRoomId === 'string' && sourceRoomId.length > 0
+      ? { id: sourceRoomId }
+      : undefined
 
   return {
     id: `twitch-${messageId}`,
@@ -230,6 +290,7 @@ export function mapIrcMessage(message: IrcMessage, channel: string): ChatMessage
     },
     text: renderedText,
     ...(hasEmote ? { parts } : {}),
+    ...(sourceChannel ? { sourceChannel } : {}),
     timestamp: parseTimestamp(tags['tmi-sent-ts'])
   }
 }

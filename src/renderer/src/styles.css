@@ -67,6 +67,11 @@ button:focus-visible {
   padding: 6px;
 }
 
+.overlay-stage.is-editing {
+  padding: 0;
+  background: #000000;
+}
+
 .overlay-shell {
   position: relative;
   height: 100%;
@@ -74,12 +79,19 @@ button:focus-visible {
   flex-direction: column;
   overflow: hidden;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid transparent;
   background: rgba(0, 0, 0, var(--panel-alpha, 0.45));
 }
 
 .overlay-shell.is-editing {
-  border-color: rgba(169, 112, 255, 0.85);
+  border-radius: 0;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: #000000;
+}
+
+.overlay-shell.is-editing .overlay-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #050505;
 }
 
 .overlay-header {
@@ -148,8 +160,10 @@ button:focus-visible {
 
 .edit-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 7px;
+  row-gap: 4px;
   margin: 0 8px 8px;
   padding: 4px 6px;
   border: 1px solid rgba(169, 112, 255, 0.45);
@@ -349,8 +363,17 @@ button:focus-visible {
   color: var(--platform-color);
 }
 
+.source-channel-icon {
+  width: calc(var(--message-font-size, 16px) * 1.05);
+  height: calc(var(--message-font-size, 16px) * 1.05);
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  object-fit: cover;
+}
+
 .author {
-  max-width: 160px;
+  max-width: calc(var(--message-font-size, 16px) * 14);
   overflow: hidden;
   font-size: calc(var(--message-font-size, 16px) * 0.8);
   font-weight: 700;
@@ -575,6 +598,12 @@ button:focus-visible {
   opacity: 0.6;
 }
 
+.text-area {
+  resize: vertical;
+  min-height: 58px;
+  line-height: 1.5;
+}
+
 .twitch-state {
   display: inline-flex;
   align-items: center;
@@ -668,6 +697,27 @@ button:focus-visible {
 
 .help-details .card-note {
   margin-top: 8px;
+}
+
+.inline-setting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.inline-setting-title {
+  margin-bottom: 4px;
+  color: #c4c4cf;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.inline-setting .card-note {
+  margin-top: 0;
 }
 
 .card-description {

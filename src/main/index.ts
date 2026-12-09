@@ -261,6 +261,15 @@ if (!gotSingleInstanceLock) {
     return settings
   }
 
+  const setTwitchSharedChatIcons = (enabled: boolean): AppSettings => {
+    if (!config) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = config.update({ twitchSharedChatIcons: enabled })
+    notifySettingsChanged()
+    return settings
+  }
+
   const updateAppearance = (patch: Partial<OverlayAppearance>): AppSettings => {
     if (!config) {
       throw new Error('Applicazione non ancora pronta.')
@@ -334,6 +343,11 @@ if (!gotSingleInstanceLock) {
             windows.sendToOverlay(IPC.chatMessage, message)
           }
         },
+        onMessageUpdated: (message) => {
+          if (chatStore.update(message)) {
+            windows.sendToOverlay(IPC.chatMessageUpdated, message)
+          }
+        },
         onMessageRemoved: (messageId) => {
           if (chatStore.remove(messageId)) {
             windows.sendToOverlay(IPC.chatMessageRemoved, messageId)
@@ -371,8 +385,8 @@ if (!gotSingleInstanceLock) {
             windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
           }
         },
-        onUserClear: (platform, authorId) => {
-          const removed = chatStore.removeByAuthor(platform, authorId)
+        onUserClear: (platform, authorId, source) => {
+          const removed = chatStore.removeByAuthor(platform, authorId, source)
           for (const message of removed) {
             windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
           }
@@ -454,6 +468,7 @@ if (!gotSingleInstanceLock) {
         setDemoMode,
         setEditMode,
         setExcludeFromCapture,
+        setTwitchSharedChatIcons,
         updateAppearance,
         setTwitchChannel,
         connectTwitch,

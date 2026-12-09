@@ -6,16 +6,24 @@ import type {
 } from '../../shared/types'
 import { normalizeTwitchChannel } from '../../shared/twitch-channel'
 import type { ConfigStore } from '../config'
+import { fetchTwitchEmotes } from './emotes'
 import { TwitchIrcConnection, type IrcMessage } from './irc'
 import { fetchTwitchChannelInfo } from './live'
 import { mapIrcMessage } from './mapper'
+import { fetchTwitchChannelProfile, getCachedTwitchProfile } from './profiles'
 
 const CONNECT_TIMEOUT_MS = 15000
 const MAX_RECONNECT_DELAY_MS = 60000
 const LIVE_POLL_MS = 60000
+/** Attesa massima per le emote di terze parti prima di aprire la chat. */
+const INITIAL_EMOTE_WAIT_MS = 1500
+
+const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
 export interface TwitchServiceHandlers {
   onMessage: (message: ChatMessage) => void
+  /** Messaggio già mostrato, aggiornato con la foto del canale di origine. */
+  onMessageUpdated: (message: ChatMessage) => void
   onMessageRemoved: (messageId: string) => void
   onPlatformClear: (platform: Platform) => void
   onUserClear: (platform: Platform, authorId: string) => void
@@ -38,6 +46,7 @@ export class TwitchService {
   private generation = 0
   private stopped = false
   private disconnecting = false
+  private emotes = new Map<string, string>()
 
   constructor(
     private readonly config: ConfigStore,
@@ -200,6 +209,28 @@ export class TwitchService {
     this.live = info?.live ?? false
     this.emitStatus()
 
+    // Le emote di terze parti non devono ritardare troppo la connessione:
+    // si aspetta al massimo un breve intervallo, poi si aggiornano in background.
+    this.emotes = new Map()
+    if (info?.id) {
+      const emotePromise = fetchTwitchEmotes(info.id).catch(() => new Map<string, string>())
+      const quick = await Promise.race([
+        emotePromise,
+        wait(INITIAL_EMOTE_WAIT_MS).then(() => null)
+      ])
+      if (generation !== this.generation || this.stopped || this.disconnecting) {
+        return
+      }
+      if (quick) {
+        this.emotes = quick
+      }
+      void emotePromise.then((map) => {
+        if (generation === this.generation && !this.stopped && !this.disconnecting) {
+          this.emotes = map
+        }
+      })
+    }
+
     try {
       await this.openIrc(channel, generation)
     } catch (error) {
@@ -297,9 +328,9 @@ export class TwitchService {
   private handleIrcMessage(message: IrcMessage): void {
     switch (message.command) {
       case 'PRIVMSG': {
-        const chat = mapIrcMessage(message, this.channel ?? 'twitch')
+        const chat = mapIrcMessage(message, this.channel ?? 'twitch', this.emotes)
         if (chat) {
-          this.handlers.onMessage(chat)
+          this.handleChatMessage(chat)
         }
         break
       }
@@ -326,6 +357,51 @@ export class TwitchService {
       default:
         break
     }
+  }
+
+  private handleChatMessage(chat: ChatMessage): void {
+    const source = chat.sourceChannel
+    if (!source || !this.config.get().twitchSharedChatIcons) {
+      this.handlers.onMessage(chat)
+      return
+    }
+
+    const cached = getCachedTwitchProfile(source.id)
+    if (cached !== undefined) {
+      if (cached) {
+        chat.sourceChannel = {
+          id: source.id,
+          ...(cached.displayName ? { name: cached.displayName } : {}),
+          ...(cached.avatarUrl ? { avatarUrl: cached.avatarUrl } : {})
+        }
+      }
+      this.handlers.onMessage(chat)
+      return
+    }
+
+    // Il messaggio parte subito; la foto del canale arriva dopo e aggiorna
+    // lo stesso messaggio, senza rallentare la chat.
+    this.handlers.onMessage(chat)
+    const generation = this.generation
+    void fetchTwitchChannelProfile(source.id).then((profile) => {
+      if (
+        !profile ||
+        generation !== this.generation ||
+        this.stopped ||
+        this.disconnecting ||
+        !this.config.get().twitchSharedChatIcons
+      ) {
+        return
+      }
+      this.handlers.onMessageUpdated({
+        ...chat,
+        sourceChannel: {
+          id: source.id,
+          ...(profile.displayName ? { name: profile.displayName } : {}),
+          ...(profile.avatarUrl ? { avatarUrl: profile.avatarUrl } : {})
+        }
+      })
+    })
   }
 
   private handleNotice(message: IrcMessage): void {
@@ -400,6 +476,7 @@ export class TwitchService {
   private closeConnection(): void {
     const connection = this.connection
     this.connection = null
+    this.emotes = new Map()
     if (connection) {
       connection.close()
     }

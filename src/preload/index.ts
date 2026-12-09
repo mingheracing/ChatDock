@@ -23,6 +23,8 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.setStartWithWindows, enabled) as Promise<AppSettings>,
   setExcludeFromCapture: (enabled) =>
     ipcRenderer.invoke(IPC.setExcludeFromCapture, enabled) as Promise<AppSettings>,
+  setTwitchSharedChatIcons: (enabled) =>
+    ipcRenderer.invoke(IPC.setTwitchSharedChatIcons, enabled) as Promise<AppSettings>,
   updateAppearance: (patch) =>
     ipcRenderer.invoke(IPC.updateAppearance, patch) as Promise<AppSettings>,
   getEditMode: () => ipcRenderer.invoke(IPC.getEditMode) as Promise<boolean>,
@@ -62,6 +64,13 @@ const api: ChatApi = {
     }
     ipcRenderer.on(IPC.chatMessage, listener)
     return () => ipcRenderer.removeListener(IPC.chatMessage, listener)
+  },
+  onMessageUpdated: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, message: ChatMessage): void => {
+      callback(message)
+    }
+    ipcRenderer.on(IPC.chatMessageUpdated, listener)
+    return () => ipcRenderer.removeListener(IPC.chatMessageUpdated, listener)
   },
   onMessageRemoved: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, messageId: string): void => {

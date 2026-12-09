@@ -16,7 +16,7 @@ import {
   FolderIcon,
   ResetIcon
 } from './components/Icons'
-import { youtubeChannelLabel } from '../../shared/youtube-channel'
+import { MAX_YOUTUBE_SOURCES, youtubeChannelLabel } from '../../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../../shared/tiktok-username'
 import { PlatformIcon } from './components/PlatformIcon'
 import { Toggle } from './components/Toggle'
@@ -28,7 +28,7 @@ const DEFAULT_APPEARANCE: OverlayAppearance = {
 }
 
 const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
-  editMode: 'Modalità modifica',
+  editMode: 'Modalità finestra / trasparente',
   toggleOverlay: 'Mostra/nascondi overlay',
   openSettings: 'Apri impostazioni'
 }
@@ -399,17 +399,21 @@ export function SettingsApp(): React.JSX.Element {
   const youtubeConnecting = youtubeState === 'connecting'
   const youtubeError = youtubeState === 'error'
   const canConnectYouTube = youtubeDraft.trim().length > 0
+  const youtubeSources = (youtube?.channel ?? '').split('\n').filter(Boolean)
   let youtubeStatusText = 'Caricamento…'
   if (youtube) {
     if (youtube.state === 'connected') {
-      const label = youtube.channel ? youtubeChannelLabel(youtube.channel) : 'YouTube'
+      const label =
+        youtubeSources.length > 1
+          ? `${youtubeSources.length} dirette`
+          : youtubeChannelLabel(youtubeSources[0] ?? 'YouTube')
       youtubeStatusText = `${label}${youtube.live ? ' · Live' : ' · Offline'}`
     } else if (youtube.state === 'connecting') {
       youtubeStatusText = 'Connessione…'
     } else if (youtube.state === 'error') {
       youtubeStatusText = 'Collegamento non riuscito'
     } else {
-      youtubeStatusText = youtube.channel ? 'Non collegato' : 'Nessun canale'
+      youtubeStatusText = youtubeSources.length > 0 ? 'Non collegato' : 'Nessun canale'
     }
   }
 
@@ -532,6 +536,24 @@ export function SettingsApp(): React.JSX.Element {
 
         {twitch?.message ? <p className="card-note">{twitch.message}</p> : null}
 
+        <div className="inline-setting">
+          <div>
+            <div className="inline-setting-title">Icona del canale</div>
+            <p className="card-note">
+              Nella chat condivisa di Twitch mostra accanto a ogni messaggio la foto del canale
+              da cui è stato scritto. Fuori dalla chat condivisa l’icona non compare.
+            </p>
+          </div>
+          <Toggle
+            checked={settings.twitchSharedChatIcons}
+            disabled={busy}
+            label="Icona del canale nella chat condivisa"
+            onChange={(checked) => {
+              void updateSettings(() => window.api.setTwitchSharedChatIcons(checked))
+            }}
+          />
+        </div>
+
         {twitchConnected || twitchConnecting ? (
           <div className="button-row">
             <button
@@ -553,6 +575,10 @@ export function SettingsApp(): React.JSX.Element {
             </li>
             <li>Puoi leggere la chat di qualsiasi canale, anche se non è tuo.</li>
             <li>L’app è solo in lettura: non può inviare messaggi.</li>
+            <li>
+              Durante una <strong>chat condivisa</strong> Twitch, l’app può mostrare la foto del
+              canale di origine accanto a ogni messaggio. L’icona si può disattivare qui sopra.
+            </li>
             <li>Lo stato Live/Offline viene aggiornato circa ogni minuto.</li>
             <li>
               Se la connessione si interrompe, l’app riprova da sola con attese crescenti.
@@ -574,8 +600,9 @@ export function SettingsApp(): React.JSX.Element {
               <h2>YouTube</h2>
             </div>
             <p className="card-description">
-              Scrivi il nome del canale YouTube e premi Connetti. Non serve alcun login: l’app
-              legge la chat pubblica della diretta in sola lettura.
+              Scrivi il nome del canale YouTube e premi Connetti: l’app collega tutte le sue
+              dirette attive (fino a 4). Puoi anche incollare il link di una diretta specifica.
+              Non serve alcun login: la chat pubblica è in sola lettura.
             </p>
           </div>
           <span className={`twitch-state is-${youtubeState}`}>
@@ -586,15 +613,15 @@ export function SettingsApp(): React.JSX.Element {
 
         <div className="field">
           <label className="field-label" htmlFor="youtube-channel">
-            Canale YouTube
+            Canale o link YouTube
           </label>
           <div className="input-row">
-            <input
+            <textarea
               id="youtube-channel"
-              className="text-input"
-              type="text"
+              className="text-input text-area"
+              rows={2}
               value={youtubeDraft}
-              placeholder="@iltuocanale"
+              placeholder={'@iltuocanale\nhttps://www.youtube.com/watch?v=…'}
               spellCheck={false}
               autoComplete="off"
               disabled={youtubeBusy}
@@ -603,7 +630,13 @@ export function SettingsApp(): React.JSX.Element {
                 setYoutubeDirty(true)
               }}
               onKeyDown={(event) => {
-                if (event.key === 'Enter' && canConnectYouTube && !youtubeBusy) {
+                if (
+                  event.key === 'Enter' &&
+                  (event.ctrlKey || event.metaKey) &&
+                  canConnectYouTube &&
+                  !youtubeBusy
+                ) {
+                  event.preventDefault()
                   void connectYouTubeAccount()
                 }
               }}
@@ -621,8 +654,9 @@ export function SettingsApp(): React.JSX.Element {
             </button>
           </div>
           <p className="card-note">
-            Puoi scrivere <code>@nomecanale</code>, il nome semplice oppure incollare l’indirizzo
-            completo del canale.
+            Con <code>@nomecanale</code> l’app collega <strong>tutte le dirette attive</strong> del
+            canale, fino a {MAX_YOUTUBE_SOURCES}. In alternativa puoi incollare uno o più link
+            (uno per riga). Premi <strong>Ctrl+Invio</strong> oppure Connetti.
             {youtubeDirty ? ' Premi Connetti per applicare la modifica.' : ''}
           </p>
         </div>
@@ -651,6 +685,11 @@ export function SettingsApp(): React.JSX.Element {
             <li>
               La chat esiste solo durante una diretta. Se il canale è offline, l’app attende che
               la diretta inizi.
+            </li>
+            <li>
+              Se un canale ha <strong>più dirette contemporanee</strong> (per esempio una
+              orizzontale e una verticale), basta il nome del canale: l’app collega tutte le
+              dirette attive, fino a {MAX_YOUTUBE_SOURCES} insieme.
             </li>
             <li>Non serve una chiave API personale: l’app usa la pagina pubblica del canale.</li>
             <li>L’app è solo in lettura: non può inviare messaggi.</li>
@@ -770,16 +809,17 @@ export function SettingsApp(): React.JSX.Element {
       <section className="settings-card">
         <div className="card-heading">
           <div>
-            <h2>Overlay interattivo</h2>
+            <h2>Modalità overlay</h2>
             <p className="card-description">
-              Normalmente l’overlay lascia passare i clic alle applicazioni sotto. Attiva la
-              modifica per spostarlo, ridimensionarlo e usare i suoi pulsanti.
+              <strong>Trasparente</strong>: lascia vedere il gioco e i clic passano alle
+              applicazioni sotto. <strong>Finestra nera</strong>: mostra un bordo, i pulsanti e le
+              maniglie per spostarla e ridimensionarla. La scelta viene ricordata al riavvio.
             </p>
           </div>
           <Toggle
             checked={editMode}
             disabled={busy}
-            label="Modalità modifica"
+            label="Modalità finestra"
             onChange={(checked) => {
               void changeEditMode(checked)
             }}
@@ -787,7 +827,8 @@ export function SettingsApp(): React.JSX.Element {
         </div>
         <p className="hint-line">
           <EditIcon />
-          Scorciatoia: <kbd>Ctrl + Alt + E</kbd>
+          Scorciatoia: <kbd>Ctrl + Alt + E</kbd> — lo stesso comando del pulsante con l’occhio
+          nell’overlay.
         </p>
         <div className="button-row">
           <button className="button" disabled={busy} onClick={() => void toggleOverlay()}>
@@ -801,7 +842,7 @@ export function SettingsApp(): React.JSX.Element {
         </div>
         <p className="card-note">
           Dimensione attuale: {settings.overlayBounds.width} × {settings.overlayBounds.height} px.
-          Trascina i bordi dell’overlay in modalità modifica per cambiarla.
+          Trascina l’intestazione o i bordi in modalità finestra per cambiarla.
         </p>
       </section>
 
@@ -825,7 +866,7 @@ export function SettingsApp(): React.JSX.Element {
             label="Dimensione del testo"
             value={settings.appearance.fontSize}
             min={12}
-            max={24}
+            max={56}
             step={1}
             unit=" px"
             onChange={(value) => changeAppearance({ fontSize: value })}

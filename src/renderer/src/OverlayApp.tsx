@@ -11,7 +11,7 @@ import type {
   YouTubeStatus
 } from '../../shared/types'
 import { IconButton } from './components/IconButton'
-import { CheckIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
+import { CheckIcon, CloseIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
 import { MessageItem } from './components/MessageItem'
 
 const MAX_RENDERED = 100
@@ -184,6 +184,12 @@ export function OverlayApp(): React.JSX.Element {
       setMessages((current) => current.filter((message) => message.id !== messageId))
     })
 
+    const offMessageUpdated = window.api.onMessageUpdated((message) => {
+      setMessages((current) =>
+        current.map((item) => (item.id === message.id ? message : item))
+      )
+    })
+
     const offClear = window.api.onClear(() => {
       setMessages([])
     })
@@ -202,6 +208,7 @@ export function OverlayApp(): React.JSX.Element {
       mounted = false
       offMessage()
       offMessageRemoved()
+      offMessageUpdated()
       offClear()
       offSettings()
     }
@@ -262,7 +269,7 @@ export function OverlayApp(): React.JSX.Element {
         setBounds(await window.api.getOverlayBounds())
       }
     } catch (error) {
-      console.error('Impossibile cambiare la modalità modifica.', error)
+      console.error('Impossibile cambiare la modalità dell’overlay.', error)
     }
   }
 
@@ -270,7 +277,7 @@ export function OverlayApp(): React.JSX.Element {
     if (!settings) {
       return
     }
-    const fontSize = clamp(settings.appearance.fontSize + delta, 12, 24)
+    const fontSize = clamp(settings.appearance.fontSize + delta, 12, 56)
     if (fontSize === settings.appearance.fontSize) {
       return
     }
@@ -359,7 +366,7 @@ export function OverlayApp(): React.JSX.Element {
   )
 
   const shellStyle = {
-    '--panel-alpha': (appearance.backgroundOpacity / 100).toFixed(2),
+    '--panel-alpha': editMode ? '1' : (appearance.backgroundOpacity / 100).toFixed(2),
     '--message-font-size': `${appearance.fontSize}px`
   } as CSSProperties
 
@@ -373,6 +380,13 @@ export function OverlayApp(): React.JSX.Element {
             {editMode ? (
               <>
                 <IconButton
+                  label="Rendi trasparente"
+                  title="Rendi trasparente (Ctrl+Alt+E)"
+                  onClick={() => void setEditModeAndFocus(false)}
+                >
+                  <EyeOffIcon />
+                </IconButton>
+                <IconButton
                   label="Impostazioni"
                   onClick={() => {
                     void window.api.openSettings()
@@ -381,12 +395,13 @@ export function OverlayApp(): React.JSX.Element {
                   <SettingsIcon />
                 </IconButton>
                 <IconButton
-                  label="Nascondi overlay"
+                  label="Chiudi overlay"
+                  title="Chiudi l’overlay (l’app resta nella tray)"
                   onClick={() => {
                     void window.api.hideOverlay()
                   }}
                 >
-                  <EyeOffIcon />
+                  <CloseIcon />
                 </IconButton>
               </>
             ) : null}
@@ -397,7 +412,7 @@ export function OverlayApp(): React.JSX.Element {
           <div className="edit-toolbar">
             <span className="edit-label">
               <EditIcon />
-              Modifica
+              Finestra
             </span>
             <div className="edit-group" aria-label="Dimensione testo">
               <IconButton label="Riduci testo" onClick={() => void adjustFontSize(-1)}>
@@ -415,7 +430,7 @@ export function OverlayApp(): React.JSX.Element {
               <span className="edit-warning">Ctrl+Alt+E non disponibile</span>
             ) : null}
             <IconButton
-              label="Fine modifica"
+              label="Torna trasparente"
               className="edit-done"
               onClick={() => void setEditModeAndFocus(false)}
             >
@@ -441,7 +456,13 @@ export function OverlayApp(): React.JSX.Element {
                   : 'Nessun messaggio'}
             </div>
           ) : (
-            messages.map((message) => <MessageItem key={message.id} message={message} />)
+            messages.map((message) => (
+              <MessageItem
+                key={message.id}
+                message={message}
+                showSourceChannel={settings?.twitchSharedChatIcons ?? true}
+              />
+            ))
           )}
         </main>
 

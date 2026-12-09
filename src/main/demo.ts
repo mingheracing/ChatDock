@@ -37,9 +37,38 @@ const TEXTS = [
   'Si può cambiare il colore?'
 ]
 
+function avatarDataUrl(background: string, letter: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="70" height="70">` +
+    `<rect width="70" height="70" fill="${background}"/>` +
+    `<text x="35" y="47" font-family="Segoe UI, Arial, sans-serif" font-size="36" ` +
+    `font-weight="700" fill="#ffffff" text-anchor="middle">${letter}</text>` +
+    `</svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
+}
+
+const SHARED_CHAT_DEMO = [
+  {
+    author: 'GiuliaLive',
+    color: '#8b5cf6',
+    channelName: 'Canale di Giulia',
+    avatar: avatarDataUrl('#7c3aed', 'G'),
+    text: 'Ciao dalla chat condivisa! 👋'
+  },
+  {
+    author: 'LucaTTV',
+    color: '#b794f6',
+    channelName: 'LucaTTV',
+    avatar: avatarDataUrl('#2563eb', 'L'),
+    text: 'Anche la mia community è qui!'
+  }
+]
+
 export class DemoService {
   private timer: ReturnType<typeof setTimeout> | null = null
   private counter = 0
+  private tick = 0
+  private sharedIndex = 0
   private enabled = false
 
   constructor(private readonly onMessage: (message: ChatMessage) => void) {}
@@ -54,6 +83,9 @@ export class DemoService {
     }
     this.enabled = true
     this.emitBatch(6)
+    // Due esempi subito visibili di chat condivisa Twitch, con le icone dei
+    // canali di origine; poi ne arrivano altri a intervalli regolari.
+    this.emitSharedChatDemo(2)
     this.scheduleNext()
   }
 
@@ -74,7 +106,12 @@ export class DemoService {
       if (!this.enabled) {
         return
       }
-      this.emitOne()
+      this.tick += 1
+      if (this.tick % 6 === 0) {
+        this.emitSharedChatDemo(1)
+      } else {
+        this.emitOne()
+      }
       this.scheduleNext()
     }, delay)
   }
@@ -83,6 +120,34 @@ export class DemoService {
     const now = Date.now()
     for (let index = 0; index < count; index += 1) {
       this.emitOne(now - (count - index) * 6500)
+    }
+  }
+
+  private emitSharedChatDemo(count: number): void {
+    const now = Date.now()
+    for (let index = 0; index < count; index += 1) {
+      const entry = SHARED_CHAT_DEMO[this.sharedIndex % SHARED_CHAT_DEMO.length]
+      this.sharedIndex += 1
+      const seq = this.sharedIndex
+      this.onMessage({
+        id: `demo-shared-${now}-${seq}`,
+        platform: 'twitch',
+        channel: 'demo_live',
+        author: {
+          id: `demo-shared-author-${seq}`,
+          name: entry.author,
+          color: entry.color,
+          avatarInitial: entry.author.charAt(0).toUpperCase(),
+          badges: []
+        },
+        text: entry.text,
+        sourceChannel: {
+          id: `demo-shared-channel-${seq}`,
+          name: entry.channelName,
+          avatarUrl: entry.avatar
+        },
+        timestamp: now - (count - index) * 900
+      })
     }
   }
 

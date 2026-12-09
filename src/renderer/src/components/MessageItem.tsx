@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
 import { PLATFORM_META } from '../../../shared/constants'
 import type { ChatMessage } from '../../../shared/types'
@@ -31,14 +32,24 @@ function renderMessageContent(message: ChatMessage): ReactNode {
   })
 }
 
-export function MessageItem({ message }: { message: ChatMessage }): React.JSX.Element {
+export const MessageItem = memo(function MessageItem({
+  message,
+  showSourceChannel = true
+}: {
+  message: ChatMessage
+  showSourceChannel?: boolean
+}): React.JSX.Element {
   const meta = PLATFORM_META[message.platform]
+  const sourceChannel =
+    showSourceChannel && message.sourceChannel?.avatarUrl ? message.sourceChannel : null
 
   return (
     <article
       className="message"
       data-message-id={message.id}
       data-timestamp={message.timestamp}
+      data-source={message.source ?? undefined}
+      data-source-channel={sourceChannel?.id}
       style={{ '--platform-color': meta.color } as CSSProperties}
     >
       <div className="message-meta">
@@ -48,6 +59,16 @@ export function MessageItem({ message }: { message: ChatMessage }): React.JSX.El
           role="img"
           aria-label={meta.label}
         />
+        {sourceChannel ? (
+          <img
+            className="source-channel-icon"
+            src={sourceChannel.avatarUrl}
+            alt={sourceChannel.name ? `Canale ${sourceChannel.name}` : 'Canale di origine'}
+            title={sourceChannel.name ?? 'Canale di origine'}
+            draggable={false}
+            referrerPolicy="no-referrer"
+          />
+        ) : null}
         <span className="author" style={{ color: message.author.color }}>
           {message.author.name}
         </span>
@@ -63,4 +84,4 @@ export function MessageItem({ message }: { message: ChatMessage }): React.JSX.El
       <p className="message-text">{renderMessageContent(message)}</p>
     </article>
   )
-}
+})

@@ -33,7 +33,9 @@ export class WindowManager {
   constructor(
     private readonly config: ConfigStore,
     private readonly onBoundsChanged?: () => void
-  ) {}
+  ) {
+    this.editMode = this.config.get().overlayMode === 'window'
+  }
 
   createOverlay(): BrowserWindow {
     if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
@@ -89,12 +91,9 @@ export class WindowManager {
         return
       }
       this.applyOverlayMode()
-      if (this.editMode) {
-        win.show()
-        win.focus()
-      } else {
-        win.showInactive()
-      }
+      // All'avvio non rubare il focus: la finestra compare comunque nella
+      // barra delle applicazioni quando è in modalità finestra.
+      win.showInactive()
     })
 
     win.on('moved', () => {
@@ -240,6 +239,10 @@ export class WindowManager {
 
   setEditMode(enabled: boolean): boolean {
     this.editMode = enabled
+    const mode: 'transparent' | 'window' = enabled ? 'window' : 'transparent'
+    if (this.config.get().overlayMode !== mode) {
+      this.config.update({ overlayMode: mode })
+    }
     const win =
       this.overlayWindow && !this.overlayWindow.isDestroyed()
         ? this.overlayWindow
@@ -379,6 +382,10 @@ export class WindowManager {
     }
     win.setIgnoreMouseEvents(!this.editMode, { forward: true })
     win.setFocusable(this.editMode)
+    win.setSkipTaskbar(!this.editMode)
+    win.setHasShadow(this.editMode)
+    win.setBackgroundColor(this.editMode ? '#000000' : '#00000000')
+    win.setAlwaysOnTop(true, 'screen-saver')
     win.setContentProtection(this.config.get().excludeFromCapture)
   }
 

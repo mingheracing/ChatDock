@@ -1,7 +1,7 @@
 import { app, clipboard, ipcMain, shell } from 'electron'
 import { IPC } from '../shared/constants'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
-import { normalizeYouTubeChannel } from '../shared/youtube-channel'
+import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../shared/tiktok-username'
 import type {
   AppInfo,
@@ -33,6 +33,7 @@ export interface IpcDependencies {
   setDemoMode: (enabled: boolean) => AppSettings
   setEditMode: (enabled: boolean) => boolean
   setExcludeFromCapture: (enabled: boolean) => AppSettings
+  setTwitchSharedChatIcons: (enabled: boolean) => AppSettings
   updateAppearance: (patch: Partial<OverlayAppearance>) => AppSettings
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>
@@ -73,19 +74,19 @@ function parseTwitchChannel(value: unknown): string {
 
 function parseYouTubeChannel(value: unknown): string {
   if (typeof value !== 'string') {
-    throw new Error('Nome del canale YouTube non valido.')
+    throw new Error('Canale o link YouTube non valido.')
   }
   const trimmed = value.trim()
   if (trimmed === '') {
     return ''
   }
-  const normalized = normalizeYouTubeChannel(trimmed)
-  if (normalized === '') {
+  const sources = normalizeYouTubeSources(trimmed)
+  if (sources.length === 0) {
     throw new Error(
-      'Nome del canale YouTube non valido. Usa @nomecanale, il nome semplice oppure l’indirizzo completo.'
+      'Canale o link YouTube non valido. Usa @nomecanale, il nome semplice, l’indirizzo del canale oppure il link di una diretta.'
     )
   }
-  return normalized
+  return sources.join('\n')
 }
 
 function parseTikTokUsername(value: unknown): string {
@@ -213,6 +214,10 @@ export function registerIpc(dependencies: IpcDependencies): void {
 
   handle(IPC.setExcludeFromCapture, (enabled): AppSettings =>
     dependencies.setExcludeFromCapture(requireBoolean(enabled))
+  )
+
+  handle(IPC.setTwitchSharedChatIcons, (enabled): AppSettings =>
+    dependencies.setTwitchSharedChatIcons(requireBoolean(enabled))
   )
 
   handle(IPC.updateAppearance, (patch): AppSettings =>

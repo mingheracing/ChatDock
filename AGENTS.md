@@ -12,8 +12,10 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 4: completata e approvata** (Twitch: chat anonima con il solo nome del canale, cancellazioni, badge, emote, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
 - **Fase 5: completata e approvata** (YouTube: chat pubblica con il solo nome del canale, emoji, badge, cancellazioni, Live/Offline, riconnessione). Provata dall'utente nell'app installata.
 - **Fase 6: completata e approvata** (TikTok: chat pubblica con il solo username, badge, cancellazioni, Live/Offline, riconnessione, isolamento errori). Provata dall'utente nell'app installata.
-- Versione attuale: **0.5.0** (Fase 6). L'app compila e lo smoke test è `ok: true`.
-- Repository Git inizializzato; commit delle Fasi 1–3 e della revisione grafica 0.2.1 presenti.
+- **Fase 7: completata** (chat unificata, emote 7TV/BetterTTV/FrankerFaceZ, correzione YouTube con più dirette). Installer 0.6.0 creato e installato.
+- **Ondata 1 delle modifiche: completata e approvata** (overlay trasparente o finestra nera ricordata al riavvio, occhio e X separati, testo fino a 56 px, icona del canale nella chat condivisa Twitch). Installer 0.7.1 creato e installato; demo della chat condivisa resa ricorrente dopo la prova dell'utente.
+- Versione attuale: **0.7.1** (Fase 7 + Ondata 1). L'app compila e lo smoke test è `ok: true`.
+- Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
 - Git non è sempre nel PATH delle shell non interattive: usare `C:\Program Files\Git\cmd\git.exe` se serve.
@@ -32,7 +34,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **TikTok:** `tiktok-live-connector` 2.5.0 con solo username; firma tramite Euler Stream (piano gratuito, nessuna chiave necessaria nell'uso normale); modulo isolato e disattivabile; licenza AGPL-3.0.
 - **TikTok:** API non ufficiale, ESM-only; usare `TikTokLiveConnection`, `WebcastEvent`, `ControlEvent`, `UserOfflineError`; i dati chat sono il proto v3 grezzo (`data.content`, `data.user.displayId`, `data.common.createTime`, `data.common.msgId`).
 - **Sicurezza:** nessun token salvato; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
-- **Overlay:** trasparente, sempre sopra, click-through, modalità modifica, scorciatoie globali, esclusione cattura schermo.
+- **Overlay:** due modalità salvate in configurazione (`overlayMode`): **trasparente** (predefinita, click-through, nessun bordo) e **finestra nera** (sfondo nero pieno, bordo, pulsanti, maniglie, visibile nella barra delle applicazioni). `Ctrl+Alt+E` e il pulsante con l'occhio alternano le due modalità; la X chiude solo l'overlay lasciando l'app nella tray. Scorciatoie globali ed esclusione cattura schermo restano disponibili in entrambe.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
 - **Nome:** "StreamChat Overlay" per file/installer; "Chat Unificata" nell'interfaccia.
@@ -109,6 +111,42 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Smoke test:** nuovo controllo TikTok (stato iniziale, username non valido, scheda e campo); test live opzionale con `SMOKE_TIKTOK_LIVE=1` e `SMOKE_TIKTOK_LIVE_CHANNEL`.
 - **Installer 0.5.0:** creato e installato (`release/StreamChat-Overlay-0.5.0-Setup.exe`). Fase 6 approvata dall'utente.
 
+## Implementazione Fase 7
+
+- **Timeline unica:** tutti i messaggi convergono nell'overlay con ID prefissati (`twitch-`, `youtube-`, `tiktok-`); la deduplica usa l'ID, quindi un messaggio non compare due volte. I messaggi scompaiono dopo il tempo scelto e restano solo in memoria (max 100).
+- **Prestazioni:** `MessageItem` è avvolto in `memo`; il renderer limita i messaggi disegnati e rimuove quelli scaduti.
+- **Emote di terze parti:** `src/main/twitch/emotes.ts` carica emote globali e del canale da 7TV, BetterTTV e FrankerFaceZ in parallelo, con timeout 8 s, cache in memoria 30 minuti e User-Agent `StreamChatOverlay/0.6.0`. In caso di errore restituisce una mappa vuota.
+- **Identificatore canale:** `TwitchChannelInfo.id` è ottenuto dalla query pubblica già usata per Live/Offline e serve per le emote del canale.
+- **Applicazione:** `applyThirdPartyEmotes` sostituisce solo parole intere nelle parti di testo; le emote native di Twitch restano invariate; le emote del canale prevalgono sulle globali.
+- **Attesa iniziale:** il servizio Twitch attende le emote al massimo `INITIAL_EMOTE_WAIT_MS = 1500` e le aggiorna in background, senza bloccare la chat.
+- **CSP:** `img-src` estesa a `https://cdn.7tv.app`, `https://cdn.betterttv.net`, `https://cdn.frankerfacez.com`.
+- **YouTube con più dirette:** `src/shared/youtube-channel.ts` accetta canali e link `watch?v=`, `youtu.be`, `/live/` e `/shorts/`, li salva come `https://www.youtube.com/watch?v=<id>` e unisce fino a `MAX_YOUTUBE_SOURCES = 4` fonti separate da riga nuova, virgola o punto e virgola, eliminando i duplicati.
+- **Scoperta delle dirette del canale:** `src/main/youtube/discover.ts` legge la scheda Live (`/<canale>/streams`), estrae da `ytInitialData` i `lockupViewModel` (formato attuale) e i `videoRenderer` (formato precedente) con etichetta `LIVE`, e restituisce fino a 4 identificatori. Se la scheda non elenca nulla, il lettore del canale prova `/live`.
+- **Lettura YouTube multipla:** `YouTubeReader` gestisce una singola diretta; `YouTubeChannelReader` gestisce un canale con più dirette, creando un `YouTubeReader` per ogni diretta attiva e ricontrollando la scheda Live ogni 60 secondi. `YouTubeService` crea il lettore adatto in base alla fonte (link diretto o canale) e mantiene stato e riconnessione indipendenti per ogni fonte.
+- **Recupero token chat:** `resolveChat` prova la pagina aperta, poi `watch?v=<video>`, poi la chat popout `live_chat?is_popout=1&v=<video>`; risolve il caso in cui `/live` non contiene la chat.
+- **Cancellazioni YouTube:** `ChatMessage.source` identifica la diretta; `chatStore.removeByAuthor(platform, authorId, source)` cancella i messaggi di un autore solo nella diretta in cui è avvenuta la moderazione.
+- **Interfaccia:** il campo YouTube è una casella multiriga **Canale o link YouTube**: con `@nomecanale` collega tutte le dirette attive del canale (fino a 4), con i link sceglie dirette specifiche. `Invio` va a capo, `Ctrl+Invio` collega; lo stato mostra `N dirette · Live/Offline`.
+- **Smoke test:** controllo deterministico `youtubeSourcesOk` (canale + due link, duplicati rimossi), test live opzionale `SMOKE_YOUTUBE_MULTI=1` (due link) e `SMOKE_YOUTUBE_CHANNEL=@LofiGirl` (canale con più dirette, almeno 2 chat attive nell'overlay), con risultati in `youtubeMultiTest` e `youtubeChannelTest`.
+- **Verifiche reali:** 819 emote per `montanablack88`; 6 messaggi su 8 con emote di terze parti; URL emote `200 image/webp`; chat del link diretto `4t4AQ15yj1M` con 65 messaggi nella prima pagina; fallback popout verificato con pagine reali.
+- **Scoperta reale delle dirette:** `@LofiGirl` → 4 dirette, `@ChillhopMusic` → 3, `@NASA` → 2, `@MrBeast` → 0; messaggi ricevuti da più dirette dello stesso canale con la fonte corretta.
+- **Prova multi-diretta reale:** con `SMOKE_YOUTUBE_MULTI=1` e due dirette attive (`gCNeDWCI0vo`, `HvZt-nh9sGg`) i messaggi di entrambe sono comparsi nell'overlay con la fonte corretta.
+- **Installer 0.6.0:** creato (`release/StreamChat-Overlay-0.6.0-Setup.exe`) e installato; lo smoke test dell'app installata riporta `ok: true` e versione 0.6.0.
+
+## Implementazione Ondata 1 (MODIFICHE.md, versione 0.7.1)
+
+- **Due modalità dell'overlay:** `overlayMode` in configurazione vale `'transparent'` (predefinito) o `'window'`. Trasparente = nessun bordo, sfondo con l'opacità scelta, click-through, nascosto dalla barra delle applicazioni. Finestra = sfondo nero pieno, bordo, pulsanti, maniglie e intestazione; visibile nella barra delle applicazioni; i clic restano sull'overlay.
+- **Memoria della modalità:** il valore viene salvato in `config.json` da `WindowManager.setEditMode` e riletto all'avvio, quindi al riavvio l'app riparte nella modalità scelta.
+- **Occhio barrato:** non nasconde più l'overlay; riporta alla modalità trasparente ed è lo stesso comando di `Ctrl+Alt+E`. Pulsante dell'occhio, voce della tray e scorciatoia mostrano sempre lo stesso stato.
+- **X:** nuovo pulsante **Chiudi overlay** in alto a destra nella modalità finestra; chiude solo l'overlay, l'app resta nella tray e si riapre con `Ctrl+Alt+H` o dalla tray.
+- **Finestra nera reale:** lo sfondo è pieno (`#000000`), il renderer aggiunge `.overlay-stage.is-editing` e `.overlay-shell.is-editing` senza angoli arrotondati; il test automatico controlla il pixel alfa 255 in modalità finestra e 0 in modalità trasparente.
+- **Testo fino a 56 px:** `fontSize` è limitato a 12–56 in configurazione e nel renderer; lo slider delle impostazioni arriva a 56. A 56 px i messaggi vanno a capo e non c'è scorrimento orizzontale nascosto (verificato dallo smoke test).
+- **Icona della chat condivisa Twitch:** `ChatMessage.sourceChannel` (`id`, `name`, `avatarUrl`) viene letto dal tag ufficiale `source-room-id`; la foto profilo è ottenuta da `src/main/twitch/profiles.ts` con la GQL pubblica di Twitch (`user(id:)` → `profileImageURL`), cache 30 minuti, cache negativa 1 minuto, timeout 6 s. Il messaggio compare subito e la foto si aggiunge dopo con `chat:message-updated`.
+- **Interruttore:** `twitchSharedChatIcons` (default `true`) nelle impostazioni, scheda Twitch; spegnendolo le icone spariscono dai messaggi e non partono richieste.
+- **Demo:** due messaggi Twitch di chat condivisa con icone SVG in `data:` URI (`Canale di Giulia`, `LucaTTV`) subito all'avvio della demo, poi uno circa ogni 6 messaggi, così la funzione si vede senza una live condivisa.
+- **Smoke test aggiunti:** `windowModeCornerAlpha = 255`, `transparentCornerAlpha = 0`, `modeAfterEnter = window`, `modeAfterEye = transparent`, `eyeMakesTransparent`, X + riapertura, `largeFontOk`, `sharedChatOk` (tag `source-room-id`), `demoSharedIcons = 2`, testo delle impostazioni con “Modalità overlay”, “Finestra nera” e “Icona del canale”. Screenshot: `streamchat-smoke-edit.png`, `streamchat-smoke-transparent.png`, `streamchat-smoke-large.png`.
+- **Documentazione:** `docs/ONDATA-1-MODIFICHE.md`.
+- **Installer 0.7.1:** `release/StreamChat-Overlay-0.7.1-Setup.exe`.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -120,7 +158,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 ## Assunzioni (da confermare)
 
 - Si legge la chat pubblica del canale scelto, anche se non è dell'utente.
-- Un canale per piattaforma alla volta.
+- Su Twitch e TikTok si collega un canale alla volta; su YouTube si possono collegare fino a 4 fonti e ogni canale può avere fino a 4 dirette insieme.
 - YouTube non richiede un progetto Google Cloud: si usa la pagina pubblica.
 - Non serve un account Euler Stream nell'uso normale; una chiave gratuita può servire per uso intenso di TikTok.
 - Interfaccia in italiano.
@@ -133,8 +171,10 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 4. **Twitch** — completata e approvata: nome canale, chat anonima, cancellazioni, badge, emote native, live on/off, riconnessione.
 5. **YouTube** — completata e approvata: nome canale, chat pubblica anonima, emoji, badge, cancellazioni, live on/off, riconnessione.
 6. **TikTok** — completata e approvata: connessione con username, chat, badge, cancellazioni, live on/off, riconnessione, isolamento errori.
-7. **Chat unificata ed emote** — prossima: timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube, prestazioni.
-8. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
+7. **Chat unificata ed emote** — completata: timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, correzione YouTube con più dirette.
+8. **Ondata 1 delle modifiche** — completata e approvata: overlay trasparente/finestra nera ricordata, occhio e X, testo fino a 56 px, icona del canale nella chat condivisa Twitch.
+9. **Ondata 2 e Ondata 3 di MODIFICHE.md** — da fare adesso che l'Ondata 1 è approvata.
+10. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
 
@@ -158,7 +198,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.5.0-Setup.exe`.
+- `dist`: crea `release/StreamChat-Overlay-0.7.1-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -166,7 +206,9 @@ npm.cmd run dist
 
 - **YouTube:** nessuna API ufficiale per la chat pubblica con il solo nome del canale: si usa la pagina web e un endpoint non ufficiale, che può rompersi.
 - **YouTube:** la chat esiste solo durante una diretta; alcune dirette richiedono un account (età, iscritti, restrizioni geografiche).
+- **YouTube:** con il nome del canale l'app collega tutte le dirette attive del canale, fino a 4; oltre 4 si possono incollare i link delle dirette desiderate.
 - **YouTube:** le emoji personalizzate del canale non sono esposte; si possono mostrare solo le emoji Unicode.
+- **Twitch:** le emote di 7TV, BetterTTV e FrankerFaceZ dipendono da servizi non ufficiali; se non rispondono mancano solo quelle emote.
 - **TikTok:** API non ufficiale, dipendenza da Euler Stream, possibile rottura o cambio di limiti.
 - **TikTok:** la chat esiste solo durante una diretta; solo testo, senza emote personalizzate; un solo canale alla volta.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
@@ -174,6 +216,8 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Prova della Fase 6 (TikTok):** completata e approvata dall'utente nell'app installata. Installer 0.5.0 creato e installato.
+**Ondata 2 di `MODIFICHE.md`:** chat separate o a gruppi (2.1) e activity feed (2.2). Prima di iniziare: piano breve e decisioni con l'utente.
 
-**Prossimo passo — Fase 7 (chat unificata ed emote):** timeline unica, deduplica, scomparsa dei messaggi, emote Twitch/7TV/BTTV/FFZ, emoji YouTube e prestazioni.
+**Poi Ondata 3:** identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet.
+
+**Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.

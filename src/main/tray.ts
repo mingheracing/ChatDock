@@ -43,7 +43,7 @@ export class TrayController {
         click: () => this.actions.toggleOverlay()
       },
       {
-        label: 'Modalità modifica  (Ctrl+Alt+E)',
+        label: 'Modalità finestra  (Ctrl+Alt+E)',
         type: 'checkbox',
         checked: this.actions.isEditMode(),
         click: (item) => this.actions.setEditMode(item.checked)

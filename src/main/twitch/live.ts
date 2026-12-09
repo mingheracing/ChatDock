@@ -3,8 +3,8 @@
  * l'endpoint pubblico di Twitch per sapere se un canale è in diretta: non è
  * un segreto e non appartiene all'utente.
  */
-const GQL_URL = 'https://gql.twitch.tv/gql'
-const GQL_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko'
+export const GQL_URL = 'https://gql.twitch.tv/gql'
+export const GQL_CLIENT_ID = 'kimne78kx3ncx6brgo4mv6wki5h1ko'
 const REQUEST_TIMEOUT_MS = 8000
 
 const CHANNEL_QUERY =
@@ -14,6 +14,8 @@ export interface TwitchChannelInfo {
   exists: boolean
   live: boolean
   displayName: string | null
+  /** Identificatore numerico del canale, usato per le emote di terze parti. */
+  id: string | null
 }
 
 interface GqlResponse {
@@ -58,13 +60,14 @@ export async function fetchTwitchChannelInfo(
     const payload = (await response.json()) as GqlResponse
     const user = payload?.data?.user
     if (!user || typeof user.id !== 'string') {
-      return { exists: false, live: false, displayName: null }
+      return { exists: false, live: false, displayName: null, id: null }
     }
 
     return {
       exists: true,
       live: typeof user.stream?.id === 'string' && user.stream.id.length > 0,
-      displayName: typeof user.displayName === 'string' ? user.displayName : null
+      displayName: typeof user.displayName === 'string' ? user.displayName : null,
+      id: user.id
     }
   } catch {
     return null

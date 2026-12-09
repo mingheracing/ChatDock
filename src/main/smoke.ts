@@ -4,6 +4,9 @@ import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ShortcutManager } from './shortcuts'
+import { applyThirdPartyEmotes, mapIrcMessage } from './twitch/mapper'
+import { fetchTwitchEmotes } from './twitch/emotes'
+import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import type { WindowManager } from './windows'
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
@@ -105,6 +108,14 @@ if (($style -band 0x20) -ne 0) { 'true' } else { 'false' }
   }
 }
 
+/** Legge il canale alfa di un pixel dello screenshot (0 = trasparente, 255 = pieno). */
+function pixelAlpha(image: Electron.NativeImage, x: number, y: number): number {
+  const size = image.getSize()
+  const bitmap = image.toBitmap()
+  const offset = (y * size.width + x) * 4
+  return bitmap[offset + 3] ?? -1
+}
+
 export async function runSmokeTest(
   windows: WindowManager,
   shortcuts: ShortcutManager
@@ -116,6 +127,8 @@ export async function runSmokeTest(
   const resultPath = join(app.getPath('temp'), 'streamchat-smoke.json')
   const imagePath = join(app.getPath('temp'), 'streamchat-smoke.png')
   const editImagePath = join(app.getPath('temp'), 'streamchat-smoke-edit.png')
+  const transparentImagePath = join(app.getPath('temp'), 'streamchat-smoke-transparent.png')
+  const largeImagePath = join(app.getPath('temp'), 'streamchat-smoke-large.png')
   const settingsImagePath = join(app.getPath('temp'), 'streamchat-smoke-settings.png')
 
   try {
@@ -136,6 +149,70 @@ export async function runSmokeTest(
     const platformLogos = (await overlay.webContents.executeJavaScript(
       'Array.from(document.querySelectorAll(".platform-logo")).map((node) => node.getAttribute("data-platform"))'
     )) as string[]
+    const demoSharedIcons = (await overlay.webContents.executeJavaScript(
+      'document.querySelectorAll(".source-channel-icon").length'
+    )) as number
+    // Controllo deterministico della conversione delle emote di terze parti.
+    const emoteParts = applyThirdPartyEmotes(
+      [{ type: 'text', text: 'ciao EZ finale' }],
+      new Map([['EZ', 'https://cdn.betterttv.net/emote/5590b223b344e2c42a9e28e3/2x.png']])
+    )
+    const emoteMapping = {
+      ok:
+        emoteParts.some((part) => part.type === 'emote' && part.name === 'EZ') &&
+        emoteParts.some((part) => part.type === 'text' && part.text.includes('ciao')),
+      parts: emoteParts
+    }
+    // Controllo deterministico dei canali e dei link YouTube multipli.
+    const youtubeSourcesTest = normalizeYouTubeSources(
+      'https://www.youtube.com/watch?v=dQw4w9WgXcQ\nhttps://youtu.be/abcdefghijk\n@canale'
+    )
+    const youtubeSourcesOk =
+      youtubeSourcesTest.length === 3 &&
+      youtubeSourcesTest[0] === 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' &&
+      youtubeSourcesTest[1] === 'https://www.youtube.com/watch?v=abcdefghijk' &&
+      youtubeSourcesTest[2] === '@canale'
+    // Controllo deterministico della chat condivisa Twitch: il tag ufficiale
+    // `source-room-id` indica il canale da cui arriva il messaggio.
+    const sharedChatMapping = {
+      shared: mapIrcMessage(
+        {
+          tags: {
+            'display-name': 'Tizio',
+            id: 'shared-msg-1',
+            'user-id': '42',
+            'room-id': '111',
+            'source-room-id': '222',
+            'source-badges': 'moderator/1',
+            color: '#ff0000',
+            'tmi-sent-ts': String(Date.now())
+          },
+          prefix: 'tizio!tizio@tizio.tmi.twitch.tv',
+          command: 'PRIVMSG',
+          params: ['#canale', 'ciao dalla chat condivisa']
+        },
+        'canale'
+      ),
+      normal: mapIrcMessage(
+        {
+          tags: {
+            'display-name': 'Tizio',
+            id: 'normal-msg-1',
+            'user-id': '42',
+            'room-id': '111',
+            color: '#ff0000',
+            'tmi-sent-ts': String(Date.now())
+          },
+          prefix: 'tizio!tizio@tizio.tmi.twitch.tv',
+          command: 'PRIVMSG',
+          params: ['#canale', 'ciao senza chat condivisa']
+        },
+        'canale'
+      )
+    }
+    const sharedChatOk =
+      sharedChatMapping.shared?.sourceChannel?.id === '222' &&
+      sharedChatMapping.normal?.sourceChannel === undefined
     const twitchStatus = (await overlay.webContents.executeJavaScript(
       'window.api.getTwitchStatus()'
     )) as { state?: string; channel?: string }
@@ -174,12 +251,19 @@ export async function runSmokeTest(
     const editingClass = (await overlay.webContents.executeJavaScript(
       'document.querySelector(".overlay-shell").classList.contains("is-editing")'
     )) as boolean
+    const windowBackground = (await overlay.webContents.executeJavaScript(
+      'getComputedStyle(document.querySelector(".overlay-shell")).backgroundColor'
+    )) as string
+    const modeAfterEnter = (await overlay.webContents.executeJavaScript(
+      'window.api.getSettings().then((settings) => settings.overlayMode)'
+    )) as string
     const clickThroughEditing = isClickThrough(overlay)
     const editSizeText = (await overlay.webContents.executeJavaScript(
       'document.querySelector(".edit-size")?.textContent ?? null'
     )) as string | null
     const editImage = await overlay.webContents.capturePage()
     writeFileSync(editImagePath, editImage.toPNG())
+    const windowModeCornerAlpha = pixelAlpha(editImage, 2, 2)
 
     const dragStart = windows.getOverlayBounds()
     const dragResult = (await overlay.webContents.executeJavaScript(
@@ -218,13 +302,32 @@ export async function runSmokeTest(
       dragResult.height === dragStart.height + 50
 
     await overlay.webContents.executeJavaScript(
-      'document.querySelector(\'button[aria-label="Nascondi overlay"]\').click()'
+      'document.querySelector(\'button[aria-label="Rendi trasparente"]\').click()'
+    )
+    await delay(600)
+    const eyeMakesTransparent = windows.getEditMode() === false
+    const clickThroughAfterEye = isClickThrough(overlay)
+    const modeAfterEye = (await overlay.webContents.executeJavaScript(
+      'window.api.getSettings().then((settings) => settings.overlayMode)'
+    )) as string
+    const transparentImage = await overlay.webContents.capturePage()
+    writeFileSync(transparentImagePath, transparentImage.toPNG())
+    const transparentCornerAlpha = pixelAlpha(transparentImage, 2, 2)
+
+    await overlay.webContents.executeJavaScript('window.api.setEditMode(true)')
+    await delay(600)
+    await overlay.webContents.executeJavaScript(
+      'document.querySelector(\'button[aria-label="Chiudi overlay"]\').click()'
     )
     await delay(400)
     const hiddenByClick = windows.isOverlayVisible() === false
     windows.showOverlay()
     await delay(400)
     const shownAgain = windows.isOverlayVisible() === true
+    // Per il controllo dell'opacità si torna alla modalità trasparente:
+    // nella finestra nera lo sfondo è sempre pieno.
+    await overlay.webContents.executeJavaScript('window.api.setEditMode(false)')
+    await delay(600)
 
     await overlay.webContents.executeJavaScript('window.api.setExcludeFromCapture(true)')
     await delay(400)
@@ -270,6 +373,44 @@ export async function runSmokeTest(
         )) as boolean)
       : false
 
+    await overlay.webContents.executeJavaScript(
+      'window.api.updateAppearance({ fontSize: 16, backgroundOpacity: 45, messageDurationSeconds: 60 })'
+    )
+    await delay(400)
+
+    await overlay.webContents.executeJavaScript(
+      'window.api.updateAppearance({ fontSize: 56 })'
+    )
+    await delay(600)
+    const largeText = (await overlay.webContents.executeJavaScript(
+      `(() => {
+        const text = document.querySelector('.message-text')
+        const list = document.querySelector('.message-list')
+        const meta = document.querySelector('.message-meta')
+        if (!text || !list || !meta) return null
+        return {
+          fontSize: getComputedStyle(text).fontSize,
+          listScrollWidth: list.scrollWidth,
+          listClientWidth: list.clientWidth,
+          metaScrollWidth: meta.scrollWidth,
+          metaClientWidth: meta.clientWidth
+        }
+      })()`
+    )) as
+      | {
+          fontSize: string
+          listScrollWidth: number
+          listClientWidth: number
+          metaScrollWidth: number
+          metaClientWidth: number
+        }
+      | null
+    const largeFontOk =
+      largeText?.fontSize === '56px' &&
+      largeText.listScrollWidth <= largeText.listClientWidth + 1 &&
+      largeText.metaScrollWidth <= largeText.metaClientWidth + 1
+    const largeImage = await overlay.webContents.capturePage()
+    writeFileSync(largeImagePath, largeImage.toPNG())
     await overlay.webContents.executeJavaScript(
       'window.api.updateAppearance({ fontSize: 16, backgroundOpacity: 45, messageDurationSeconds: 60 })'
     )
@@ -377,6 +518,170 @@ export async function runSmokeTest(
       )
     }
 
+    let twitchEmotesTest: {
+      attempted: boolean
+      channelId: string | null
+      count: number
+    } = { attempted: false, channelId: null, count: 0 }
+    if (process.env.SMOKE_TWITCH_EMOTES === '1') {
+      const channelId = process.env.SMOKE_TWITCH_EMOTES_CHANNEL_ID || '21681549'
+      twitchEmotesTest = { attempted: true, channelId, count: 0 }
+      const emotes = await fetchTwitchEmotes(channelId)
+      twitchEmotesTest.count = emotes.size
+    }
+
+    let twitchLiveTest: {
+      attempted: boolean
+      channel: string | null
+      message: string | null
+      emote: string | null
+      nativeEmote: string | null
+      status: unknown
+    } = {
+      attempted: false,
+      channel: null,
+      message: null,
+      emote: null,
+      nativeEmote: null,
+      status: null
+    }
+    if (process.env.SMOKE_TWITCH_LIVE === '1') {
+      const channel = process.env.SMOKE_TWITCH_LIVE_CHANNEL || 'montanablack88'
+      twitchLiveTest.attempted = true
+      twitchLiveTest.channel = channel
+      await overlay.webContents.executeJavaScript(
+        `window.api.setTwitchChannel(${JSON.stringify(channel)})`
+      )
+      await overlay.webContents.executeJavaScript('window.api.connectTwitch()')
+
+      const deadline = Date.now() + 90000
+      while (Date.now() < deadline) {
+        const found = (await overlay.webContents.executeJavaScript(
+          `(() => {
+            const logo = document.querySelector('.message .platform-logo[data-platform="twitch"]')
+            const message = logo ? logo.closest('.message') : null
+            if (!message) return null
+            const images = Array.from(message.querySelectorAll('img.emote'))
+              .map((image) => image.getAttribute('src'))
+              .filter((src) => typeof src === 'string')
+            return { text: message.innerText, emotes: images }
+          })()`
+        )) as { text: string; emotes: string[] } | null
+        if (found) {
+          twitchLiveTest.message = found.text
+          const native = found.emotes.find((src) => src.includes('jtvnw'))
+          if (native) {
+            twitchLiveTest.nativeEmote = native
+          }
+          const thirdParty = found.emotes.find((src) =>
+            /7tv|betterttv|frankerfacez/.test(src)
+          )
+          if (thirdParty) {
+            twitchLiveTest.emote = thirdParty
+            break
+          }
+        }
+        await delay(2000)
+      }
+      twitchLiveTest.status = await overlay.webContents.executeJavaScript(
+        'window.api.getTwitchStatus()'
+      )
+    }
+
+    let youtubeMultiTest: {
+      attempted: boolean
+      sources: string[]
+      found: Record<string, string>
+      status: unknown
+    } = { attempted: false, sources: [], found: {}, status: null }
+    if (process.env.SMOKE_YOUTUBE_MULTI === '1') {
+      const raw =
+        process.env.SMOKE_YOUTUBE_MULTI_URLS ||
+        'https://www.youtube.com/watch?v=4t4AQ15yj1M\nhttps://www.youtube.com/watch?v=53SxFKpbKDE'
+      const sources = normalizeYouTubeSources(raw)
+      youtubeMultiTest.attempted = true
+      youtubeMultiTest.sources = sources
+      await overlay.webContents.executeJavaScript(
+        `window.api.setYouTubeChannel(${JSON.stringify(sources.join('\n'))})`
+      )
+      await overlay.webContents.executeJavaScript('window.api.connectYouTube()')
+
+      const deadline = Date.now() + 120000
+      while (Date.now() < deadline) {
+        const found = (await overlay.webContents.executeJavaScript(
+          `Array.from(document.querySelectorAll('.message[data-source]')).map((node) => ({
+            source: node.getAttribute('data-source'),
+            text: node.innerText
+          }))`
+        )) as Array<{ source: string | null; text: string }>
+        for (const item of found) {
+          if (item.source && sources.includes(item.source)) {
+            youtubeMultiTest.found[item.source] = item.text
+          }
+        }
+        if (Object.keys(youtubeMultiTest.found).length >= sources.length) {
+          break
+        }
+        await delay(3000)
+      }
+      youtubeMultiTest.status = await overlay.webContents.executeJavaScript(
+        'window.api.getYouTubeStatus()'
+      )
+    }
+
+    let youtubeChannelTest: {
+      attempted: boolean
+      channel: string
+      foundSources: string[]
+      expectedMinimum: number
+      ok: boolean
+      status: unknown
+    } = {
+      attempted: false,
+      channel: '',
+      foundSources: [],
+      expectedMinimum: 0,
+      ok: false,
+      status: null
+    }
+    if (process.env.SMOKE_YOUTUBE_CHANNEL) {
+      const channel = normalizeYouTubeSources(process.env.SMOKE_YOUTUBE_CHANNEL)[0] ?? ''
+      const expectedMinimum = Number(process.env.SMOKE_YOUTUBE_CHANNEL_MIN ?? '2')
+      youtubeChannelTest.attempted = true
+      youtubeChannelTest.channel = channel
+      youtubeChannelTest.expectedMinimum = expectedMinimum
+
+      await overlay.webContents.executeJavaScript(
+        `window.api.setYouTubeChannel(${JSON.stringify(channel)})`
+      )
+      await overlay.webContents.executeJavaScript('window.api.connectYouTube()')
+      // Attende la rimozione dei messaggi delle prove precedenti.
+      await delay(2500)
+
+      const found = new Set<string>()
+      const deadline = Date.now() + 150000
+      while (Date.now() < deadline) {
+        const sources = (await overlay.webContents.executeJavaScript(
+          `Array.from(document.querySelectorAll('.message[data-source]')).map((node) =>
+            node.getAttribute('data-source'))`
+        )) as Array<string | null>
+        for (const source of sources) {
+          if (source && source.includes('/watch?v=')) {
+            found.add(source)
+          }
+        }
+        if (found.size >= expectedMinimum) {
+          break
+        }
+        await delay(3000)
+      }
+      youtubeChannelTest.foundSources = [...found]
+      youtubeChannelTest.ok = found.size >= expectedMinimum
+      youtubeChannelTest.status = await overlay.webContents.executeJavaScript(
+        'window.api.getYouTubeStatus()'
+      )
+    }
+
     const result = {
       ok:
         typeof overlayText === 'string' &&
@@ -384,6 +689,10 @@ export async function runSmokeTest(
         platformLogos.includes('twitch') &&
         platformLogos.includes('youtube') &&
         platformLogos.includes('tiktok') &&
+        demoSharedIcons > 0 &&
+        emoteMapping.ok &&
+        youtubeSourcesOk &&
+        sharedChatOk &&
         apiType === 'object' &&
         shortcutsRegistered &&
         initialEditMode === false &&
@@ -391,8 +700,15 @@ export async function runSmokeTest(
         editModeOn === true &&
         handleCount === 8 &&
         editingClass === true &&
+        windowBackground === 'rgb(0, 0, 0)' &&
+        windowModeCornerAlpha === 255 &&
+        modeAfterEnter === 'window' &&
         clickThroughEditing === false &&
         dragResizeApplied &&
+        eyeMakesTransparent &&
+        clickThroughAfterEye === true &&
+        transparentCornerAlpha === 0 &&
+        modeAfterEye === 'transparent' &&
         hiddenByClick &&
         shownAgain &&
         contentProtectedOn &&
@@ -401,6 +717,7 @@ export async function runSmokeTest(
         computed.background.includes('0.7') &&
         oldestGone &&
         expiry.allRecent &&
+        largeFontOk &&
         editModeOff &&
         handlesAfter === 0 &&
         clickThroughAfter === true &&
@@ -418,12 +735,15 @@ export async function runSmokeTest(
         resizeRestored &&
         typeof settingsText === 'string' &&
         settingsText.includes('Aspetto') &&
+        settingsText.includes('Modalità overlay') &&
+        settingsText.includes('Finestra nera') &&
         settingsText.includes('Scorciatoie globali') &&
         settingsText.includes('Nascondi dalla cattura schermo') &&
         settingsText.includes('Twitch') &&
         settingsText.includes('Canale Twitch') &&
+        settingsText.includes('Icona del canale') &&
         settingsText.includes('YouTube') &&
-        settingsText.includes('Canale YouTube') &&
+        settingsText.includes('Canale o link YouTube') &&
         settingsText.includes('TikTok') &&
         settingsText.includes('Username TikTok') &&
         twitchStatus.state === 'disconnected' &&
@@ -433,11 +753,24 @@ export async function runSmokeTest(
         tiktokStatus.state === 'disconnected' &&
         tiktokInvalidRejected &&
         (process.env.SMOKE_TIKTOK_LIVE === '1' ? tiktokLiveTest.live : true) &&
+        (process.env.SMOKE_TWITCH_EMOTES === '1' ? twitchEmotesTest.count > 0 : true) &&
+        (process.env.SMOKE_TWITCH_LIVE === '1' ? twitchLiveTest.emote !== null : true) &&
+        (process.env.SMOKE_YOUTUBE_MULTI === '1'
+          ? youtubeMultiTest.sources.length > 0 &&
+            Object.keys(youtubeMultiTest.found).length >= youtubeMultiTest.sources.length
+          : true) &&
+        (process.env.SMOKE_YOUTUBE_CHANNEL ? youtubeChannelTest.ok : true) &&
         (app.isPackaged ? loginItemEnabled && loginItemRestored : true),
       overlayText,
       settingsText,
       apiType,
       platformLogos,
+      demoSharedIcons,
+      emoteMapping,
+      youtubeSourcesTest,
+      youtubeSourcesOk,
+      sharedChatMapping,
+      sharedChatOk,
       twitchStatus,
       twitchInvalidRejected,
       youtubeStatus,
@@ -445,6 +778,10 @@ export async function runSmokeTest(
       tiktokStatus,
       tiktokInvalidRejected,
       tiktokLiveTest,
+      twitchEmotesTest,
+      twitchLiveTest,
+      youtubeMultiTest,
+      youtubeChannelTest,
       imagePath,
       editImagePath,
       settingsImagePath,
@@ -458,10 +795,18 @@ export async function runSmokeTest(
       editModeOn,
       handleCount,
       editingClass,
+      windowBackground,
+      windowModeCornerAlpha,
+      modeAfterEnter,
       clickThroughEditing,
       editSizeText,
       dragResizeApplied,
       dragResult,
+      eyeMakesTransparent,
+      clickThroughAfterEye,
+      transparentCornerAlpha,
+      transparentImagePath,
+      modeAfterEye,
       hiddenByClick,
       shownAgain,
       contentProtectedOn,
@@ -469,6 +814,9 @@ export async function runSmokeTest(
       computed,
       oldestGone,
       expiry,
+      largeText,
+      largeFontOk,
+      largeImagePath,
       editModeOff,
       handlesAfter,
       clickThroughAfter,
