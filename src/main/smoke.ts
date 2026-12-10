@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { ShortcutManager } from './shortcuts'
+import { mapIrcActivity } from './twitch/activity'
 import { applyThirdPartyEmotes, mapIrcMessage } from './twitch/mapper'
 import { fetchTwitchEmotes } from './twitch/emotes'
 import { normalizeYouTubeSources } from '../shared/youtube-channel'
@@ -131,6 +132,7 @@ export async function runSmokeTest(
   const largeImagePath = join(app.getPath('temp'), 'streamchat-smoke-large.png')
   const settingsImagePath = join(app.getPath('temp'), 'streamchat-smoke-settings.png')
   const splitSettingsImagePath = join(app.getPath('temp'), 'streamchat-smoke-settings-split.png')
+  const activityImagePath = join(app.getPath('temp'), 'streamchat-smoke-activity.png')
 
   try {
     const overlay = windows.getOverlayWindow()
@@ -214,6 +216,71 @@ export async function runSmokeTest(
     const sharedChatOk =
       sharedChatMapping.shared?.sourceChannel?.id === '222' &&
       sharedChatMapping.normal?.sourceChannel === undefined
+    // Controllo deterministico degli eventi dell'activity feed: righe IRC
+    // di esempio con gli stessi tag che Twitch invia nella realtà.
+    const activityNotice = (
+      tags: Record<string, string>,
+      command = 'USERNOTICE'
+    ): ReturnType<typeof mapIrcActivity> =>
+      mapIrcActivity({ tags, prefix: null, command, params: ['#canale', ''] })
+    const activitySub = activityNotice({
+      'msg-id': 'sub',
+      'display-name': 'MarioPlays',
+      id: 'activity-sub-1',
+      'tmi-sent-ts': '1700000000000'
+    })
+    const activityResub = activityNotice({
+      'msg-id': 'resub',
+      'display-name': 'GiuliaLive',
+      id: 'activity-resub-1',
+      'msg-param-cumulative-months': '12',
+      'tmi-sent-ts': '1700000000000'
+    })
+    const activityGift = activityNotice({
+      'msg-id': 'submysterygift',
+      'display-name': 'LucaTTV',
+      id: 'activity-gift-1',
+      'msg-param-mass-gift-count': '5',
+      'tmi-sent-ts': '1700000000000'
+    })
+    const activityRaid = activityNotice({
+      'msg-id': 'raid',
+      'display-name': 'AnnaCrea',
+      id: 'activity-raid-1',
+      'msg-param-viewerCount': '120',
+      'tmi-sent-ts': '1700000000000'
+    })
+    const activityBits = activityNotice(
+      {
+        'display-name': 'SofiaVlog',
+        id: 'activity-bits-1',
+        bits: '500',
+        'tmi-sent-ts': '1700000000000'
+      },
+      'PRIVMSG'
+    )
+    const activityFollow = activityNotice({
+      'msg-id': 'follow',
+      'display-name': 'Nico',
+      id: 'activity-follow-1'
+    })
+    const activityPlane = activityNotice(
+      { 'display-name': 'Nico', id: 'activity-plain-1' },
+      'PRIVMSG'
+    )
+    const activityParserOk =
+      activitySub?.kind === 'sub' &&
+      activitySub.text.includes('MarioPlays') &&
+      activityResub?.kind === 'resub' &&
+      activityResub.months === 12 &&
+      activityGift?.kind === 'subgift' &&
+      activityGift.amount === 5 &&
+      activityRaid?.kind === 'raid' &&
+      activityRaid.viewers === 120 &&
+      activityBits?.kind === 'bits' &&
+      activityBits.amount === 500 &&
+      activityFollow === null &&
+      activityPlane === null
     const twitchStatus = (await overlay.webContents.executeJavaScript(
       'window.api.getTwitchStatus()'
     )) as { state?: string; channel?: string }
@@ -581,6 +648,114 @@ export async function runSmokeTest(
       settingsPerOverlayAppearance?.overlay2 === 40 &&
       settingsPerOverlayAppearance?.overlay1 === 16
 
+    // Prova dell'activity feed: finestra separata, eventi demo, filtro tipi,
+    // finestra nera, click-through e scorciatoia Ctrl+Alt+A.
+    await overlay.webContents.executeJavaScript('window.api.setDemoMode(false)')
+    await delay(400)
+    await overlay.webContents.executeJavaScript('window.api.setActivityEnabled(true)')
+    await delay(1000)
+    const activityWindow = windows.getActivityWindow()
+    const activityWindowCreated = activityWindow !== null
+    let activityItems = 0
+    let activityText = ''
+    let activityFilterOk = false
+    let activityMaxOk = false
+    let activityWindowModeOk = false
+    let activityTransparentOk = false
+    let activityCornerAlpha = -1
+    let activityClickThroughWindow: boolean | null = null
+    let activityHiddenByShortcut: boolean | null = null
+    let activityShownByShortcut: boolean | null = null
+    if (activityWindow) {
+      await waitForLoad(activityWindow)
+      // La demo emette subito tre eventi (sub, rinnovo e regalo).
+      await overlay.webContents.executeJavaScript('window.api.setDemoMode(true)')
+
+      const activityDeadline = Date.now() + 8000
+      while (Date.now() < activityDeadline) {
+        activityItems = (await activityWindow.webContents.executeJavaScript(
+          'document.querySelectorAll(".activity-item").length'
+        )) as number
+        if (activityItems > 0) {
+          break
+        }
+        await delay(500)
+      }
+      activityText = (await activityWindow.webContents.executeJavaScript(
+        'document.body.innerText'
+      )) as string
+
+      // Filtro: spegnendo i nuovi abbonamenti deve sparire solo quel tipo.
+      await overlay.webContents.executeJavaScript(
+        'window.api.updateActivitySettings({ events: { sub: false } })'
+      )
+      await delay(600)
+      const activitySubAfterOff = (await activityWindow.webContents.executeJavaScript(
+        'document.querySelectorAll(".activity-sub").length'
+      )) as number
+      const activityItemsAfterOff = (await activityWindow.webContents.executeJavaScript(
+        'document.querySelectorAll(".activity-item").length'
+      )) as number
+      activityFilterOk = activitySubAfterOff === 0 && activityItemsAfterOff > 0
+      await overlay.webContents.executeJavaScript(
+        'window.api.updateActivitySettings({ events: { sub: true } })'
+      )
+
+      // Massimo eventi a schermo.
+      await overlay.webContents.executeJavaScript(
+        'window.api.updateActivitySettings({ maxEvents: 2 })'
+      )
+      await delay(600)
+      const activityItemsCapped = (await activityWindow.webContents.executeJavaScript(
+        'document.querySelectorAll(".activity-item").length'
+      )) as number
+      const activityMaxSetting = (await overlay.webContents.executeJavaScript(
+        'window.api.getSettings().then((settings) => settings.activity.maxEvents)'
+      )) as number
+      activityMaxOk = activityItemsCapped <= 2 && activityMaxSetting === 2
+      await overlay.webContents.executeJavaScript(
+        'window.api.updateActivitySettings({ maxEvents: 5 })'
+      )
+
+      // Finestra nera: sfondo pieno e clic trattenuti; poi di nuovo trasparente.
+      await overlay.webContents.executeJavaScript("window.api.setActivityMode('window')")
+      await delay(700)
+      activityClickThroughWindow = isClickThrough(activityWindow)
+      const activityMode = (await overlay.webContents.executeJavaScript(
+        'window.api.getSettings().then((settings) => settings.activity.mode)'
+      )) as string
+      const activityImage = await activityWindow.webContents.capturePage()
+      writeFileSync(activityImagePath, activityImage.toPNG())
+      activityCornerAlpha = pixelAlpha(activityImage, 2, 2)
+      activityWindowModeOk =
+        activityMode === 'window' &&
+        activityClickThroughWindow === false &&
+        activityCornerAlpha === 255
+
+      await activityWindow.webContents.executeJavaScript(
+        'document.querySelector(\'button[aria-label="Rendi trasparente"]\').click()'
+      )
+      await delay(700)
+      const activityModeAfterEye = (await overlay.webContents.executeJavaScript(
+        'window.api.getSettings().then((settings) => settings.activity.mode)'
+      )) as string
+      const activityClickThroughAfterEye = isClickThrough(activityWindow)
+      activityTransparentOk =
+        activityModeAfterEye === 'transparent' && activityClickThroughAfterEye === true
+
+      // Scorciatoia Ctrl+Alt+A: nasconde e mostra il feed.
+      const activityHideSent = pressGlobalShortcut(0x41)
+      await delay(700)
+      activityHiddenByShortcut = activityHideSent ? windows.isActivityVisible() === false : null
+      const activityShowSent = pressGlobalShortcut(0x41)
+      await delay(700)
+      activityShownByShortcut = activityShowSent ? windows.isActivityVisible() === true : null
+    }
+
+    await overlay.webContents.executeJavaScript('window.api.setActivityEnabled(false)')
+    await delay(700)
+    const activityWindowRemoved = windows.getActivityWindow() === null
+
     await overlay.webContents.executeJavaScript("window.api.setPlatformOverlay('tiktok', 1)")
     await delay(1200)
 
@@ -861,9 +1036,22 @@ export async function runSmokeTest(
         multiWindowRemoved &&
         multiRestoredOk &&
         settingsMultiOk &&
+        activityParserOk &&
+        activityWindowCreated &&
+        activityItems > 0 &&
+        activityText.includes('Activity feed') &&
+        activityText.includes('Abbonamento') &&
+        activityFilterOk &&
+        activityMaxOk &&
+        activityWindowModeOk &&
+        activityTransparentOk &&
+        activityHiddenByShortcut === true &&
+        activityShownByShortcut === true &&
+        activityWindowRemoved &&
         typeof settingsText === 'string' &&
         settingsText.includes('Aspetto') &&
         settingsText.includes('Finestre della chat') &&
+        settingsText.includes('Activity feed') &&
         settingsText.includes('Mostra in') &&
         settingsText.includes('Finestra nera') &&
         settingsText.includes('Scorciatoie globali') &&
@@ -900,6 +1088,14 @@ export async function runSmokeTest(
       youtubeSourcesOk,
       sharedChatMapping,
       sharedChatOk,
+      activityParser: {
+        sub: activitySub,
+        resub: activityResub,
+        gift: activityGift,
+        raid: activityRaid,
+        bits: activityBits
+      },
+      activityParserOk,
       twitchStatus,
       twitchInvalidRejected,
       youtubeStatus,
@@ -971,6 +1167,18 @@ export async function runSmokeTest(
       multiWindowRemoved,
       multiRestoredOk,
       settingsMultiOk,
+      activityWindowCreated,
+      activityItems,
+      activityFilterOk,
+      activityMaxOk,
+      activityWindowModeOk,
+      activityTransparentOk,
+      activityCornerAlpha,
+      activityClickThroughWindow,
+      activityHiddenByShortcut,
+      activityShownByShortcut,
+      activityWindowRemoved,
+      activityImagePath,
       settingsOverlayRows,
       settingsAppearanceTabs,
       settingsSecondTabActive,

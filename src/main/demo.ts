@@ -1,4 +1,4 @@
-import type { AuthorBadge, ChatMessage, Platform } from '../shared/types'
+import type { ActivityEvent, ActivityKind, AuthorBadge, ChatMessage, Platform } from '../shared/types'
 
 const PLATFORMS: Platform[] = ['twitch', 'youtube', 'tiktok']
 
@@ -64,14 +64,51 @@ const SHARED_CHAT_DEMO = [
   }
 ]
 
+const ACTIVITY_DEMO: Array<Pick<ActivityEvent, 'kind' | 'author' | 'text' | 'amount' | 'months' | 'viewers'>> = [
+  { kind: 'sub' as ActivityKind, author: 'MarioPlays', text: 'MarioPlays si è abbonato' },
+  {
+    kind: 'resub' as ActivityKind,
+    author: 'GiuliaLive',
+    text: 'GiuliaLive ha rinnovato l’abbonamento (12 mesi)',
+    months: 12
+  },
+  {
+    kind: 'subgift' as ActivityKind,
+    author: 'LucaTTV',
+    text: 'LucaTTV ha regalato 5 abbonamenti alla community',
+    amount: 5
+  },
+  {
+    kind: 'raid' as ActivityKind,
+    author: 'AnnaCrea',
+    text: 'Raid da AnnaCrea con 120 spettatori',
+    viewers: 120
+  },
+  {
+    kind: 'bits' as ActivityKind,
+    author: 'SofiaVlog',
+    text: 'SofiaVlog ha inviato 500 bit',
+    amount: 500
+  },
+  {
+    kind: 'subgift' as ActivityKind,
+    author: 'DarioDance',
+    text: 'DarioDance ha regalato un abbonamento a ElenaClip'
+  }
+]
+
 export class DemoService {
   private timer: ReturnType<typeof setTimeout> | null = null
   private counter = 0
   private tick = 0
   private sharedIndex = 0
+  private activityIndex = 0
   private enabled = false
 
-  constructor(private readonly onMessage: (message: ChatMessage) => void) {}
+  constructor(
+    private readonly onMessage: (message: ChatMessage) => void,
+    private readonly onActivity: (event: ActivityEvent) => void = () => {}
+  ) {}
 
   get isRunning(): boolean {
     return this.enabled
@@ -86,6 +123,7 @@ export class DemoService {
     // Due esempi subito visibili di chat condivisa Twitch, con le icone dei
     // canali di origine; poi ne arrivano altri a intervalli regolari.
     this.emitSharedChatDemo(2)
+    this.emitActivitySample(3)
     this.scheduleNext()
   }
 
@@ -113,6 +151,9 @@ export class DemoService {
         this.emitSharedChatDemo(1)
       } else {
         this.emitOne()
+      }
+      if (this.tick % 5 === 0) {
+        this.emitActivitySample(1)
       }
       this.scheduleNext()
     }, delay)
@@ -149,6 +190,27 @@ export class DemoService {
           avatarUrl: entry.avatar
         },
         timestamp: now - (count - index) * 900
+      })
+    }
+  }
+
+  /** Eventi demo per l'activity feed: subito visibili quando si attiva il feed. */
+  emitActivitySample(count = 1): void {
+    const now = Date.now()
+    for (let index = 0; index < count; index += 1) {
+      const entry = ACTIVITY_DEMO[this.activityIndex % ACTIVITY_DEMO.length]
+      this.activityIndex += 1
+      const seq = this.activityIndex
+      this.onActivity({
+        id: `demo-activity-${now}-${seq}`,
+        platform: 'twitch',
+        kind: entry.kind,
+        author: entry.author,
+        text: entry.text,
+        ...(entry.amount !== undefined ? { amount: entry.amount } : {}),
+        ...(entry.months !== undefined ? { months: entry.months } : {}),
+        ...(entry.viewers !== undefined ? { viewers: entry.viewers } : {}),
+        timestamp: now - (count - index) * 700
       })
     }
   }

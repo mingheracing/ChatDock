@@ -15,6 +15,9 @@ export interface TrayActions {
   toggleOverlay: (id?: number) => void
   isWindowMode: () => boolean
   toggleAllOverlayModes: () => void
+  isActivityEnabled: () => boolean
+  isActivityVisible: () => boolean
+  toggleActivity: () => void
   isDemoMode: () => boolean
   setDemoMode: (enabled: boolean) => void
   isExcludeFromCapture: () => boolean
@@ -73,6 +76,13 @@ export class TrayController {
         type: 'checkbox',
         checked: this.actions.isWindowMode(),
         click: () => this.actions.toggleAllOverlayModes()
+      },
+      {
+        label: 'Activity feed  (Ctrl+Alt+A)',
+        type: 'checkbox',
+        checked: this.actions.isActivityEnabled() && this.actions.isActivityVisible(),
+        enabled: this.actions.isActivityEnabled(),
+        click: () => this.actions.toggleActivity()
       },
       {
         label: 'Nascondi dalla cattura schermo',

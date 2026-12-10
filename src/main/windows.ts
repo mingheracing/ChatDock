@@ -11,7 +11,7 @@ import type {
 import type { ConfigStore } from './config'
 import { resourcePath } from './paths'
 
-type WindowType = 'overlay' | 'settings'
+type WindowType = 'overlay' | 'settings' | 'activity'
 
 const DEFAULT_WIDTH = 420
 const DEFAULT_HEIGHT = 600
@@ -39,6 +39,8 @@ interface OverlayBoundsRect {
 export class WindowManager {
   private readonly overlays = new Map<number, BrowserWindow>()
   private readonly moveTimers = new Map<number, ReturnType<typeof setTimeout>>()
+  private activityWindow: BrowserWindow | null = null
+  private activityMoveTimer: ReturnType<typeof setTimeout> | null = null
   private settingsWindow: BrowserWindow | null = null
   private quitting = false
 
@@ -86,19 +88,96 @@ export class WindowManager {
     }
   }
 
+  /** Crea o distrugge la finestra dell'activity feed in base alle impostazioni. */
+  syncActivity(): void {
+    const activity = this.config.get().activity
+    if (!activity.enabled) {
+      this.destroyActivityWindow()
+      return
+    }
+    if (!this.activityWindow || this.activityWindow.isDestroyed()) {
+      this.createActivityWindow()
+      return
+    }
+    this.applyActivityMode()
+  }
+
+  private destroyActivityWindow(): void {
+    if (this.activityMoveTimer) {
+      clearTimeout(this.activityMoveTimer)
+      this.activityMoveTimer = null
+    }
+    const win = this.activityWindow
+    this.activityWindow = null
+    if (win && !win.isDestroyed()) {
+      win.destroy()
+    }
+  }
+
   private createOverlayWindow(id: number): BrowserWindow | null {
     const slot = this.config.getOverlay(id)
     if (!slot || slot.platforms.length === 0) {
       return null
     }
 
-    const bounds = this.resolveOverlayBounds(slot)
-    const win = new BrowserWindow({
-      x: bounds.x,
-      y: bounds.y,
-      width: bounds.width,
-      height: bounds.height,
+    const win = this.createOverlayLikeWindow({
+      label: `Overlay ${id}`,
       title: `Chat Unificata ${id}`,
+      bounds: this.resolveOverlayBounds(slot),
+      windowType: 'overlay',
+      overlayId: id,
+      onMoved: () => this.scheduleBoundsSave(id),
+      onResized: () => this.scheduleBoundsSave(id),
+      onReadyToShow: () => this.applyOverlayMode(id),
+      onClosed: () => {
+        this.overlays.delete(id)
+      }
+    })
+
+    this.overlays.set(id, win)
+    return win
+  }
+
+  private createActivityWindow(): void {
+    const settings = this.config.get().activity
+    const win = this.createOverlayLikeWindow({
+      label: 'Activity feed',
+      title: 'Chat Unificata — Activity',
+      bounds: this.resolveActivityBounds(settings.bounds),
+      windowType: 'activity',
+      onMoved: () => this.scheduleActivityBoundsSave(),
+      onResized: () => this.scheduleActivityBoundsSave(),
+      onReadyToShow: () => this.applyActivityMode(),
+      onClosed: () => {
+        this.activityWindow = null
+      }
+    })
+
+    this.activityWindow = win
+  }
+
+  /**
+   * Crea una finestra senza bordo, trasparente e sempre sopra le altre, usata
+   * sia dalle chat sia dall'activity feed. Gli eventi specifici vengono
+   * gestiti dai metodi chiamanti tramite i callback.
+   */
+  private createOverlayLikeWindow(params: {
+    label: string
+    title: string
+    bounds: OverlayBoundsRect
+    windowType: WindowType
+    overlayId?: number
+    onMoved: () => void
+    onResized: () => void
+    onReadyToShow: () => void
+    onClosed: () => void
+  }): BrowserWindow {
+    const win = new BrowserWindow({
+      x: params.bounds.x,
+      y: params.bounds.y,
+      width: params.bounds.width,
+      height: params.bounds.height,
+      title: params.title,
       icon: resourcePath('icon.png'),
       frame: false,
       transparent: true,
@@ -127,7 +206,6 @@ export class WindowManager {
       }
     })
 
-    this.overlays.set(id, win)
     win.setAlwaysOnTop(true, 'screen-saver')
     win.setMenuBarVisibility(false)
     win.setSkipTaskbar(true)
@@ -139,27 +217,16 @@ export class WindowManager {
       if (this.quitting || win.isDestroyed()) {
         return
       }
-      this.applyOverlayMode(id)
+      params.onReadyToShow()
       // All'avvio non rubare il focus: la finestra compare comunque nella
       // barra delle applicazioni quando è in modalità finestra.
       win.showInactive()
     })
 
-    win.on('moved', () => {
-      this.scheduleBoundsSave(id)
-    })
-
-    win.on('resize', () => {
-      this.scheduleBoundsSave(id)
-    })
-
-    win.on('show', () => {
-      this.onStateChanged?.()
-    })
-
-    win.on('hide', () => {
-      this.onStateChanged?.()
-    })
+    win.on('moved', () => params.onMoved())
+    win.on('resize', () => params.onResized())
+    win.on('show', () => this.onStateChanged?.())
+    win.on('hide', () => this.onStateChanged?.())
 
     win.on('close', (event) => {
       if (!this.quitting) {
@@ -169,25 +236,23 @@ export class WindowManager {
     })
 
     win.on('closed', () => {
-      if (this.overlays.get(id) === win) {
-        this.overlays.delete(id)
-      }
+      params.onClosed()
       this.onStateChanged?.()
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`Overlay ${id}: caricamento fallito (${code}) ${description} — ${url}`)
+      console.error(`${params.label}: caricamento fallito (${code}) ${description} — ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
-      console.error(`Overlay ${id}: processo di rendering terminato.`, details)
+      console.error(`${params.label}: processo di rendering terminato.`, details)
     })
 
     win.webContents.on('preload-error', (_event, preloadPath, error) => {
-      console.error(`Overlay ${id}: errore nel preload.`, preloadPath, error)
+      console.error(`${params.label}: errore nel preload.`, preloadPath, error)
     })
 
-    this.loadWindow(win, 'overlay', id)
+    this.loadWindow(win, params.windowType, params.overlayId)
     return win
   }
 
@@ -370,11 +435,142 @@ export class WindowManager {
     return next
   }
 
+  /** Mostra o nasconde l'activity feed (se è attivo). */
+  showActivity(): void {
+    this.syncActivity()
+    const win = this.activityWindow
+    if (!win || win.isDestroyed()) {
+      return
+    }
+    this.applyActivityMode()
+    if (this.getActivityMode() === 'window') {
+      win.show()
+      win.focus()
+    } else {
+      win.showInactive()
+    }
+    win.moveTop()
+  }
+
+  hideActivity(): void {
+    const win = this.activityWindow
+    if (win && !win.isDestroyed()) {
+      win.hide()
+    }
+  }
+
+  toggleActivity(): boolean {
+    if (this.isActivityVisible()) {
+      this.hideActivity()
+      return false
+    }
+    this.showActivity()
+    return this.isActivityVisible()
+  }
+
+  isActivityVisible(): boolean {
+    const win = this.activityWindow
+    return win !== null && !win.isDestroyed() && win.isVisible()
+  }
+
+  getActivityMode(): OverlayMode {
+    return this.config.get().activity.mode
+  }
+
+  setActivityMode(mode: OverlayMode): AppSettings {
+    const settings = this.config.setActivityMode(mode)
+    this.syncActivity()
+    const win = this.activityWindow
+    if (win && !win.isDestroyed()) {
+      this.applyActivityMode()
+      if (mode === 'window') {
+        win.show()
+        win.focus()
+      } else if (win.isVisible()) {
+        win.showInactive()
+      }
+    }
+    return settings
+  }
+
+  getActivityBounds(): OverlayBounds {
+    const win = this.activityWindow
+    if (win && !win.isDestroyed()) {
+      const bounds = win.getBounds()
+      return {
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height
+      }
+    }
+    const stored = this.config.get().activity.bounds
+    return { ...stored }
+  }
+
+  setActivityBounds(bounds: OverlayBounds): OverlayBounds {
+    const win = this.activityWindow
+    if (!win || win.isDestroyed()) {
+      return this.getActivityBounds()
+    }
+
+    const current = win.getBounds()
+    const width = clamp(
+      Math.round(finiteNumber(bounds.width) ?? current.width),
+      MIN_WIDTH,
+      MAX_WIDTH
+    )
+    const height = clamp(
+      Math.round(finiteNumber(bounds.height) ?? current.height),
+      MIN_HEIGHT,
+      MAX_HEIGHT
+    )
+    let x = Math.round(finiteNumber(bounds.x) ?? current.x)
+    let y = Math.round(finiteNumber(bounds.y) ?? current.y)
+
+    const display = screen.getDisplayNearestPoint({
+      x: x + Math.round(width / 2),
+      y: y + Math.round(height / 2)
+    })
+    const area = display.workArea
+    x = clamp(x, area.x - width + MIN_VISIBLE, area.x + area.width - MIN_VISIBLE)
+    y = clamp(y, area.y, area.y + area.height - MIN_VISIBLE)
+
+    win.setBounds({ x, y, width, height })
+    this.scheduleActivityBoundsSave()
+    return { x, y, width, height }
+  }
+
+  resetActivityPosition(): AppSettings {
+    const settings = this.config.get().activity
+    const next = this.getDefaultActivityBounds(settings.bounds.width, settings.bounds.height)
+    this.config.setActivityBounds(next)
+    const win = this.activityWindow
+    if (win && !win.isDestroyed()) {
+      win.setBounds(next)
+      win.showInactive()
+    }
+    this.onStateChanged?.()
+    return this.config.get()
+  }
+
+  hasActivityWindow(): boolean {
+    return this.activityWindow !== null && !this.activityWindow.isDestroyed()
+  }
+
+  getActivityWindow(): BrowserWindow | null {
+    return this.activityWindow
+  }
+
   applyContentProtection(): void {
+    const enabled = this.config.get().excludeFromCapture
     for (const win of this.overlays.values()) {
       if (!win.isDestroyed()) {
-        win.setContentProtection(this.config.get().excludeFromCapture)
+        win.setContentProtection(enabled)
       }
+    }
+    if (this.activityWindow && !this.activityWindow.isDestroyed()) {
+      this.activityWindow.setContentProtection(enabled)
     }
   }
 
@@ -456,8 +652,16 @@ export class WindowManager {
     }
   }
 
+  sendToActivity(channel: string, payload?: unknown): void {
+    const win = this.activityWindow
+    if (win && !win.isDestroyed()) {
+      win.webContents.send(channel, payload)
+    }
+  }
+
   sendToAll(channel: string, payload?: unknown): void {
     this.sendToOverlays(channel, payload)
+    this.sendToActivity(channel, payload)
     if (this.settingsWindow && !this.settingsWindow.isDestroyed()) {
       this.settingsWindow.webContents.send(channel, payload)
     }
@@ -468,7 +672,11 @@ export class WindowManager {
   }
 
   isTrustedSender(webContentsId: number): boolean {
-    const windows: Array<BrowserWindow | null> = [...this.overlays.values(), this.settingsWindow]
+    const windows: Array<BrowserWindow | null> = [
+      ...this.overlays.values(),
+      this.settingsWindow,
+      this.activityWindow
+    ]
     return windows.some(
       (win) => win !== null && !win.isDestroyed() && win.webContents.id === webContentsId
     )
@@ -535,7 +743,18 @@ export class WindowManager {
     if (!win || win.isDestroyed()) {
       return
     }
-    const editing = this.getOverlayMode(id) === 'window'
+    this.applyWindowMode(win, this.getOverlayMode(id) === 'window')
+  }
+
+  private applyActivityMode(): void {
+    const win = this.activityWindow
+    if (!win || win.isDestroyed()) {
+      return
+    }
+    this.applyWindowMode(win, this.getActivityMode() === 'window')
+  }
+
+  private applyWindowMode(win: BrowserWindow, editing: boolean): void {
     win.setIgnoreMouseEvents(!editing, { forward: true })
     win.setFocusable(editing)
     win.setSkipTaskbar(!editing)
@@ -568,21 +787,38 @@ export class WindowManager {
     const stored = slot.bounds
     const width = stored.width
     const height = stored.height
-    const displays = screen.getAllDisplays()
-    const isVisible = (x: number, y: number): boolean =>
-      displays.some(
-        ({ workArea }) =>
-          x < workArea.x + workArea.width &&
-          x + width > workArea.x &&
-          y < workArea.y + workArea.height &&
-          y + height > workArea.y
-      )
 
-    if (stored.x !== undefined && stored.y !== undefined && isVisible(stored.x, stored.y)) {
+    if (
+      stored.x !== undefined &&
+      stored.y !== undefined &&
+      this.isOnScreen(stored.x, stored.y, width, height)
+    ) {
       return { x: stored.x, y: stored.y, width, height }
     }
 
     return this.getDefaultBounds(width, height, slot.id)
+  }
+
+  private resolveActivityBounds(stored: OverlayBounds): OverlayBoundsRect {
+    const { width, height } = stored
+    if (
+      stored.x !== undefined &&
+      stored.y !== undefined &&
+      this.isOnScreen(stored.x, stored.y, width, height)
+    ) {
+      return { x: stored.x, y: stored.y, width, height }
+    }
+    return this.getDefaultActivityBounds(width, height)
+  }
+
+  private isOnScreen(x: number, y: number, width: number, height: number): boolean {
+    return screen.getAllDisplays().some(
+      ({ workArea }) =>
+        x < workArea.x + workArea.width &&
+        x + width > workArea.x &&
+        y < workArea.y + workArea.height &&
+        y + height > workArea.y
+    )
   }
 
   /** Ogni overlay parte in una posizione leggermente diversa. */
@@ -593,6 +829,17 @@ export class WindowManager {
     return {
       x: Math.max(workArea.x + 12, workArea.x + workArea.width - width - 24 - offsetX),
       y: workArea.y + 24 + offsetY,
+      width,
+      height
+    }
+  }
+
+  /** L'activity feed parte in basso a sinistra, per non coprire la chat. */
+  private getDefaultActivityBounds(width: number, height: number): OverlayBoundsRect {
+    const { workArea } = screen.getPrimaryDisplay()
+    return {
+      x: workArea.x + 24,
+      y: Math.max(workArea.y + 24, workArea.y + workArea.height - height - 24),
       width,
       height
     }
@@ -617,5 +864,22 @@ export class WindowManager {
         this.onStateChanged?.()
       }, 250)
     )
+  }
+
+  private scheduleActivityBoundsSave(): void {
+    if (this.activityMoveTimer) {
+      clearTimeout(this.activityMoveTimer)
+    }
+    this.activityMoveTimer = setTimeout(() => {
+      this.activityMoveTimer = null
+      const win = this.activityWindow
+      if (!win || win.isDestroyed()) {
+        return
+      }
+      const [x, y] = win.getPosition()
+      const [width, height] = win.getSize()
+      this.config.setActivityBounds({ x, y, width, height })
+      this.onStateChanged?.()
+    }, 250)
   }
 }

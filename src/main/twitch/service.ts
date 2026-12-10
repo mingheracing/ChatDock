@@ -1,4 +1,5 @@
 import type {
+  ActivityEvent,
   ChatMessage,
   Platform,
   TwitchConnectionState,
@@ -6,6 +7,7 @@ import type {
 } from '../../shared/types'
 import { normalizeTwitchChannel } from '../../shared/twitch-channel'
 import type { ConfigStore } from '../config'
+import { mapIrcActivity } from './activity'
 import { fetchTwitchEmotes } from './emotes'
 import { TwitchIrcConnection, type IrcMessage } from './irc'
 import { fetchTwitchChannelInfo } from './live'
@@ -25,6 +27,8 @@ export interface TwitchServiceHandlers {
   /** Messaggio già mostrato, aggiornato con la foto del canale di origine. */
   onMessageUpdated: (message: ChatMessage) => void
   onMessageRemoved: (messageId: string) => void
+  /** Evento per l'activity feed (abbonamenti, raid, bit). */
+  onActivity: (event: ActivityEvent) => void
   onPlatformClear: (platform: Platform) => void
   onUserClear: (platform: Platform, authorId: string) => void
   onStatusChange: () => void
@@ -332,6 +336,11 @@ export class TwitchService {
         if (chat) {
           this.handleChatMessage(chat)
         }
+        this.handleActivity(message)
+        break
+      }
+      case 'USERNOTICE': {
+        this.handleActivity(message)
         break
       }
       case 'CLEARCHAT': {
@@ -402,6 +411,13 @@ export class TwitchService {
         }
       })
     })
+  }
+
+  private handleActivity(message: IrcMessage): void {
+    const event = mapIrcActivity(message)
+    if (event) {
+      this.handlers.onActivity(event)
+    }
   }
 
   private handleNotice(message: IrcMessage): void {

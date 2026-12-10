@@ -4,11 +4,12 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Stato
 
-**Ondata 2.1 completata (versione 0.8.0).** Le chat possono stare **tutte insieme** oppure essere **divise in 2 o 3 overlay indipendenti**: ogni finestra ha posizione, dimensione, modalità e aspetto propri, ricordati al riavvio. L’overlay può essere **trasparente** oppure una **finestra nera** con bordi, pulsanti e maniglie. Il testo arriva fino a **56 px**. Nella **chat condivisa** di Twitch l’app mostra la **foto del canale di origine**. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login. Twitch mostra anche le **emote di 7TV, BetterTTV e FrankerFaceZ**.
+**Ondata 2.2 completata (versione 0.9.0).** Le chat possono stare **tutte insieme** oppure essere **divise in 2 o 3 overlay indipendenti**: ogni finestra ha posizione, dimensione, modalità e aspetto propri, ricordati al riavvio. C’è anche un **activity feed separato** con abbonamenti, rinnovi, regali, raid e bit di Twitch. L’overlay può essere **trasparente** oppure una **finestra nera** con bordi, pulsanti e maniglie. Il testo arriva fino a **56 px**. Nella **chat condivisa** di Twitch l’app mostra la **foto del canale di origine**. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login. Twitch mostra anche le **emote di 7TV, BetterTTV e FrankerFaceZ**.
 
 ## Cosa c'è in questa versione
 
 - **Chat separate in più overlay:** con i menu **Mostra in** puoi assegnare Twitch, YouTube e TikTok a **Overlay 1, 2 o 3**. Ogni overlay è una finestra indipendente con la sua posizione, la sua dimensione, la sua modalità e il suo aspetto; le finestre senza chat non vengono create.
+- **Activity feed separato (Twitch):** una finestra propria, fuori dagli overlay delle chat, con **nuovi abbonamenti, rinnovi, abbonamenti regalati, raid e bit**. Si attiva nelle impostazioni, ha durata, massimo eventi a schermo e aspetto propri, e si apre/chiude con `Ctrl+Alt+A`.
 - Overlay in due modalità:
   - **trasparente** (predefinita): nessun bordo, sempre sopra le altre applicazioni, con l’opacità scelta;
   - **finestra nera**: sfondo nero pieno, bordo visibile, intestazione, pulsanti e otto maniglie per spostare e ridimensionare.
@@ -22,10 +23,11 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
   - `Ctrl+Alt+E` — modalità finestra / trasparente per tutti gli overlay;
   - `Ctrl+Alt+H` — mostra/nascondi tutti gli overlay;
   - `Ctrl+Alt+1`, `Ctrl+Alt+2`, `Ctrl+Alt+3` — mostra/nascondi un singolo overlay;
+  - `Ctrl+Alt+A` — mostra/nascondi l’activity feed;
   - `Ctrl+Alt+S` — impostazioni.
 - **Aspetto personalizzabile per ogni overlay**: opacità dello sfondo, dimensione del testo **da 12 a 56 px** e durata dei messaggi.
 - **Esclusione dalla cattura schermo** attivabile nelle impostazioni.
-- **Icona nella tray**: clic per mostrare/nascondere; menu con l’elenco degli overlay attivi, modalità finestra, cattura, demo, impostazioni ed esci.
+- **Icona nella tray**: clic per mostrare/nascondere; menu con l’elenco degli overlay attivi, activity feed, modalità finestra, cattura, demo, impostazioni ed esci.
 - **Messaggi demo** di Twitch, YouTube e TikTok con badge, colori e orario.
 - **Chat unificata**: i messaggi di Twitch, YouTube e TikTok compaiono nella stessa timeline, senza duplicati, e scompaiono dopo il tempo scelto.
 - **Twitch reale**:
@@ -58,10 +60,10 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Installazione
 
-L’ultima versione installabile è la **0.8.0**, con le chat separabili in 2 o 3 overlay indipendenti, overlay trasparente o finestra nera, testo fino a 56 px, icone della chat condivisa Twitch e chat unificata con emote di 7TV/BetterTTV/FrankerFaceZ.
+L’ultima versione installabile è la **0.9.0**, con l’activity feed di Twitch, le chat separabili in 2 o 3 overlay indipendenti, overlay trasparente o finestra nera, testo fino a 56 px, icone della chat condivisa Twitch e chat unificata con emote di 7TV/BetterTTV/FrankerFaceZ.
 
 1. Aprire la cartella `release`.
-2. Fare doppio clic su `StreamChat-Overlay-0.8.0-Setup.exe`.
+2. Fare doppio clic su `StreamChat-Overlay-0.9.0-Setup.exe`.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
 5. Al termine l'overlay appare in alto a destra e l'icona compare nella tray.
@@ -82,6 +84,11 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 - **Impostazioni:** `Ctrl+Alt+S`, ingranaggio nell'overlay in modalità finestra, oppure tray → **Impostazioni…**.
 - **Testo più grande:** **Impostazioni → Aspetto**, scegli l’overlay con le linguette in alto e regola **Dimensione del testo**, da 12 a 56 px.
 - **Icona del canale nella chat condivisa Twitch:** **Impostazioni → Twitch → Icona del canale** (attiva per predefinito). In demo, i messaggi "Ciao dalla chat condivisa!" e "Anche la mia community è qui!" hanno una piccola icona tonda dopo il logo Twitch; altri esempi arrivano ogni tanto.
+- **Activity feed:**
+  1. aprire **Impostazioni → Activity feed** e attivare l’interruttore;
+  2. scegliere i tipi di evento, il massimo di eventi a schermo, l’opacità, il testo e la durata;
+  3. con **Finestra nera** si può trascinare e ridimensionare come gli overlay; in trasparente i clic passano alle app sotto;
+  4. `Ctrl+Alt+A` oppure la tray mostrano/nascondono il feed. Con la demo attiva compaiono subito tre eventi finti.
 - **Collegare Twitch:**
   1. aprire **Impostazioni → Twitch**;
   2. scrivere il **nome del canale** (per esempio `iltuocanale`) o incollare l’indirizzo completo;
@@ -135,6 +142,12 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 2.1 — `Ctrl+Alt+1`: nasconde solo l’Overlay 1 lasciando visibile l’Overlay 2; un secondo invio lo riapre.
 - Ondata 2.1 — impostazioni: tre righe overlay, linguette dell’aspetto, interruttore **Finestra nera** indipendente e dimensione del testo separata per overlay (40 px su Overlay 2, 16 px su Overlay 1).
 - Ondata 2.1 — migrazione: una configurazione della versione precedente (una finestra, modalità finestra, 70% di opacità, testo 30 px, 500×700) diventa Overlay 1 con tutte le chat, gli stessi valori e le vecchie chiavi rimosse.
+- Ondata 2.2 — parser eventi Twitch: abbonamento, rinnovo con mesi, regalo multiplo con quantità, raid con spettatori e bit con quantità convertiti correttamente; follow e messaggi normali scartati.
+- Ondata 2.2 — activity feed nel test automatico: finestra creata solo da attivo, tre eventi demo mostrati, filtro dei tipi, massimo eventi rispettato (2 con impostazione a 2).
+- Ondata 2.2 — modalità finestra nera: pixel alfa **255** e clic trattenuti; ritorno trasparente con click-through reale.
+- Ondata 2.2 — `Ctrl+Alt+A`: nasconde e riapre l’activity feed; spegnendo il feed la finestra viene chiusa.
+- Ondata 2.2 — scheda impostazioni **Activity feed** presente con interruttori, cursori e testi; screenshot `%TEMP%\streamchat-smoke-activity.png`.
+- Ondata 2.2 — installer 0.9.0 installato: smoke test `ok: true`, activity feed, filtro, modalità finestra e `Ctrl+Alt+A` verificati; avvio con Windows attivato e ripristinato.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -166,13 +179,16 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-Dettagli completi in `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1 e Ondata 2.2 completate e approvate.
 
-**Prova nell’app installata:** Twitch, YouTube, TikTok e Ondata 1 completate e approvate. Ondata 2.1 in attesa di prova.
+Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
 ## Limiti attuali
 
 - Chat separate: ogni piattaforma può stare in **un solo overlay** alla volta (non si può duplicare la stessa chat in due finestre); gli overlay disponibili sono **3**.
+- Activity feed: solo **Twitch**. YouTube e TikTok non espongono sub, regali, raid e bit con il solo nome del canale; i **follow** non sono disponibili con la connessione anonima.
+- Activity feed: gli eventi restano solo in memoria e spariscono alla chiusura dell’app; la finestra è separata e non può essere mostrata dentro Overlay 1–3.
+- Activity feed: la modalità finestra si cambia dalla scheda **Activity feed** o dal suo pulsante occhio; `Ctrl+Alt+E` e la voce **Finestra nera (tutti)** riguardano solo le chat.
 - Twitch: un solo canale alla volta e chat in **sola lettura** (non si possono inviare messaggi).
 - Twitch: le emote di 7TV/BetterTTV/FrankerFaceZ dipendono da servizi **non ufficiali** e possono mancare o cambiare; le emote native di Twitch restano sempre disponibili.
 - Twitch: lo stato Live/Offline dipende da un endpoint pubblico di Twitch e può richiedere fino a un minuto.
@@ -200,8 +216,9 @@ Dettagli completi in `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICH
 - `docs/FASE-7-EMOTE.md` — chat unificata ed emote di 7TV, BetterTTV e FrankerFaceZ.
 - `docs/ONDATA-1-MODIFICHE.md` — overlay trasparente/finestra nera, testo 56 px, icone della chat condivisa Twitch.
 - `docs/ONDATA-2-1-CHAT-SEPARATE.md` — chat separate in 2 o 3 overlay indipendenti.
+- `docs/ONDATA-2-2-ACTIVITY-FEED.md` — activity feed Twitch con sub, rinnovi, regali, raid e bit.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
 ## Prossimo passo
 
-**Prova dell’Ondata 2.1 nell’app installata** e approvazione. Poi **Ondata 2.2 (activity feed)** e Ondata 3 di `MODIFICHE.md`, quindi il collaudo finale, il README definitivo e il tag v1.0.0.
+**Ondata 2.2 completata e approvata.** Prossimo passo: **Ondata 3** di `MODIFICHE.md` (identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet), quindi il collaudo finale, il README definitivo e il tag v1.0.0.

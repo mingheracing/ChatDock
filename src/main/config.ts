@@ -2,6 +2,9 @@ import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type {
+  ActivityKind,
+  ActivitySettings,
+  ActivitySettingsPatch,
   AppSettings,
   OverlayAppearance,
   OverlayBounds,
@@ -22,6 +25,23 @@ export const DEFAULT_APPEARANCE: OverlayAppearance = {
   backgroundOpacity: 45,
   fontSize: 16,
   messageDurationSeconds: 60
+}
+
+export const DEFAULT_ACTIVITY_APPEARANCE: OverlayAppearance = {
+  backgroundOpacity: 45,
+  fontSize: 16,
+  messageDurationSeconds: 20
+}
+
+export const ACTIVITY_KIND_VALUES: ActivityKind[] = ['sub', 'resub', 'subgift', 'raid', 'bits']
+
+export const DEFAULT_ACTIVITY: ActivitySettings = {
+  enabled: false,
+  mode: 'transparent',
+  bounds: { width: 380, height: 420 },
+  appearance: { ...DEFAULT_ACTIVITY_APPEARANCE },
+  maxEvents: 5,
+  events: { sub: true, resub: true, subgift: true, raid: true, bits: true }
 }
 
 interface LegacyOverlaySettings {
@@ -81,6 +101,27 @@ function sanitizeAppearance(value: unknown): OverlayAppearance {
 
 function sanitizeOverlayMode(value: unknown): OverlayMode {
   return value === 'window' ? 'window' : 'transparent'
+}
+
+function sanitizeActivity(value: unknown): ActivitySettings {
+  const raw = (value ?? {}) as Partial<ActivitySettings>
+  const rawEvents = (raw.events ?? {}) as Partial<Record<ActivityKind, unknown>>
+  const events = {} as Record<ActivityKind, boolean>
+  for (const kind of ACTIVITY_KIND_VALUES) {
+    events[kind] = typeof rawEvents[kind] === 'boolean' ? rawEvents[kind] : true
+  }
+  return {
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : DEFAULT_ACTIVITY.enabled,
+    mode: sanitizeOverlayMode(raw.mode),
+    bounds: sanitizeBounds(raw.bounds ?? DEFAULT_ACTIVITY.bounds),
+    appearance: sanitizeAppearance(raw.appearance ?? DEFAULT_ACTIVITY.appearance),
+    maxEvents: clamp(
+      Math.round(finiteNumber(raw.maxEvents) ?? DEFAULT_ACTIVITY.maxEvents),
+      1,
+      10
+    ),
+    events
+  }
 }
 
 function emptySlot(id: number): OverlaySlot {
@@ -155,6 +196,7 @@ function defaultSettings(): AppSettings {
     excludeFromCapture: false,
     twitchSharedChatIcons: true,
     overlays: defaultOverlays(),
+    activity: sanitizeActivity(DEFAULT_ACTIVITY),
     twitchChannel: '',
     youtubeChannel: '',
     tiktokUsername: ''
@@ -250,6 +292,47 @@ export class ConfigStore {
     return this.get()
   }
 
+  setActivityEnabled(enabled: boolean): AppSettings {
+    this.data = {
+      ...this.data,
+      activity: sanitizeActivity({ ...this.data.activity, enabled })
+    }
+    this.save()
+    return this.get()
+  }
+
+  updateActivity(patch: ActivitySettingsPatch): AppSettings {
+    this.data = {
+      ...this.data,
+      activity: sanitizeActivity({
+        ...this.data.activity,
+        ...patch,
+        events: { ...this.data.activity.events, ...(patch.events ?? {}) },
+        appearance: { ...this.data.activity.appearance, ...(patch.appearance ?? {}) }
+      })
+    }
+    this.save()
+    return this.get()
+  }
+
+  setActivityMode(mode: OverlayMode): AppSettings {
+    this.data = {
+      ...this.data,
+      activity: sanitizeActivity({ ...this.data.activity, mode })
+    }
+    this.save()
+    return this.get()
+  }
+
+  setActivityBounds(bounds: OverlayBounds): AppSettings {
+    this.data = {
+      ...this.data,
+      activity: sanitizeActivity({ ...this.data.activity, bounds })
+    }
+    this.save()
+    return this.get()
+  }
+
   private load(): AppSettings {
     try {
       if (!existsSync(this.filePath)) {
@@ -278,6 +361,7 @@ export class ConfigStore {
           appearance: parsed.appearance,
           overlayBounds: parsed.overlayBounds
         }),
+        activity: sanitizeActivity(parsed.activity),
         twitchChannel: normalizeTwitchChannel(parsed.twitchChannel),
         youtubeChannel: normalizeYouTubeSources(parsed.youtubeChannel).join('\n'),
         tiktokUsername: normalizeTikTokUsername(parsed.tiktokUsername)
@@ -302,7 +386,8 @@ export class ConfigStore {
 function sanitizeSettings(settings: AppSettings): AppSettings {
   return {
     ...settings,
-    overlays: sanitizeOverlays(settings.overlays)
+    overlays: sanitizeOverlays(settings.overlays),
+    activity: sanitizeActivity(settings.activity)
   }
 }
 

@@ -14,8 +14,9 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 6: completata e approvata** (TikTok: chat pubblica con il solo username, badge, cancellazioni, Live/Offline, riconnessione, isolamento errori). Provata dall'utente nell'app installata.
 - **Fase 7: completata** (chat unificata, emote 7TV/BetterTTV/FrankerFaceZ, correzione YouTube con più dirette). Installer 0.6.0 creato e installato.
 - **Ondata 1 delle modifiche: completata e approvata** (overlay trasparente o finestra nera ricordata al riavvio, occhio e X separati, testo fino a 56 px, icona del canale nella chat condivisa Twitch). Installer 0.7.1 creato e installato; demo della chat condivisa resa ricorrente dopo la prova dell'utente.
-- **Ondata 2.1 delle modifiche: completata, in attesa di prova** (chat separate in 2 o 3 overlay indipendenti, ciascuno con posizione, dimensione, modalità e aspetto propri). Smoke test `ok: true`; installer 0.8.0.
-- Versione attuale: **0.8.0** (Fase 7 + Ondata 1 + Ondata 2.1).
+- **Ondata 2.1 delle modifiche: completata e approvata** (chat separate in 2 o 3 overlay indipendenti, ciascuno con posizione, dimensione, modalità e aspetto propri). Smoke test `ok: true`; installer 0.8.0.
+- **Ondata 2.2 delle modifiche: completata e approvata** (activity feed Twitch separato con sub, rinnovi, regali, raid e bit; finestra propria trasparente/finestra nera, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici). Smoke test `ok: true`; installer 0.9.0 creato, installato e verificato.
+- Versione attuale: **0.9.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -36,6 +37,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **TikTok:** API non ufficiale, ESM-only; usare `TikTokLiveConnection`, `WebcastEvent`, `ControlEvent`, `UserOfflineError`; i dati chat sono il proto v3 grezzo (`data.content`, `data.user.displayId`, `data.common.createTime`, `data.common.msgId`).
 - **Sicurezza:** nessun token salvato; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
 - **Overlay multipli:** tre slot fissi (`overlays` in configurazione) con id 1–3. Ogni slot ha le piattaforme assegnate, la modalità (`transparent`/`window`), posizione e dimensione, e l'aspetto (opacità, testo, durata). Una piattaforma sta in un solo overlay; tutte le piattaforme sono sempre assegnate (predefinito: Overlay 1). Gli overlay senza piattaforme non hanno finestra e vengono distrutti. `Ctrl+Alt+E` cambia modalità a tutti; `Ctrl+Alt+1/2/3` mostra/nasconde un singolo overlay.
+- **Activity feed:** finestra separata da `overlays`, controllata da `activity` in configurazione (`enabled`, `mode`, `bounds`, `appearance`, `maxEvents`, `events`). Mostra eventi **Twitch** (`sub`, `resub`, `subgift`, `raid`, `bits`), non assegnabile alle chat. Modalità trasparente/finestra nera, click-through, posizione e aspetto propri; `Ctrl+Alt+A` e voce nella tray. YouTube e TikTok non espongono questi eventi; i follow non arrivano con la connessione anonima.
+- **Eventi Twitch:** gli `USERNOTICE` arrivano davvero anche con l'utente anonimo `justinfan` (sub, resub, subgift, submysterygift, raid); i bit arrivano nei `PRIVMSG` con il tag `bits`. Gli eventi sono rari: i test automatici usano righe IRC di esempio.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
 - **Nome:** "StreamChat Overlay" per file/installer; "Chat Unificata" nell'interfaccia.
@@ -161,6 +164,23 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Documentazione:** `docs/ONDATA-2-1-CHAT-SEPARATE.md`.
 - **Installer 0.8.0:** `release/StreamChat-Overlay-0.8.0-Setup.exe`.
 
+## Implementazione Ondata 2.2 (versione 0.9.0)
+
+- **Modello dati:** `ActivityKind` (`sub`, `resub`, `subgift`, `raid`, `bits`), `ActivityEvent` (`id`, `platform`, `kind`, `author`, `text`, `amount`, `months`, `viewers`, `timestamp`) e `ActivitySettings` (`enabled`, `mode`, `bounds`, `appearance`, `maxEvents`, `events`) in `src/shared/types.ts`. `AppSettings.activity` è sempre presente; `SettingsChangedPayload.activityVisible` e i metodi `activity` di `ChatApi` completano il modello.
+- **Configurazione:** `src/main/config.ts` ha `DEFAULT_ACTIVITY` (spento, trasparente, 380×420, testo 16 px, 20 s, 5 eventi, tutti i tipi accesi), `sanitizeActivity` e i metodi `setActivityEnabled`, `updateActivity` (patch di `maxEvents`, `events`, `appearance`), `setActivityMode`, `setActivityBounds`. La migrazione non tocca `activity`: se manca, si parte dai valori predefiniti.
+- **Store:** `src/main/activity-store.ts` tiene massimo 100 eventi in memoria, deduplica per id, `clear()` e `clearDemo()`.
+- **Parser Twitch:** `src/main/twitch/activity.ts` converte `USERNOTICE` (`sub`, `resub`, `subgift`, `submysterygift`, `raid`) e `PRIVMSG` con `bits`; testo in italiano con mesi, quantità, destinatario e spettatori. `TwitchService` chiama `onActivity` per ogni `USERNOTICE` e per ogni `PRIVMSG`.
+- **Finestra:** `src/main/windows.ts` aggiunge `WindowType 'activity'`, `activityWindow`, `createOverlayLikeWindow` condiviso con gli overlay, `syncActivity`, `show/hide/toggleActivity`, `isActivityVisible`, `setActivityMode`, `get/setActivityBounds`, `resetActivityPosition`, `sendToActivity`; `sendToAll` include il feed; `applyContentProtection` e `isTrustedSender` lo considerano. La finestra predefinita parte in basso a sinistra.
+- **Scorciatoia e tray:** azione `activity` = `Control+Alt+A`; voce **Activity feed** con spunta, attiva solo se il feed è acceso.
+- **IPC/preload:** `activity:set-enabled`, `activity:update-settings`, `activity:set-mode`, `activity:get-bounds`, `activity:set-bounds`, `activity:reset-position`, `activity:toggle`, `activity:is-visible`, `activity:get-recent`; eventi `activity:event` e `activity:clear`. Validazione di `maxEvents` 1–10, dei tipi e dell'aspetto.
+- **Renderer:** `ActivityApp.tsx` legge `?window=activity`, filtra gli eventi per tipo e scadenza, mostra al massimo `maxEvents` (1–10), icone per tipo (stella, rinnovo, regalo, raid, bit), orario e logo Twitch; in modalità finestra ha intestazione, occhio, ingranaggio, X, toolbar con testo ± e otto maniglie. `main.tsx` instrada le tre finestre.
+- **Impostazioni:** scheda **Activity feed** con interruttore generale, cinque interruttori di tipo, **Finestra nera**, mostra/nascondi, ripristina posizione, massimo eventi, opacità, testo 12–56 px, durata 5–120 s e ripristina aspetto. I cursori dell'aspetto sono rallentati di 160 ms come quelli delle chat.
+- **Demo:** `DemoService` riceve `onActivity`; all'avvio emette subito `sub`, `resub`, `subgift`, poi uno ogni 5 tick (circa 12–19 s) con raid e bit. Attivando o disattivando la demo il feed viene svuotato, come per i messaggi finti.
+- **Smoke test aggiunti:** `activityParserOk` (sub, resub 12 mesi, regalo 5, raid 120 spettatori, bit 500; follow e messaggi normali scartati); `activityWindowCreated`, `activityItems` (3 eventi demo), `activityFilterOk` (spegnendo i sub spariscono solo quelli), `activityMaxOk` (2 con impostazione a 2), `activityWindowModeOk` (alfa 255, click-through false), `activityTransparentOk` (click-through true), `activityHiddenByShortcut`/`activityShownByShortcut` con `Ctrl+Alt+A` reale, `activityWindowRemoved`. Testi impostazioni con **Activity feed**. Screenshot `%TEMP%\streamchat-smoke-activity.png`.
+- **Verifica reale degli eventi:** su `kaicenat` osservati `sub` e `resub` reali con l'utente anonimo; bit nei `PRIVMSG`; raid e regali sullo stesso canale `USERNOTICE`; follow assenti.
+- **Documentazione:** `docs/ONDATA-2-2-ACTIVITY-FEED.md`.
+- **Installer 0.9.0:** `release/StreamChat-Overlay-0.9.0-Setup.exe`.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -188,9 +208,10 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 6. **TikTok** — completata e approvata: connessione con username, chat, badge, cancellazioni, live on/off, riconnessione, isolamento errori.
 7. **Chat unificata ed emote** — completata: timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, correzione YouTube con più dirette.
 8. **Ondata 1 delle modifiche** — completata e approvata: overlay trasparente/finestra nera ricordata, occhio e X, testo fino a 56 px, icona del canale nella chat condivisa Twitch.
-9. **Ondata 2.1 delle modifiche** — completata, in attesa di prova: chat separate in 2 o 3 overlay indipendenti, con menu "Mostra in", `Ctrl+Alt+1/2/3`, impostazioni e aspetto per overlay, migrazione automatica.
-10. **Ondata 2.2 e Ondata 3 di MODIFICHE.md** — da fare adesso che l'Ondata 1 è approvata.
-11. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
+9. **Ondata 2.1 delle modifiche** — completata e approvata: chat separate in 2 o 3 overlay indipendenti, con menu "Mostra in", `Ctrl+Alt+1/2/3`, impostazioni e aspetto per overlay, migrazione automatica.
+10. **Ondata 2.2 delle modifiche (activity feed)** — completata e approvata: finestra separata con sub, rinnovi, regali, raid e bit Twitch, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici.
+11. **Ondata 3 di MODIFICHE.md** — da fare adesso: identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet.
+12. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
 
@@ -214,7 +235,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.8.0-Setup.exe`.
+- `dist`: crea `release/StreamChat-Overlay-0.9.0-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -228,15 +249,14 @@ npm.cmd run dist
 - **TikTok:** API non ufficiale, dipendenza da Euler Stream, possibile rottura o cambio di limiti.
 - **TikTok:** la chat esiste solo durante una diretta; solo testo, senza emote personalizzate; un solo canale alla volta.
 - **Overlay multipli:** ogni piattaforma può stare in un solo overlay alla volta (niente duplicati) e gli overlay disponibili sono 3.
+- **Activity feed:** solo Twitch; YouTube e TikTok non espongono sub, regali, raid e bit con il solo nome del canale e i follow non arrivano via IRC. Gli eventi restano solo in memoria e il feed è una finestra separata, non uno slot delle chat.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
 - **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso.
 
 ## Prossimo passo
 
-**Prova dell'Ondata 2.1 nell'app installata** (chat separate) e approvazione; poi commit.
+**Prova dell'Ondata 2.2 completata e approvata; commit dell'Ondata 2.2.**
 
-**Poi Ondata 2.2 di `MODIFICHE.md`:** activity feed. Prima di iniziare: piano breve e decisioni con l'utente.
-
-**Poi Ondata 3:** identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet.
+**Prossimo:** Ondata 3 di `MODIFICHE.md` — identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet.
 
 **Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.

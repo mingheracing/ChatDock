@@ -1,6 +1,8 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../shared/constants'
 import type {
+  ActivityEvent,
+  ActivitySettingsPatch,
   AppInfo,
   AppSettings,
   ChatApi,
@@ -40,6 +42,20 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.getOverlayBounds, overlayId) as Promise<OverlayBounds>,
   setOverlayBounds: (overlayId, bounds) =>
     ipcRenderer.invoke(IPC.setOverlayBounds, overlayId, bounds) as Promise<OverlayBounds>,
+  setActivityEnabled: (enabled) =>
+    ipcRenderer.invoke(IPC.setActivityEnabled, enabled) as Promise<AppSettings>,
+  updateActivitySettings: (patch) =>
+    ipcRenderer.invoke(IPC.updateActivitySettings, patch) as Promise<AppSettings>,
+  setActivityMode: (mode) =>
+    ipcRenderer.invoke(IPC.setActivityMode, mode) as Promise<AppSettings>,
+  getActivityBounds: () => ipcRenderer.invoke(IPC.getActivityBounds) as Promise<OverlayBounds>,
+  setActivityBounds: (bounds) =>
+    ipcRenderer.invoke(IPC.setActivityBounds, bounds) as Promise<OverlayBounds>,
+  resetActivityPosition: () =>
+    ipcRenderer.invoke(IPC.resetActivityPosition) as Promise<AppSettings>,
+  toggleActivity: () => ipcRenderer.invoke(IPC.toggleActivity) as Promise<boolean>,
+  isActivityVisible: () => ipcRenderer.invoke(IPC.isActivityVisible) as Promise<boolean>,
+  getRecentActivity: () => ipcRenderer.invoke(IPC.getRecentActivity) as Promise<ActivityEvent[]>,
   getShortcuts: () => ipcRenderer.invoke(IPC.getShortcuts) as Promise<ShortcutsStatus>,
   getTwitchStatus: () => ipcRenderer.invoke(IPC.getTwitchStatus) as Promise<TwitchStatus>,
   setTwitchChannel: (channel) =>
@@ -95,6 +111,18 @@ const api: ChatApi = {
     const listener = (): void => callback()
     ipcRenderer.on(IPC.chatClear, listener)
     return () => ipcRenderer.removeListener(IPC.chatClear, listener)
+  },
+  onActivity: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, activity: ActivityEvent): void => {
+      callback(activity)
+    }
+    ipcRenderer.on(IPC.activityEvent, listener)
+    return () => ipcRenderer.removeListener(IPC.activityEvent, listener)
+  },
+  onActivityClear: (callback) => {
+    const listener = (): void => callback()
+    ipcRenderer.on(IPC.activityClear, listener)
+    return () => ipcRenderer.removeListener(IPC.activityClear, listener)
   },
   onSettingsChanged: (callback) => {
     const listener = (

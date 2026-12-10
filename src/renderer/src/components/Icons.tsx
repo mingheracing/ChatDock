@@ -126,3 +126,56 @@ export function ExternalIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element 
     </svg>
   )
 }
+
+export function StarIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="m12 3 2.7 5.7 6.3.9-4.6 4.4 1.1 6.2-5.5-2.9-5.5 2.9 1.1-6.2L3 9.6l6.3-.9Z" />
+    </svg>
+  )
+}
+
+export function RefreshIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M21 12a9 9 0 1 1-2.6-6.3" />
+      <path d="M21 3v6h-6" />
+    </svg>
+  )
+}
+
+export function GiftIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <rect x="3" y="8" width="18" height="13" rx="2" />
+      <path d="M3 12h18M12 8v13" />
+      <path d="M12 8a3 3 0 1 0-3-3c0 2 3 3 3 3Zm0 0a3 3 0 1 1 3-3c0 2-3 3-3 3Z" />
+    </svg>
+  )
+}
+
+export function RaidIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 20 20 4" />
+      <path d="M9 4h11v11" />
+    </svg>
+  )
+}
+
+export function BitsIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M6 3h12l4 6-10 12L2 9Z" />
+      <path d="M2 9h20M9 3 6 9l6 12 6-12-3-6" />
+    </svg>
+  )
+}
+
+export function ActivityIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3 12h4l3-8 4 16 3-8h4" />
+    </svg>
+  )
+}

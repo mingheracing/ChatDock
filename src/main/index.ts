@@ -3,6 +3,8 @@ import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_ID, APP_NAME, IPC } from '../shared/constants'
 import type {
+  ActivityEvent,
+  ActivitySettingsPatch,
   AppSettings,
   OverlayAppearance,
   OverlayMode,
@@ -12,6 +14,7 @@ import type {
   TwitchStatus,
   YouTubeStatus
 } from '../shared/types'
+import { ActivityStore } from './activity-store'
 import { ChatStore } from './chat-store'
 import { ConfigStore } from './config'
 import { DemoService } from './demo'
@@ -51,6 +54,7 @@ if (!gotSingleInstanceLock) {
 } else {
   let config: ConfigStore
   let chatStore: ChatStore
+  let activityStore: ActivityStore
   let demo: DemoService
   let windows: WindowManager
   let shortcuts: ShortcutManager
@@ -88,12 +92,32 @@ if (!gotSingleInstanceLock) {
     const payload: SettingsChangedPayload = {
       settings: config.get(),
       overlayStates: windows.getOverlayStates(),
+      activityVisible: windows.isActivityVisible(),
       shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus(),
       twitch: twitch?.getStatus() ?? fallbackTwitchStatus(),
       youtube: youtube?.getStatus() ?? fallbackYouTubeStatus(),
       tiktok: tiktok?.getStatus() ?? fallbackTikTokStatus()
     }
     windows.sendToAll(IPC.settingsChanged, payload)
+  }
+
+  const handleActivity = (event: ActivityEvent): void => {
+    if (!activityStore || !windows) {
+      return
+    }
+    if (activityStore.add(event)) {
+      windows.sendToActivity(IPC.activityEvent, event)
+    }
+  }
+
+  /** Svuota il feed e avvisa la finestra dell'activity. */
+  const clearActivity = (): void => {
+    if (!activityStore || !windows) {
+      return
+    }
+    activityStore.clear()
+    windows.sendToActivity(IPC.activityClear)
+    notifySettingsChanged()
   }
 
   const setDemoMode = (enabled: boolean): AppSettings => {
@@ -106,6 +130,7 @@ if (!gotSingleInstanceLock) {
     for (const message of removed) {
       windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
     }
+    clearActivity()
     if (enabled) {
       demo.start()
       twitch?.suspend()
@@ -144,6 +169,7 @@ if (!gotSingleInstanceLock) {
     for (const message of removed) {
       windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
     }
+    clearActivity()
     notifySettingsChanged()
     tray?.refresh()
   }
@@ -271,6 +297,60 @@ if (!gotSingleInstanceLock) {
     return settings
   }
 
+  const setActivityEnabled = (enabled: boolean): AppSettings => {
+    if (!config || !windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = config.setActivityEnabled(enabled)
+    windows.syncActivity()
+    if (enabled) {
+      windows.showActivity()
+    } else {
+      clearActivity()
+    }
+    notifySettingsChanged()
+    tray?.refresh()
+    return settings
+  }
+
+  const updateActivitySettings = (patch: ActivitySettingsPatch): AppSettings => {
+    if (!config) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = config.updateActivity(patch)
+    notifySettingsChanged()
+    return settings
+  }
+
+  const setActivityMode = (mode: OverlayMode): AppSettings => {
+    if (!windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = windows.setActivityMode(mode)
+    notifySettingsChanged()
+    tray?.refresh()
+    return settings
+  }
+
+  const resetActivityPosition = (): AppSettings => {
+    if (!windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = windows.resetActivityPosition()
+    notifySettingsChanged()
+    return settings
+  }
+
+  const toggleActivity = (): boolean => {
+    if (!windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const visible = windows.toggleActivity()
+    notifySettingsChanged()
+    tray?.refresh()
+    return visible
+  }
+
   const setExcludeFromCapture = (enabled: boolean): AppSettings => {
     if (!config || !windows) {
       throw new Error('Applicazione non ancora pronta.')
@@ -354,12 +434,16 @@ if (!gotSingleInstanceLock) {
 
       config = new ConfigStore()
       chatStore = new ChatStore()
+      activityStore = new ActivityStore()
       windows = new WindowManager(config, () => notifySettingsChanged())
-      demo = new DemoService((message) => {
-        if (chatStore.add(message)) {
-          windows.sendToOverlays(IPC.chatMessage, message)
-        }
-      })
+      demo = new DemoService(
+        (message) => {
+          if (chatStore.add(message)) {
+            windows.sendToOverlays(IPC.chatMessage, message)
+          }
+        },
+        handleActivity
+      )
 
       twitch = new TwitchService(config, {
         onMessage: (message) => {
@@ -377,6 +461,7 @@ if (!gotSingleInstanceLock) {
             windows.sendToOverlays(IPC.chatMessageRemoved, messageId)
           }
         },
+        onActivity: handleActivity,
         onPlatformClear: (platform) => {
           const removed = chatStore.clearPlatform(platform)
           for (const message of removed) {
@@ -460,6 +545,9 @@ if (!gotSingleInstanceLock) {
           notifySettingsChanged()
           tray?.refresh()
         },
+        toggleActivity: () => {
+          toggleActivity()
+        },
         openSettings: () => {
           windows.openSettings()
         }
@@ -484,6 +572,11 @@ if (!gotSingleInstanceLock) {
           notifySettingsChanged()
           tray?.refresh()
         },
+        isActivityEnabled: () => config.get().activity.enabled,
+        isActivityVisible: () => windows.isActivityVisible(),
+        toggleActivity: () => {
+          toggleActivity()
+        },
         isDemoMode: () => config.get().demoMode,
         setDemoMode: (enabled) => {
           setDemoMode(enabled)
@@ -501,6 +594,7 @@ if (!gotSingleInstanceLock) {
       registerIpc({
         config,
         chatStore,
+        activityStore,
         windows,
         shortcuts,
         twitch,
@@ -513,6 +607,11 @@ if (!gotSingleInstanceLock) {
         setOverlayMode,
         updateAppearance,
         resetOverlayPosition,
+        setActivityEnabled,
+        updateActivitySettings,
+        setActivityMode,
+        resetActivityPosition,
+        toggleActivity,
         setTwitchChannel,
         connectTwitch,
         disconnectTwitch,
@@ -527,6 +626,7 @@ if (!gotSingleInstanceLock) {
       })
 
       windows.syncOverlays()
+      windows.syncActivity()
       tray.create()
 
       if (config.get().demoMode) {

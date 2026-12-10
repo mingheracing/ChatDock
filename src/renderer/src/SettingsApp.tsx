@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type {
+  ActivityKind,
   AppInfo,
   AppSettings,
   OverlayAppearance,
@@ -12,6 +13,7 @@ import type {
   YouTubeStatus
 } from '../../shared/types'
 import {
+  ActivityIcon,
   EditIcon,
   EyeIcon,
   EyeOffIcon,
@@ -20,7 +22,7 @@ import {
 } from './components/Icons'
 import { MAX_YOUTUBE_SOURCES, youtubeChannelLabel } from '../../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../../shared/tiktok-username'
-import { PLATFORM_META } from '../../shared/constants'
+import { ACTIVITY_KIND_META, PLATFORM_META } from '../../shared/constants'
 import { PlatformIcon } from './components/PlatformIcon'
 import { Toggle } from './components/Toggle'
 
@@ -30,14 +32,23 @@ const DEFAULT_APPEARANCE: OverlayAppearance = {
   messageDurationSeconds: 60
 }
 
+const DEFAULT_ACTIVITY_APPEARANCE: OverlayAppearance = {
+  backgroundOpacity: 45,
+  fontSize: 16,
+  messageDurationSeconds: 20
+}
+
 const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   editMode: 'Finestra nera / trasparente (tutti)',
   toggleOverlay: 'Mostra/nascondi tutti gli overlay',
   overlay1: 'Mostra/nascondi Overlay 1',
   overlay2: 'Mostra/nascondi Overlay 2',
   overlay3: 'Mostra/nascondi Overlay 3',
+  activity: 'Mostra/nascondi activity feed',
   openSettings: 'Apri impostazioni'
 }
+
+const ACTIVITY_KINDS: ActivityKind[] = ['sub', 'resub', 'subgift', 'raid', 'bits']
 
 function formatAccelerator(accelerator: string): string {
   return accelerator.replace('Control', 'Ctrl').split('+').join(' + ')
@@ -90,6 +101,7 @@ export function SettingsApp(): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [overlayStates, setOverlayStates] = useState<OverlayRuntimeState[]>([])
+  const [activityVisible, setActivityVisible] = useState(false)
   const [appearanceOverlayId, setAppearanceOverlayId] = useState(1)
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
   const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
@@ -108,6 +120,8 @@ export function SettingsApp(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const pendingAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
   const appearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingActivityAppearance = useRef<Partial<OverlayAppearance>>({})
+  const activityAppearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     document.title = 'Impostazioni — Chat Unificata'
@@ -122,7 +136,8 @@ export function SettingsApp(): React.JSX.Element {
           loadedShortcuts,
           loadedTwitch,
           loadedYouTube,
-          loadedTikTok
+          loadedTikTok,
+          loadedActivityVisible
         ] = await Promise.all([
           window.api.getSettings(),
           window.api.getAppInfo(),
@@ -130,7 +145,8 @@ export function SettingsApp(): React.JSX.Element {
           window.api.getShortcuts(),
           window.api.getTwitchStatus(),
           window.api.getYouTubeStatus(),
-          window.api.getTikTokStatus()
+          window.api.getTikTokStatus(),
+          window.api.isActivityVisible()
         ])
         if (!mounted) {
           return
@@ -142,6 +158,7 @@ export function SettingsApp(): React.JSX.Element {
         setTwitch(loadedTwitch)
         setYouTube(loadedYouTube)
         setTikTok(loadedTikTok)
+        setActivityVisible(loadedActivityVisible)
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : String(loadError))
       }
@@ -150,6 +167,7 @@ export function SettingsApp(): React.JSX.Element {
     const offSettings = window.api.onSettingsChanged((payload) => {
       setSettings(payload.settings)
       setOverlayStates(payload.overlayStates)
+      setActivityVisible(payload.activityVisible)
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
       setYouTube(payload.youtube)
@@ -162,6 +180,10 @@ export function SettingsApp(): React.JSX.Element {
       if (appearanceTimer.current) {
         clearTimeout(appearanceTimer.current)
         appearanceTimer.current = null
+      }
+      if (activityAppearanceTimer.current) {
+        clearTimeout(activityAppearanceTimer.current)
+        activityAppearanceTimer.current = null
       }
     }
   }, [])
@@ -285,6 +307,88 @@ export function SettingsApp(): React.JSX.Element {
       setOverlayStates(await window.api.getOverlayStates())
       return next
     })
+  }
+
+  const setActivityEnabled = async (enabled: boolean): Promise<void> => {
+    await updateSettings(async () => {
+      const next = await window.api.setActivityEnabled(enabled)
+      setActivityVisible(await window.api.isActivityVisible())
+      return next
+    })
+  }
+
+  const toggleActivityVisible = async (): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await window.api.toggleActivity()
+      setActivityVisible(await window.api.isActivityVisible())
+    } catch (toggleError) {
+      setError(toggleError instanceof Error ? toggleError.message : String(toggleError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const changeActivityMode = async (windowMode: boolean): Promise<void> => {
+    await updateSettings(() => window.api.setActivityMode(windowMode ? 'window' : 'transparent'))
+    setActivityVisible(await window.api.isActivityVisible())
+  }
+
+  const resetActivityPosition = async (): Promise<void> => {
+    await updateSettings(() => window.api.resetActivityPosition())
+    setActivityVisible(await window.api.isActivityVisible())
+  }
+
+  const toggleActivityKind = async (kind: ActivityKind): Promise<void> => {
+    const enabled = settings?.activity.events[kind] ?? true
+    await updateSettings(() => window.api.updateActivitySettings({ events: { [kind]: !enabled } }))
+  }
+
+  const setActivityMaxEvents = async (value: number): Promise<void> => {
+    await updateSettings(() => window.api.updateActivitySettings({ maxEvents: value }))
+  }
+
+  const changeActivityAppearance = (patch: Partial<OverlayAppearance>): void => {
+    setSettings((current) =>
+      current
+        ? {
+            ...current,
+            activity: {
+              ...current.activity,
+              appearance: { ...current.activity.appearance, ...patch }
+            }
+          }
+        : current
+    )
+    pendingActivityAppearance.current = { ...pendingActivityAppearance.current, ...patch }
+
+    if (activityAppearanceTimer.current) {
+      clearTimeout(activityAppearanceTimer.current)
+    }
+    activityAppearanceTimer.current = setTimeout(() => {
+      const pending = pendingActivityAppearance.current
+      pendingActivityAppearance.current = {}
+      activityAppearanceTimer.current = null
+      if (Object.keys(pending).length === 0) {
+        return
+      }
+      void window.api
+        .updateActivitySettings({ appearance: pending })
+        .then((next) => {
+          setSettings(next)
+          setError(null)
+        })
+        .catch((updateError: unknown) => {
+          setError(updateError instanceof Error ? updateError.message : String(updateError))
+        })
+    }, 160)
+  }
+
+  const resetActivityAppearance = async (): Promise<void> => {
+    await updateSettings(() =>
+      window.api.updateActivitySettings({ appearance: DEFAULT_ACTIVITY_APPEARANCE })
+    )
   }
 
   const openDataFolder = async (): Promise<void> => {
@@ -955,6 +1059,165 @@ export function SettingsApp(): React.JSX.Element {
             {overlayVisible ? 'Nascondi tutti gli overlay' : 'Mostra tutti gli overlay'}
           </button>
         </div>
+      </section>
+
+      <section className="settings-card">
+        <div className="card-heading">
+          <div>
+            <h2>
+              <ActivityIcon />
+              Activity feed
+            </h2>
+            <p className="card-description">
+              Una finestra separata con gli eventi della diretta Twitch: nuovi abbonamenti,
+              rinnovi, abbonamenti regalati, raid e bit. Non toglie spazio alle chat e ha
+              posizione, modalità e aspetto propri.
+            </p>
+          </div>
+          <Toggle
+            checked={settings.activity.enabled}
+            disabled={busy}
+            label="Activity feed"
+            onChange={(checked) => {
+              void setActivityEnabled(checked)
+            }}
+          />
+        </div>
+
+        {settings.activity.enabled ? (
+          <>
+            <div className="activity-kind-list">
+              {ACTIVITY_KINDS.map((kind) => (
+                <div className="activity-kind-row" key={kind}>
+                  <div>
+                    <div className="activity-kind-title">
+                      {ACTIVITY_KIND_META[kind].label}
+                    </div>
+                    <p className="card-note">{ACTIVITY_KIND_META[kind].description}</p>
+                  </div>
+                  <Toggle
+                    checked={settings.activity.events[kind]}
+                    disabled={busy}
+                    label={ACTIVITY_KIND_META[kind].label}
+                    onChange={() => {
+                      void toggleActivityKind(kind)
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="inline-setting">
+              <div>
+                <div className="inline-setting-title">Finestra nera</div>
+                <p className="card-note">
+                  Con la finestra nera puoi trascinare e ridimensionare il feed dalle maniglie;
+                  nella modalità trasparente i clic passano alle app sotto.
+                </p>
+              </div>
+              <Toggle
+                checked={settings.activity.mode === 'window'}
+                disabled={busy}
+                label="Finestra nera activity feed"
+                onChange={(checked) => {
+                  void changeActivityMode(checked)
+                }}
+              />
+            </div>
+
+            <div className="button-row">
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => void toggleActivityVisible()}
+              >
+                {activityVisible ? <EyeOffIcon /> : <EyeIcon />}
+                {activityVisible ? 'Nascondi activity feed' : 'Mostra activity feed'}
+              </button>
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => void resetActivityPosition()}
+              >
+                <ResetIcon />
+                Ripristina posizione
+              </button>
+            </div>
+            <p className="card-note">
+              {settings.activity.bounds.width} × {settings.activity.bounds.height} px ·{' '}
+              {settings.activity.mode === 'window'
+                ? 'finestra nera con bordo e maniglie'
+                : 'trasparente, i clic passano alle app sotto'}
+            </p>
+
+            <div className="range-list">
+              <RangeField
+                label="Massimo eventi a schermo"
+                value={settings.activity.maxEvents}
+                min={1}
+                max={10}
+                step={1}
+                unit=" eventi"
+                onChange={(value) => void setActivityMaxEvents(value)}
+              />
+              <RangeField
+                label="Opacità dello sfondo"
+                value={settings.activity.appearance.backgroundOpacity}
+                min={0}
+                max={100}
+                step={5}
+                unit="%"
+                onChange={(value) =>
+                  changeActivityAppearance({ backgroundOpacity: value })
+                }
+              />
+              <RangeField
+                label="Dimensione del testo"
+                value={settings.activity.appearance.fontSize}
+                min={12}
+                max={56}
+                step={1}
+                unit=" px"
+                onChange={(value) => changeActivityAppearance({ fontSize: value })}
+              />
+              <RangeField
+                label="Durata degli eventi"
+                value={settings.activity.appearance.messageDurationSeconds}
+                min={5}
+                max={120}
+                step={5}
+                unit=" s"
+                onChange={(value) =>
+                  changeActivityAppearance({ messageDurationSeconds: value })
+                }
+              />
+            </div>
+            <div className="button-row">
+              <button
+                className="button"
+                disabled={busy}
+                onClick={() => void resetActivityAppearance()}
+              >
+                <ResetIcon />
+                Ripristina aspetto del feed
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="card-note">
+            Attiva l’interruttore qui sopra per creare la finestra dell’activity feed.
+          </p>
+        )}
+
+        <p className="card-note">
+          <strong>Limiti:</strong> gli eventi arrivano solo da Twitch. YouTube e TikTok non
+          espongono questi dati con il solo nome del canale, quindi l’activity feed resta
+          dedicato a Twitch. I follow non sono disponibili.
+        </p>
+        <p className="hint-line">
+          <ActivityIcon />
+          <kbd>Ctrl + Alt + A</kbd> mostra o nasconde l’activity feed.
+        </p>
       </section>
 
       <section className="settings-card">

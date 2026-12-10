@@ -1,8 +1,8 @@
-import type { Platform } from './types'
+import type { ActivityKind, Platform } from './types'
 
 export const APP_NAME = 'Chat Unificata'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '0.8.0'
+export const APP_VERSION = '0.9.0'
 
 export const PLATFORM_META: Record<
   Platform,
@@ -28,6 +28,32 @@ export const PLATFORM_META: Record<
   }
 }
 
+export const ACTIVITY_KIND_META: Record<
+  ActivityKind,
+  { label: string; description: string }
+> = {
+  sub: {
+    label: 'Nuovi abbonamenti',
+    description: 'Quando qualcuno si abbona al canale.'
+  },
+  resub: {
+    label: 'Rinnovi',
+    description: 'Quando un abbonato rinnova, con i mesi raggiunti.'
+  },
+  subgift: {
+    label: 'Abbonamenti regalati',
+    description: 'Regali singoli e regali multipli alla community.'
+  },
+  raid: {
+    label: 'Raid',
+    description: 'Quando un altro canale arriva con i suoi spettatori.'
+  },
+  bits: {
+    label: 'Bit (cheer)',
+    description: 'Quando qualcuno invia bit con un messaggio.'
+  }
+}
+
 export const IPC = {
   getAppInfo: 'app:get-info',
   getSettings: 'settings:get',
@@ -41,6 +67,15 @@ export const IPC = {
   setOverlayMode: 'overlay:set-mode',
   getOverlayBounds: 'overlay:get-bounds',
   setOverlayBounds: 'overlay:set-bounds',
+  setActivityEnabled: 'activity:set-enabled',
+  updateActivitySettings: 'activity:update-settings',
+  setActivityMode: 'activity:set-mode',
+  getActivityBounds: 'activity:get-bounds',
+  setActivityBounds: 'activity:set-bounds',
+  resetActivityPosition: 'activity:reset-position',
+  toggleActivity: 'activity:toggle',
+  isActivityVisible: 'activity:is-visible',
+  getRecentActivity: 'activity:get-recent',
   getShortcuts: 'shortcuts:get',
   getTwitchStatus: 'twitch:get-status',
   setTwitchChannel: 'twitch:set-channel',
@@ -60,6 +95,8 @@ export const IPC = {
   chatMessageUpdated: 'chat:message-updated',
   chatMessageRemoved: 'chat:message-removed',
   chatClear: 'chat:clear',
+  activityEvent: 'activity:event',
+  activityClear: 'activity:clear',
   settingsChanged: 'settings:changed',
   toggleOverlay: 'overlay:toggle',
   showOverlay: 'overlay:show',

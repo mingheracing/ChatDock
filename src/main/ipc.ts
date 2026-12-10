@@ -4,6 +4,9 @@ import { normalizeTwitchChannel } from '../shared/twitch-channel'
 import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../shared/tiktok-username'
 import type {
+  ActivityEvent,
+  ActivityKind,
+  ActivitySettingsPatch,
   AppInfo,
   AppSettings,
   ChatMessage,
@@ -17,6 +20,7 @@ import type {
   TwitchStatus,
   YouTubeStatus
 } from '../shared/types'
+import type { ActivityStore } from './activity-store'
 import type { ChatStore } from './chat-store'
 import type { ConfigStore } from './config'
 import type { ShortcutManager } from './shortcuts'
@@ -28,6 +32,7 @@ import type { TikTokService } from './tiktok/service'
 export interface IpcDependencies {
   config: ConfigStore
   chatStore: ChatStore
+  activityStore: ActivityStore
   windows: WindowManager
   shortcuts: ShortcutManager
   twitch: TwitchService
@@ -40,6 +45,11 @@ export interface IpcDependencies {
   updateAppearance: (overlayId: number, patch: Partial<OverlayAppearance>) => AppSettings
   setOverlayMode: (overlayId: number, mode: OverlayMode) => AppSettings
   resetOverlayPosition: (overlayId: number) => AppSettings
+  setActivityEnabled: (enabled: boolean) => AppSettings
+  updateActivitySettings: (patch: ActivitySettingsPatch) => AppSettings
+  setActivityMode: (mode: OverlayMode) => AppSettings
+  resetActivityPosition: () => AppSettings
+  toggleActivity: () => boolean
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>
   disconnectTwitch: () => Promise<TwitchStatus>
@@ -200,6 +210,58 @@ function parseBounds(value: unknown): OverlayBounds {
   return bounds
 }
 
+const ACTIVITY_KINDS: ActivityKind[] = ['sub', 'resub', 'subgift', 'raid', 'bits']
+
+function parseActivityPatch(value: unknown): ActivitySettingsPatch {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('Impostazioni dell’activity feed non valide.')
+  }
+  const raw = value as Record<string, unknown>
+  const patch: ActivitySettingsPatch = {}
+
+  if ('maxEvents' in raw) {
+    const maxEvents = raw.maxEvents
+    if (typeof maxEvents !== 'number' || !Number.isFinite(maxEvents)) {
+      throw new Error('Numero massimo di eventi non valido.')
+    }
+    const rounded = Math.round(maxEvents)
+    if (rounded < 1 || rounded > 10) {
+      throw new Error('Il numero massimo di eventi va da 1 a 10.')
+    }
+    patch.maxEvents = rounded
+  }
+
+  if ('events' in raw) {
+    const events = raw.events
+    if (typeof events !== 'object' || events === null) {
+      throw new Error('Tipi di evento non validi.')
+    }
+    const selected: Partial<Record<ActivityKind, boolean>> = {}
+    for (const kind of ACTIVITY_KINDS) {
+      const flag = (events as Record<string, unknown>)[kind]
+      if (flag === undefined) {
+        continue
+      }
+      if (typeof flag !== 'boolean') {
+        throw new Error('Tipi di evento non validi.')
+      }
+      selected[kind] = flag
+    }
+    if (Object.keys(selected).length > 0) {
+      patch.events = selected
+    }
+  }
+
+  if ('appearance' in raw) {
+    patch.appearance = parseAppearancePatch(raw.appearance)
+  }
+
+  if (Object.keys(patch).length === 0) {
+    throw new Error('Nessuna impostazione dell’activity feed da aggiornare.')
+  }
+  return patch
+}
+
 export function registerIpc(dependencies: IpcDependencies): void {
   const handle = (
     channel: string,
@@ -276,6 +338,32 @@ export function registerIpc(dependencies: IpcDependencies): void {
   handle(IPC.setOverlayBounds, (overlayId, bounds): OverlayBounds =>
     dependencies.windows.setOverlayBounds(parseOverlayId(overlayId), parseBounds(bounds))
   )
+
+  handle(IPC.setActivityEnabled, (enabled): AppSettings =>
+    dependencies.setActivityEnabled(requireBoolean(enabled))
+  )
+
+  handle(IPC.updateActivitySettings, (patch): AppSettings =>
+    dependencies.updateActivitySettings(parseActivityPatch(patch))
+  )
+
+  handle(IPC.setActivityMode, (mode): AppSettings =>
+    dependencies.setActivityMode(parseOverlayMode(mode))
+  )
+
+  handle(IPC.getActivityBounds, (): OverlayBounds => dependencies.windows.getActivityBounds())
+
+  handle(IPC.setActivityBounds, (bounds): OverlayBounds =>
+    dependencies.windows.setActivityBounds(parseBounds(bounds))
+  )
+
+  handle(IPC.resetActivityPosition, (): AppSettings => dependencies.resetActivityPosition())
+
+  handle(IPC.toggleActivity, (): boolean => dependencies.toggleActivity())
+
+  handle(IPC.isActivityVisible, (): boolean => dependencies.windows.isActivityVisible())
+
+  handle(IPC.getRecentActivity, (): ActivityEvent[] => dependencies.activityStore.getAll())
 
   handle(IPC.getShortcuts, (): ShortcutsStatus => dependencies.shortcuts.getStatus())
 

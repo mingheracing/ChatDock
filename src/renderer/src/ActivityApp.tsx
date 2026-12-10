@@ -1,0 +1,453 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent, SVGProps } from 'react'
+import type {
+  ActivityEvent,
+  ActivityKind,
+  ActivitySettings,
+  AppSettings,
+  OverlayAppearance,
+  OverlayBounds
+} from '../../shared/types'
+import { IconButton } from './components/IconButton'
+import {
+  BitsIcon,
+  CheckIcon,
+  CloseIcon,
+  EditIcon,
+  EyeOffIcon,
+  GiftIcon,
+  MinusIcon,
+  PlusIcon,
+  RaidIcon,
+  RefreshIcon,
+  SettingsIcon,
+  StarIcon
+} from './components/Icons'
+import { PlatformIcon } from './components/PlatformIcon'
+
+const MIN_WIDTH = 240
+const MIN_HEIGHT = 180
+const MAX_RENDERED = 100
+
+const FALLBACK_APPEARANCE: OverlayAppearance = {
+  backgroundOpacity: 45,
+  fontSize: 16,
+  messageDurationSeconds: 20
+}
+
+const FALLBACK_ACTIVITY: ActivitySettings = {
+  enabled: false,
+  mode: 'transparent',
+  bounds: { width: 380, height: 420 },
+  appearance: FALLBACK_APPEARANCE,
+  maxEvents: 5,
+  events: { sub: true, resub: true, subgift: true, raid: true, bits: true }
+}
+
+const KIND_ICON: Record<ActivityKind, React.ComponentType<SVGProps<SVGSVGElement>>> = {
+  sub: StarIcon,
+  resub: RefreshIcon,
+  subgift: GiftIcon,
+  raid: RaidIcon,
+  bits: BitsIcon
+}
+
+const KIND_LABEL: Record<ActivityKind, string> = {
+  sub: 'Abbonamento',
+  resub: 'Rinnovo',
+  subgift: 'Regalo',
+  raid: 'Raid',
+  bits: 'Bit'
+}
+
+type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+
+const RESIZE_DIRECTIONS: ResizeDirection[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value))
+}
+
+function computeResize(
+  start: OverlayBounds,
+  direction: ResizeDirection,
+  dx: number,
+  dy: number
+): OverlayBounds {
+  let x = start.x ?? 0
+  let y = start.y ?? 0
+  let width = start.width
+  let height = start.height
+
+  if (direction.includes('e')) {
+    width = start.width + dx
+  }
+  if (direction.includes('s')) {
+    height = start.height + dy
+  }
+  if (direction.includes('w')) {
+    x = (start.x ?? 0) + dx
+    width = start.width - dx
+  }
+  if (direction.includes('n')) {
+    y = (start.y ?? 0) + dy
+    height = start.height - dy
+  }
+
+  if (width < MIN_WIDTH) {
+    if (direction.includes('w')) {
+      x -= MIN_WIDTH - width
+    }
+    width = MIN_WIDTH
+  }
+  if (height < MIN_HEIGHT) {
+    if (direction.includes('n')) {
+      y -= MIN_HEIGHT - height
+    }
+    height = MIN_HEIGHT
+  }
+
+  return {
+    x: Math.round(x),
+    y: Math.round(y),
+    width: Math.round(width),
+    height: Math.round(height)
+  }
+}
+
+function formatTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleTimeString('it-IT', {
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+/** Filtra gli eventi: tipo acceso, non scaduti, al massimo quelli scelti. */
+function visibleEvents(
+  events: ActivityEvent[],
+  activity: ActivitySettings
+): ActivityEvent[] {
+  const cutoff = Date.now() - activity.appearance.messageDurationSeconds * 1000
+  return events
+    .filter((event) => activity.events[event.kind] && event.timestamp >= cutoff)
+    .sort((a, b) => a.timestamp - b.timestamp)
+    .slice(-Math.max(1, activity.maxEvents))
+}
+
+export function ActivityApp(): React.JSX.Element {
+  const [settings, setSettings] = useState<AppSettings | null>(null)
+  const [events, setEvents] = useState<ActivityEvent[]>([])
+  const [bounds, setBounds] = useState<OverlayBounds | null>(null)
+  const activityRef = useRef<ActivitySettings>(FALLBACK_ACTIVITY)
+
+  const activity = settings?.activity ?? FALLBACK_ACTIVITY
+  const appearance = activity.appearance
+  const editMode = activity.mode === 'window'
+  const demoMode = settings?.demoMode ?? false
+
+  useEffect(() => {
+    activityRef.current = activity
+  })
+
+  useEffect(() => {
+    document.title = 'Chat Unificata — Activity'
+  }, [])
+
+  useEffect(() => {
+    let mounted = true
+
+    void (async () => {
+      try {
+        const [loadedSettings, recent] = await Promise.all([
+          window.api.getSettings(),
+          window.api.getRecentActivity()
+        ])
+        if (!mounted) {
+          return
+        }
+        activityRef.current = loadedSettings.activity
+        setSettings(loadedSettings)
+        setEvents(recent)
+        if (loadedSettings.activity.mode === 'window') {
+          setBounds(await window.api.getActivityBounds())
+        }
+      } catch (error) {
+        console.error('Impossibile caricare l’activity feed.', error)
+      }
+    })()
+
+    const offActivity = window.api.onActivity((event) => {
+      setEvents((current) => {
+        if (current.some((item) => item.id === event.id)) {
+          return current
+        }
+        const next = [...current, event].sort((a, b) => a.timestamp - b.timestamp)
+        return next.length > MAX_RENDERED ? next.slice(next.length - MAX_RENDERED) : next
+      })
+    })
+
+    const offClear = window.api.onActivityClear(() => {
+      setEvents([])
+    })
+
+    const offSettings = window.api.onSettingsChanged((payload) => {
+      activityRef.current = payload.settings.activity
+      setSettings(payload.settings)
+    })
+
+    return () => {
+      mounted = false
+      offActivity()
+      offClear()
+      offSettings()
+    }
+  }, [])
+
+  // Rimuove gli eventi scaduti, così il feed si svuota da solo.
+  useEffect(() => {
+    const prune = (): void => {
+      setEvents((current) => {
+        const cutoff = Date.now() - activityRef.current.appearance.messageDurationSeconds * 1000
+        const next = current.filter((event) => event.timestamp >= cutoff)
+        return next.length === current.length ? current : next
+      })
+    }
+    prune()
+    const timer = setInterval(prune, 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    if (!editMode) {
+      return
+    }
+    let active = true
+    void window.api.getActivityBounds().then((value) => {
+      if (active) {
+        setBounds(value)
+      }
+    })
+    return () => {
+      active = false
+    }
+  }, [editMode])
+
+  const makeTransparent = async (): Promise<void> => {
+    try {
+      setSettings(await window.api.setActivityMode('transparent'))
+    } catch (error) {
+      console.error('Impossibile cambiare la modalità dell’activity feed.', error)
+    }
+  }
+
+  const adjustFontSize = async (delta: number): Promise<void> => {
+    const fontSize = clamp(appearance.fontSize + delta, 12, 56)
+    if (fontSize === appearance.fontSize) {
+      return
+    }
+    try {
+      setSettings(await window.api.updateActivitySettings({ appearance: { fontSize } }))
+    } catch (error) {
+      console.error('Impossibile cambiare la dimensione del testo.', error)
+    }
+  }
+
+  const beginResize = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>, direction: ResizeDirection) => {
+      if (!editMode) {
+        return
+      }
+      event.preventDefault()
+      event.stopPropagation()
+
+      const startScreenX = event.screenX
+      const startScreenY = event.screenY
+      let start: OverlayBounds | null = null
+      let latest: OverlayBounds | null = null
+      let frame = 0
+      let finished = false
+
+      function cleanup(): void {
+        window.removeEventListener('pointermove', onMove)
+        window.removeEventListener('pointerup', onUp)
+        window.removeEventListener('pointercancel', onUp)
+        if (frame) {
+          cancelAnimationFrame(frame)
+          frame = 0
+        }
+      }
+
+      function onMove(moveEvent: PointerEvent): void {
+        if (!start) {
+          return
+        }
+        latest = computeResize(
+          start,
+          direction,
+          moveEvent.screenX - startScreenX,
+          moveEvent.screenY - startScreenY
+        )
+        if (frame) {
+          return
+        }
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          if (latest) {
+            setBounds(latest)
+            void window.api.setActivityBounds(latest)
+          }
+        })
+      }
+
+      function onUp(): void {
+        if (finished) {
+          return
+        }
+        finished = true
+        cleanup()
+        if (latest) {
+          setBounds(latest)
+          void window.api.setActivityBounds(latest)
+        }
+      }
+
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId)
+      } catch {
+        // Il ridimensionamento funziona anche senza cattura del puntatore.
+      }
+
+      window.addEventListener('pointermove', onMove)
+      window.addEventListener('pointerup', onUp)
+      window.addEventListener('pointercancel', onUp)
+
+      void window.api.getActivityBounds().then((value) => {
+        start = value
+        setBounds(value)
+      })
+    },
+    [editMode]
+  )
+
+  const shown = visibleEvents(events, activity)
+
+  const shellStyle = {
+    '--panel-alpha': editMode ? '1' : (appearance.backgroundOpacity / 100).toFixed(2),
+    '--message-font-size': `${appearance.fontSize}px`
+  } as CSSProperties
+
+  return (
+    <div className={`overlay-stage${editMode ? ' is-editing' : ''}`}>
+      <div
+        className={`overlay-shell activity-shell${editMode ? ' is-editing' : ''}`}
+        style={shellStyle}
+      >
+        <header className="overlay-header">
+          <div className="overlay-title">
+            <span className="activity-title-icon">
+              <StarIcon />
+            </span>
+            Activity feed
+          </div>
+          <div className="header-actions">
+            <span className="overlay-status">{demoMode ? 'Demo' : 'Twitch'}</span>
+            {editMode ? (
+              <>
+                <IconButton
+                  label="Rendi trasparente"
+                  title="Rendi trasparente (come gli overlay)"
+                  onClick={() => void makeTransparent()}
+                >
+                  <EyeOffIcon />
+                </IconButton>
+                <IconButton
+                  label="Impostazioni"
+                  onClick={() => {
+                    void window.api.openSettings()
+                  }}
+                >
+                  <SettingsIcon />
+                </IconButton>
+                <IconButton
+                  label="Chiudi activity feed"
+                  title="Chiudi l’activity feed (l’app resta nella tray)"
+                  onClick={() => {
+                    void window.api.toggleActivity()
+                  }}
+                >
+                  <CloseIcon />
+                </IconButton>
+              </>
+            ) : null}
+          </div>
+        </header>
+
+        {editMode ? (
+          <div className="edit-toolbar">
+            <span className="edit-label">
+              <EditIcon />
+              Finestra
+            </span>
+            <div className="edit-group" aria-label="Dimensione testo">
+              <IconButton label="Riduci testo" onClick={() => void adjustFontSize(-1)}>
+                <MinusIcon />
+              </IconButton>
+              <span className="edit-value">{appearance.fontSize}px</span>
+              <IconButton label="Ingrandisci testo" onClick={() => void adjustFontSize(1)}>
+                <PlusIcon />
+              </IconButton>
+            </div>
+            <span className="edit-size">
+              {bounds ? `${Math.round(bounds.width)}×${Math.round(bounds.height)}` : '—'}
+            </span>
+            <IconButton
+              label="Torna trasparente"
+              className="edit-done"
+              onClick={() => void makeTransparent()}
+            >
+              <CheckIcon />
+            </IconButton>
+          </div>
+        ) : null}
+
+        <main className="activity-list" role="log" aria-live="polite" aria-label="Eventi recenti">
+          {shown.length === 0 ? (
+            <div className="empty-state">
+              {demoMode ? 'In attesa degli eventi demo…' : 'In attesa di eventi…'}
+            </div>
+          ) : (
+            shown.map((event) => {
+              const KindIcon = KIND_ICON[event.kind]
+              return (
+                <article key={event.id} className={`activity-item activity-${event.kind}`}>
+                  <span className="activity-kind-icon" aria-hidden="true">
+                    <KindIcon />
+                  </span>
+                  <div className="activity-body">
+                    <div className="activity-text">{event.text}</div>
+                    <div className="activity-meta">
+                      <PlatformIcon platform={event.platform} className="activity-platform" />
+                      <span>{KIND_LABEL[event.kind]}</span>
+                      <span className="activity-time">{formatTime(event.timestamp)}</span>
+                    </div>
+                  </div>
+                </article>
+              )
+            })
+          )}
+        </main>
+
+        {editMode
+          ? RESIZE_DIRECTIONS.map((direction) => (
+              <div
+                key={direction}
+                className={`resize-handle resize-${direction}`}
+                onPointerDown={(event) => beginResize(event, direction)}
+                aria-hidden="true"
+              />
+            ))
+          : null}
+      </div>
+    </div>
+  )
+}

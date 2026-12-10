@@ -80,6 +80,45 @@ export interface OverlayRuntimeState {
   visible: boolean
 }
 
+/** Tipo di evento mostrato nell'activity feed. */
+export type ActivityKind = 'sub' | 'resub' | 'subgift' | 'raid' | 'bits'
+
+/** Un evento (abbonamento, regalo, raid, bit) mostrato nel feed separato. */
+export interface ActivityEvent {
+  id: string
+  platform: Platform
+  kind: ActivityKind
+  /** Chi ha fatto l'evento (per i raid: il canale che arriva). */
+  author: string
+  /** Testo già pronto da mostrare, in italiano. */
+  text: string
+  /** Bit inviati oppure numero di abbonamenti regalati. */
+  amount?: number
+  /** Mesi di abbonamento per i rinnovi. */
+  months?: number
+  /** Spettatori che arrivano con un raid. */
+  viewers?: number
+  timestamp: number
+}
+
+/** Impostazioni dell'activity feed, indipendenti dalle finestre della chat. */
+export interface ActivitySettings {
+  enabled: boolean
+  mode: OverlayMode
+  bounds: OverlayBounds
+  appearance: OverlayAppearance
+  /** Quanti eventi restano visibili insieme, da 1 a 10. */
+  maxEvents: number
+  /** Tipi di evento da mostrare. */
+  events: Record<ActivityKind, boolean>
+}
+
+export interface ActivitySettingsPatch {
+  maxEvents?: number
+  events?: Partial<Record<ActivityKind, boolean>>
+  appearance?: Partial<OverlayAppearance>
+}
+
 export interface AppSettings {
   demoMode: boolean
   startWithWindows: boolean
@@ -88,6 +127,8 @@ export interface AppSettings {
   twitchSharedChatIcons: boolean
   /** Le tre finestre disponibili; quelle senza piattaforme non vengono create. */
   overlays: OverlaySlot[]
+  /** Activity feed separato: eventi di Twitch, con finestra e stile propri. */
+  activity: ActivitySettings
   /** Canale Twitch di cui leggere la chat pubblica, senza login. */
   twitchChannel: string
   /** Canali e/o link di dirette YouTube, separati da una riga nuova. */
@@ -141,6 +182,7 @@ export type ShortcutAction =
   | 'overlay1'
   | 'overlay2'
   | 'overlay3'
+  | 'activity'
 
 export interface ShortcutInfo {
   action: ShortcutAction
@@ -153,6 +195,7 @@ export type ShortcutsStatus = Record<ShortcutAction, ShortcutInfo>
 export interface SettingsChangedPayload {
   settings: AppSettings
   overlayStates: OverlayRuntimeState[]
+  activityVisible: boolean
   shortcuts: ShortcutsStatus
   twitch: TwitchStatus
   youtube: YouTubeStatus
@@ -174,6 +217,17 @@ export interface ChatApi {
   setOverlayMode: (overlayId: number, mode: OverlayMode) => Promise<AppSettings>
   getOverlayBounds: (overlayId: number) => Promise<OverlayBounds>
   setOverlayBounds: (overlayId: number, bounds: OverlayBounds) => Promise<OverlayBounds>
+  /** Attiva o spegne l'activity feed. */
+  setActivityEnabled: (enabled: boolean) => Promise<AppSettings>
+  /** Cambia eventi mostrati, massimo eventi e aspetto del feed. */
+  updateActivitySettings: (patch: ActivitySettingsPatch) => Promise<AppSettings>
+  setActivityMode: (mode: OverlayMode) => Promise<AppSettings>
+  getActivityBounds: () => Promise<OverlayBounds>
+  setActivityBounds: (bounds: OverlayBounds) => Promise<OverlayBounds>
+  resetActivityPosition: () => Promise<AppSettings>
+  toggleActivity: () => Promise<boolean>
+  isActivityVisible: () => Promise<boolean>
+  getRecentActivity: () => Promise<ActivityEvent[]>
   getShortcuts: () => Promise<ShortcutsStatus>
   getTwitchStatus: () => Promise<TwitchStatus>
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
@@ -200,5 +254,7 @@ export interface ChatApi {
   onMessageUpdated: (callback: (message: ChatMessage) => void) => () => void
   onMessageRemoved: (callback: (messageId: string) => void) => () => void
   onClear: (callback: () => void) => () => void
+  onActivity: (callback: (event: ActivityEvent) => void) => () => void
+  onActivityClear: (callback: () => void) => () => void
   onSettingsChanged: (callback: (payload: SettingsChangedPayload) => void) => () => void
 }

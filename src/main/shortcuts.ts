@@ -8,6 +8,8 @@ export interface ShortcutActions {
   toggleOverlay: () => void
   /** Mostra o nasconde un singolo overlay (1, 2 o 3). */
   toggleOverlayById: (id: number) => void
+  /** Mostra o nasconde l'activity feed. */
+  toggleActivity: () => void
   openSettings: () => void
 }
 
@@ -17,7 +19,8 @@ const ACCELERATORS: Record<ShortcutAction, string> = {
   openSettings: 'Control+Alt+S',
   overlay1: 'Control+Alt+1',
   overlay2: 'Control+Alt+2',
-  overlay3: 'Control+Alt+3'
+  overlay3: 'Control+Alt+3',
+  activity: 'Control+Alt+A'
 }
 
 export function emptyShortcutsStatus(): ShortcutsStatus {
@@ -42,7 +45,8 @@ export class ShortcutManager {
       openSettings: this.actions.openSettings,
       overlay1: () => this.actions.toggleOverlayById(1),
       overlay2: () => this.actions.toggleOverlayById(2),
-      overlay3: () => this.actions.toggleOverlayById(3)
+      overlay3: () => this.actions.toggleOverlayById(3),
+      activity: this.actions.toggleActivity
     }
 
     for (const action of Object.keys(ACCELERATORS) as ShortcutAction[]) {
