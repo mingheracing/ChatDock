@@ -5,6 +5,8 @@ import { APP_ID, APP_NAME, IPC } from '../shared/constants'
 import type {
   AppSettings,
   OverlayAppearance,
+  OverlayMode,
+  Platform,
   SettingsChangedPayload,
   TikTokStatus,
   TwitchStatus,
@@ -85,8 +87,7 @@ if (!gotSingleInstanceLock) {
     }
     const payload: SettingsChangedPayload = {
       settings: config.get(),
-      overlayVisible: windows.isOverlayVisible(),
-      editMode: windows.getEditMode(),
+      overlayStates: windows.getOverlayStates(),
       shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus(),
       twitch: twitch?.getStatus() ?? fallbackTwitchStatus(),
       youtube: youtube?.getStatus() ?? fallbackYouTubeStatus(),
@@ -103,7 +104,7 @@ if (!gotSingleInstanceLock) {
     const settings = config.update({ demoMode: enabled })
     const removed = chatStore.clearDemo()
     for (const message of removed) {
-      windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+      windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
     }
     if (enabled) {
       demo.start()
@@ -141,7 +142,7 @@ if (!gotSingleInstanceLock) {
     demo.stop()
     const removed = chatStore.clearDemo()
     for (const message of removed) {
-      windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+      windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
     }
     notifySettingsChanged()
     tray?.refresh()
@@ -240,14 +241,34 @@ if (!gotSingleInstanceLock) {
     return status
   }
 
-  const setEditMode = (enabled: boolean): boolean => {
+  const setPlatformOverlay = (platform: Platform, overlayId: number): AppSettings => {
+    if (!config || !windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = config.setPlatformOverlay(platform, overlayId)
+    windows.syncOverlays()
+    notifySettingsChanged()
+    tray?.refresh()
+    return settings
+  }
+
+  const setOverlayMode = (overlayId: number, mode: OverlayMode): AppSettings => {
     if (!windows) {
       throw new Error('Applicazione non ancora pronta.')
     }
-    const next = windows.setEditMode(enabled)
+    const settings = windows.setOverlayMode(overlayId, mode)
     notifySettingsChanged()
     tray?.refresh()
-    return next
+    return settings
+  }
+
+  const resetOverlayPosition = (overlayId: number): AppSettings => {
+    if (!windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = windows.resetOverlayPosition(overlayId)
+    notifySettingsChanged()
+    return settings
   }
 
   const setExcludeFromCapture = (enabled: boolean): AppSettings => {
@@ -270,11 +291,14 @@ if (!gotSingleInstanceLock) {
     return settings
   }
 
-  const updateAppearance = (patch: Partial<OverlayAppearance>): AppSettings => {
+  const updateAppearance = (
+    overlayId: number,
+    patch: Partial<OverlayAppearance>
+  ): AppSettings => {
     if (!config) {
       throw new Error('Applicazione non ancora pronta.')
     }
-    const settings = config.updateAppearance(patch)
+    const settings = config.updateOverlayAppearance(overlayId, patch)
     notifySettingsChanged()
     return settings
   }
@@ -333,36 +357,36 @@ if (!gotSingleInstanceLock) {
       windows = new WindowManager(config, () => notifySettingsChanged())
       demo = new DemoService((message) => {
         if (chatStore.add(message)) {
-          windows.sendToOverlay(IPC.chatMessage, message)
+          windows.sendToOverlays(IPC.chatMessage, message)
         }
       })
 
       twitch = new TwitchService(config, {
         onMessage: (message) => {
           if (chatStore.add(message)) {
-            windows.sendToOverlay(IPC.chatMessage, message)
+            windows.sendToOverlays(IPC.chatMessage, message)
           }
         },
         onMessageUpdated: (message) => {
           if (chatStore.update(message)) {
-            windows.sendToOverlay(IPC.chatMessageUpdated, message)
+            windows.sendToOverlays(IPC.chatMessageUpdated, message)
           }
         },
         onMessageRemoved: (messageId) => {
           if (chatStore.remove(messageId)) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, messageId)
+            windows.sendToOverlays(IPC.chatMessageRemoved, messageId)
           }
         },
         onPlatformClear: (platform) => {
           const removed = chatStore.clearPlatform(platform)
           for (const message of removed) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+            windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
           }
         },
         onUserClear: (platform, authorId) => {
           const removed = chatStore.removeByAuthor(platform, authorId)
           for (const message of removed) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+            windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
           }
         },
         onStatusChange: () => notifySettingsChanged()
@@ -371,24 +395,24 @@ if (!gotSingleInstanceLock) {
       youtube = new YouTubeService(config, {
         onMessage: (message) => {
           if (chatStore.add(message)) {
-            windows.sendToOverlay(IPC.chatMessage, message)
+            windows.sendToOverlays(IPC.chatMessage, message)
           }
         },
         onMessageRemoved: (messageId) => {
           if (chatStore.remove(messageId)) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, messageId)
+            windows.sendToOverlays(IPC.chatMessageRemoved, messageId)
           }
         },
         onPlatformClear: (platform) => {
           const removed = chatStore.clearPlatform(platform)
           for (const message of removed) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+            windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
           }
         },
         onUserClear: (platform, authorId, source) => {
           const removed = chatStore.removeByAuthor(platform, authorId, source)
           for (const message of removed) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+            windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
           }
         },
         onStatusChange: () => notifySettingsChanged()
@@ -397,36 +421,44 @@ if (!gotSingleInstanceLock) {
       tiktok = new TikTokService(config, {
         onMessage: (message) => {
           if (chatStore.add(message)) {
-            windows.sendToOverlay(IPC.chatMessage, message)
+            windows.sendToOverlays(IPC.chatMessage, message)
           }
         },
         onMessageRemoved: (messageId) => {
           if (chatStore.remove(messageId)) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, messageId)
+            windows.sendToOverlays(IPC.chatMessageRemoved, messageId)
           }
         },
         onPlatformClear: (platform) => {
           const removed = chatStore.clearPlatform(platform)
           for (const message of removed) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+            windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
           }
         },
         onUserClear: (platform, authorId) => {
           const removed = chatStore.removeByAuthor(platform, authorId)
           for (const message of removed) {
-            windows.sendToOverlay(IPC.chatMessageRemoved, message.id)
+            windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
           }
         },
         onStatusChange: () => notifySettingsChanged()
       })
 
       shortcuts = new ShortcutManager({
-        toggleEditMode: () => {
-          setEditMode(!windows.getEditMode())
+        toggleAllOverlaysMode: () => {
+          windows.toggleAllOverlayModes()
+          notifySettingsChanged()
+          tray?.refresh()
         },
         toggleOverlay: () => {
           windows.toggleOverlay()
           notifySettingsChanged()
+          tray?.refresh()
+        },
+        toggleOverlayById: (id) => {
+          windows.toggleOverlay(id)
+          notifySettingsChanged()
+          tray?.refresh()
         },
         openSettings: () => {
           windows.openSettings()
@@ -435,17 +467,26 @@ if (!gotSingleInstanceLock) {
       shortcuts.register()
 
       tray = new TrayController({
-        toggleOverlay: () => {
-          windows.toggleOverlay()
+        overlays: () =>
+          config.get().overlays.map((slot) => ({
+            id: slot.id,
+            platforms: slot.platforms,
+            visible: windows.isOverlayVisible(slot.id)
+          })),
+        toggleOverlay: (id) => {
+          windows.toggleOverlay(id)
           notifySettingsChanged()
+          tray?.refresh()
+        },
+        isWindowMode: () => windows.getOverlayMode() === 'window',
+        toggleAllOverlayModes: () => {
+          windows.toggleAllOverlayModes()
+          notifySettingsChanged()
+          tray?.refresh()
         },
         isDemoMode: () => config.get().demoMode,
         setDemoMode: (enabled) => {
           setDemoMode(enabled)
-        },
-        isEditMode: () => windows.getEditMode(),
-        setEditMode: (enabled) => {
-          setEditMode(enabled)
         },
         isExcludeFromCapture: () => config.get().excludeFromCapture,
         setExcludeFromCapture: (enabled) => {
@@ -466,10 +507,12 @@ if (!gotSingleInstanceLock) {
         youtube,
         tiktok,
         setDemoMode,
-        setEditMode,
         setExcludeFromCapture,
         setTwitchSharedChatIcons,
+        setPlatformOverlay,
+        setOverlayMode,
         updateAppearance,
+        resetOverlayPosition,
         setTwitchChannel,
         connectTwitch,
         disconnectTwitch,
@@ -483,7 +526,7 @@ if (!gotSingleInstanceLock) {
         quit
       })
 
-      windows.createOverlay()
+      windows.syncOverlays()
       tray.create()
 
       if (config.get().demoMode) {

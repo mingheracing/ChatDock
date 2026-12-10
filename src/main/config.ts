@@ -1,12 +1,22 @@
 import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import type { AppSettings, OverlayAppearance, OverlayBounds } from '../shared/types'
+import type {
+  AppSettings,
+  OverlayAppearance,
+  OverlayBounds,
+  OverlayMode,
+  OverlaySlot,
+  Platform
+} from '../shared/types'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
 import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../shared/tiktok-username'
 
 const DEFAULT_BOUNDS: OverlayBounds = { width: 420, height: 600 }
+
+const PLATFORMS: Platform[] = ['twitch', 'youtube', 'tiktok']
+const OVERLAY_IDS = [1, 2, 3]
 
 export const DEFAULT_APPEARANCE: OverlayAppearance = {
   backgroundOpacity: 45,
@@ -14,17 +24,10 @@ export const DEFAULT_APPEARANCE: OverlayAppearance = {
   messageDurationSeconds: 60
 }
 
-const DEFAULT_SETTINGS: AppSettings = {
-  demoMode: true,
-  startWithWindows: false,
-  excludeFromCapture: false,
-  overlayMode: 'transparent',
-  twitchSharedChatIcons: true,
-  appearance: DEFAULT_APPEARANCE,
-  overlayBounds: DEFAULT_BOUNDS,
-  twitchChannel: '',
-  youtubeChannel: '',
-  tiktokUsername: ''
+interface LegacyOverlaySettings {
+  overlayMode?: unknown
+  appearance?: unknown
+  overlayBounds?: unknown
 }
 
 function clone<T>(value: T): T {
@@ -76,17 +79,101 @@ function sanitizeAppearance(value: unknown): OverlayAppearance {
   }
 }
 
-function sanitizeOverlayMode(value: unknown): 'transparent' | 'window' {
+function sanitizeOverlayMode(value: unknown): OverlayMode {
   return value === 'window' ? 'window' : 'transparent'
+}
+
+function emptySlot(id: number): OverlaySlot {
+  return {
+    id,
+    platforms: [],
+    mode: 'transparent',
+    bounds: { ...DEFAULT_BOUNDS },
+    appearance: { ...DEFAULT_APPEARANCE }
+  }
+}
+
+function defaultOverlays(): OverlaySlot[] {
+  const slots = OVERLAY_IDS.map((id) => emptySlot(id))
+  slots[0].platforms = [...PLATFORMS]
+  return slots
+}
+
+/**
+ * Legge le tre finestre dalla configurazione. Se il file è della versione
+ * precedente (una sola finestra) tutte le chat vanno nell'Overlay 1 con la
+ * vecchia modalità, posizione e aspetto.
+ */
+function sanitizeOverlays(value: unknown, legacy: LegacyOverlaySettings = {}): OverlaySlot[] {
+  const rawSlots = Array.isArray(value) ? value : null
+  const migrating = rawSlots === null
+  const used = new Set<Platform>()
+
+  const slots = OVERLAY_IDS.map((id) => {
+    const raw = rawSlots?.find(
+      (item): item is Partial<OverlaySlot> =>
+        typeof item === 'object' && item !== null && (item as Partial<OverlaySlot>).id === id
+    )
+    const isLegacySlot = migrating && id === 1
+    const rawPlatforms = isLegacySlot ? PLATFORMS : Array.isArray(raw?.platforms) ? raw.platforms : []
+    const platforms: Platform[] = []
+    for (const platform of PLATFORMS) {
+      if (rawPlatforms.includes(platform) && !used.has(platform)) {
+        platforms.push(platform)
+        used.add(platform)
+      }
+    }
+
+    return {
+      id,
+      platforms,
+      mode: sanitizeOverlayMode(raw?.mode ?? (isLegacySlot ? legacy.overlayMode : undefined)),
+      bounds: sanitizeBounds(raw?.bounds ?? (isLegacySlot ? legacy.overlayBounds : undefined)),
+      appearance: sanitizeAppearance(
+        raw?.appearance ?? (isLegacySlot ? legacy.appearance : undefined)
+      )
+    }
+  })
+
+  // Una piattaforma non può sparire: se la configurazione è incompleta
+  // viene mostrata nell'Overlay 1.
+  const missing = PLATFORMS.filter((platform) => !used.has(platform))
+  if (missing.length > 0) {
+    const rest = slots[0].platforms.filter((platform) => !missing.includes(platform))
+    slots[0].platforms = [...rest, ...missing].sort(
+      (a, b) => PLATFORMS.indexOf(a) - PLATFORMS.indexOf(b)
+    )
+  }
+
+  return slots
+}
+
+function defaultSettings(): AppSettings {
+  return {
+    demoMode: true,
+    startWithWindows: false,
+    excludeFromCapture: false,
+    twitchSharedChatIcons: true,
+    overlays: defaultOverlays(),
+    twitchChannel: '',
+    youtubeChannel: '',
+    tiktokUsername: ''
+  }
 }
 
 export class ConfigStore {
   private readonly filePath: string
   private data: AppSettings
+  private migrated = false
 
   constructor() {
     this.filePath = join(app.getPath('userData'), 'config.json')
     this.data = this.load()
+    // Riscrive una sola volta il file della versione precedente (una sola
+    // finestra) nel nuovo formato a tre overlay.
+    if (this.migrated) {
+      this.save()
+    }
   }
 
   get(): AppSettings {
@@ -94,60 +181,110 @@ export class ConfigStore {
   }
 
   update(patch: Partial<AppSettings>): AppSettings {
-    const nextBounds = patch.overlayBounds
-      ? sanitizeBounds({ ...this.data.overlayBounds, ...patch.overlayBounds })
-      : this.data.overlayBounds
-    const nextAppearance = patch.appearance
-      ? sanitizeAppearance({ ...this.data.appearance, ...patch.appearance })
-      : this.data.appearance
-
-    this.data = {
-      ...this.data,
-      ...patch,
-      overlayMode: sanitizeOverlayMode(patch.overlayMode ?? this.data.overlayMode),
-      overlayBounds: nextBounds,
-      appearance: nextAppearance
-    }
+    this.data = sanitizeSettings({ ...this.data, ...patch })
     this.save()
     return this.get()
   }
 
-  updateAppearance(patch: Partial<OverlayAppearance>): AppSettings {
-    return this.update({
-      appearance: sanitizeAppearance({ ...this.data.appearance, ...patch })
-    })
+  getOverlay(id: number): OverlaySlot | null {
+    return this.data.overlays.find((slot) => slot.id === id) ?? null
+  }
+
+  /** Sposta una piattaforma in un altro overlay: ogni chat ha una sola finestra. */
+  setPlatformOverlay(platform: Platform, overlayId: number): AppSettings {
+    if (!PLATFORMS.includes(platform)) {
+      throw new Error('Piattaforma non valida.')
+    }
+    const slots = this.data.overlays.map((slot) => ({
+      ...slot,
+      platforms: slot.platforms.filter((item) => item !== platform)
+    }))
+    const target = slots.find((slot) => slot.id === overlayId)
+    if (!target) {
+      throw new Error('Overlay non valido.')
+    }
+    target.platforms = PLATFORMS.filter(
+      (item) => item === platform || target.platforms.includes(item)
+    )
+    this.data = { ...this.data, overlays: slots }
+    this.save()
+    return this.get()
+  }
+
+  updateOverlayAppearance(id: number, patch: Partial<OverlayAppearance>): AppSettings {
+    const slots = this.data.overlays.map((slot) =>
+      slot.id === id
+        ? { ...slot, appearance: sanitizeAppearance({ ...slot.appearance, ...patch }) }
+        : slot
+    )
+    this.data = { ...this.data, overlays: slots }
+    this.save()
+    return this.get()
+  }
+
+  setOverlayMode(id: number, mode: OverlayMode): AppSettings {
+    const slots = this.data.overlays.map((slot) =>
+      slot.id === id ? { ...slot, mode: sanitizeOverlayMode(mode) } : slot
+    )
+    this.data = { ...this.data, overlays: slots }
+    this.save()
+    return this.get()
+  }
+
+  setAllOverlayModes(mode: OverlayMode): AppSettings {
+    const slots = this.data.overlays.map((slot) => ({
+      ...slot,
+      mode: sanitizeOverlayMode(mode)
+    }))
+    this.data = { ...this.data, overlays: slots }
+    this.save()
+    return this.get()
+  }
+
+  setOverlayBounds(id: number, bounds: OverlayBounds): AppSettings {
+    const slots = this.data.overlays.map((slot) =>
+      slot.id === id ? { ...slot, bounds: sanitizeBounds(bounds) } : slot
+    )
+    this.data = { ...this.data, overlays: slots }
+    this.save()
+    return this.get()
   }
 
   private load(): AppSettings {
     try {
       if (!existsSync(this.filePath)) {
-        return clone(DEFAULT_SETTINGS)
+        return defaultSettings()
       }
-      const parsed = JSON.parse(readFileSync(this.filePath, 'utf8')) as Partial<AppSettings>
+      const parsed = JSON.parse(readFileSync(this.filePath, 'utf8')) as Partial<AppSettings> &
+        LegacyOverlaySettings
+      this.migrated = !Array.isArray(parsed.overlays)
+      const defaults = defaultSettings()
       return {
-        demoMode: typeof parsed.demoMode === 'boolean' ? parsed.demoMode : DEFAULT_SETTINGS.demoMode,
+        demoMode: typeof parsed.demoMode === 'boolean' ? parsed.demoMode : defaults.demoMode,
         startWithWindows:
           typeof parsed.startWithWindows === 'boolean'
             ? parsed.startWithWindows
-            : DEFAULT_SETTINGS.startWithWindows,
+            : defaults.startWithWindows,
         excludeFromCapture:
           typeof parsed.excludeFromCapture === 'boolean'
             ? parsed.excludeFromCapture
-            : DEFAULT_SETTINGS.excludeFromCapture,
-        overlayMode: sanitizeOverlayMode(parsed.overlayMode),
+            : defaults.excludeFromCapture,
         twitchSharedChatIcons:
           typeof parsed.twitchSharedChatIcons === 'boolean'
             ? parsed.twitchSharedChatIcons
-            : DEFAULT_SETTINGS.twitchSharedChatIcons,
-        appearance: sanitizeAppearance(parsed.appearance),
-        overlayBounds: sanitizeBounds(parsed.overlayBounds),
+            : defaults.twitchSharedChatIcons,
+        overlays: sanitizeOverlays(parsed.overlays, {
+          overlayMode: parsed.overlayMode,
+          appearance: parsed.appearance,
+          overlayBounds: parsed.overlayBounds
+        }),
         twitchChannel: normalizeTwitchChannel(parsed.twitchChannel),
         youtubeChannel: normalizeYouTubeSources(parsed.youtubeChannel).join('\n'),
         tiktokUsername: normalizeTikTokUsername(parsed.tiktokUsername)
       }
     } catch (error) {
       console.error('Impossibile leggere config.json; uso i valori predefiniti.', error)
-      return clone(DEFAULT_SETTINGS)
+      return defaultSettings()
     }
   }
 
@@ -160,3 +297,13 @@ export class ConfigStore {
     }
   }
 }
+
+/** Applica i limiti e i tipi a tutte le impostazioni lette o modificate. */
+function sanitizeSettings(settings: AppSettings): AppSettings {
+  return {
+    ...settings,
+    overlays: sanitizeOverlays(settings.overlays)
+  }
+}
+
+export { DEFAULT_BOUNDS }

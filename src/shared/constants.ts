@@ -2,7 +2,7 @@ import type { Platform } from './types'
 
 export const APP_NAME = 'Chat Unificata'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '0.7.1'
+export const APP_VERSION = '0.8.0'
 
 export const PLATFORM_META: Record<
   Platform,
@@ -35,9 +35,10 @@ export const IPC = {
   setStartWithWindows: 'settings:set-start-with-windows',
   setExcludeFromCapture: 'settings:set-exclude-from-capture',
   setTwitchSharedChatIcons: 'settings:set-twitch-shared-chat-icons',
+  setPlatformOverlay: 'settings:set-platform-overlay',
   updateAppearance: 'settings:update-appearance',
-  getEditMode: 'overlay:get-edit-mode',
-  setEditMode: 'overlay:set-edit-mode',
+  getOverlayStates: 'overlay:get-states',
+  setOverlayMode: 'overlay:set-mode',
   getOverlayBounds: 'overlay:get-bounds',
   setOverlayBounds: 'overlay:set-bounds',
   getShortcuts: 'shortcuts:get',

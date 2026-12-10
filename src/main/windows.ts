@@ -1,7 +1,13 @@
 import { app, BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
 import { IPC } from '../shared/constants'
-import type { AppSettings, OverlayBounds } from '../shared/types'
+import type {
+  AppSettings,
+  OverlayBounds,
+  OverlayMode,
+  OverlayRuntimeState,
+  OverlaySlot
+} from '../shared/types'
 import type { ConfigStore } from './config'
 import { resourcePath } from './paths'
 
@@ -23,33 +29,76 @@ function finiteNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined
 }
 
+interface OverlayBoundsRect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 export class WindowManager {
-  private overlayWindow: BrowserWindow | null = null
+  private readonly overlays = new Map<number, BrowserWindow>()
+  private readonly moveTimers = new Map<number, ReturnType<typeof setTimeout>>()
   private settingsWindow: BrowserWindow | null = null
-  private moveTimer: ReturnType<typeof setTimeout> | null = null
-  private editMode = false
   private quitting = false
 
   constructor(
     private readonly config: ConfigStore,
-    private readonly onBoundsChanged?: () => void
-  ) {
-    this.editMode = this.config.get().overlayMode === 'window'
-  }
+    private readonly onStateChanged?: () => void
+  ) {}
 
-  createOverlay(): BrowserWindow {
-    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      this.showOverlay()
-      return this.overlayWindow
+  /**
+   * Crea le finestre per gli overlay che hanno almeno una piattaforma e
+   * chiude quelle rimaste vuote. Viene chiamato all'avvio e quando si sposta
+   * una chat da un overlay all'altro.
+   */
+  syncOverlays(): void {
+    const settings = this.config.get()
+    const active = new Set(
+      settings.overlays.filter((slot) => slot.platforms.length > 0).map((slot) => slot.id)
+    )
+
+    for (const slot of settings.overlays) {
+      if (!active.has(slot.id)) {
+        continue
+      }
+      const existing = this.overlays.get(slot.id)
+      if (existing && !existing.isDestroyed()) {
+        this.applyOverlayMode(slot.id)
+        continue
+      }
+      this.createOverlayWindow(slot.id)
     }
 
-    const bounds = this.resolveOverlayBounds()
+    for (const [id, win] of [...this.overlays]) {
+      if (active.has(id)) {
+        continue
+      }
+      this.overlays.delete(id)
+      const timer = this.moveTimers.get(id)
+      if (timer) {
+        clearTimeout(timer)
+        this.moveTimers.delete(id)
+      }
+      if (!win.isDestroyed()) {
+        win.destroy()
+      }
+    }
+  }
+
+  private createOverlayWindow(id: number): BrowserWindow | null {
+    const slot = this.config.getOverlay(id)
+    if (!slot || slot.platforms.length === 0) {
+      return null
+    }
+
+    const bounds = this.resolveOverlayBounds(slot)
     const win = new BrowserWindow({
       x: bounds.x,
       y: bounds.y,
       width: bounds.width,
       height: bounds.height,
-      title: 'Chat Unificata',
+      title: `Chat Unificata ${id}`,
       icon: resourcePath('icon.png'),
       frame: false,
       transparent: true,
@@ -78,7 +127,7 @@ export class WindowManager {
       }
     })
 
-    this.overlayWindow = win
+    this.overlays.set(id, win)
     win.setAlwaysOnTop(true, 'screen-saver')
     win.setMenuBarVisibility(false)
     win.setSkipTaskbar(true)
@@ -87,21 +136,29 @@ export class WindowManager {
     win.setFullScreenable(false)
 
     win.once('ready-to-show', () => {
-      if (this.quitting) {
+      if (this.quitting || win.isDestroyed()) {
         return
       }
-      this.applyOverlayMode()
+      this.applyOverlayMode(id)
       // All'avvio non rubare il focus: la finestra compare comunque nella
       // barra delle applicazioni quando è in modalità finestra.
       win.showInactive()
     })
 
     win.on('moved', () => {
-      this.scheduleBoundsSave()
+      this.scheduleBoundsSave(id)
     })
 
     win.on('resize', () => {
-      this.scheduleBoundsSave()
+      this.scheduleBoundsSave(id)
+    })
+
+    win.on('show', () => {
+      this.onStateChanged?.()
+    })
+
+    win.on('hide', () => {
+      this.onStateChanged?.()
     })
 
     win.on('close', (event) => {
@@ -112,24 +169,25 @@ export class WindowManager {
     })
 
     win.on('closed', () => {
-      if (this.overlayWindow === win) {
-        this.overlayWindow = null
+      if (this.overlays.get(id) === win) {
+        this.overlays.delete(id)
       }
+      this.onStateChanged?.()
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`Overlay: caricamento fallito (${code}) ${description} — ${url}`)
+      console.error(`Overlay ${id}: caricamento fallito (${code}) ${description} — ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
-      console.error('Overlay: processo di rendering terminato.', details)
+      console.error(`Overlay ${id}: processo di rendering terminato.`, details)
     })
 
     win.webContents.on('preload-error', (_event, preloadPath, error) => {
-      console.error('Overlay: errore nel preload.', preloadPath, error)
+      console.error(`Overlay ${id}: errore nel preload.`, preloadPath, error)
     })
 
-    this.loadWindow(win, 'overlay')
+    this.loadWindow(win, 'overlay', id)
     return win
   }
 
@@ -202,29 +260,42 @@ export class WindowManager {
     return win
   }
 
-  showOverlay(): void {
-    const win =
-      this.overlayWindow && !this.overlayWindow.isDestroyed()
-        ? this.overlayWindow
-        : this.createOverlay()
-
-    this.applyOverlayMode()
-    if (this.editMode) {
-      win.show()
-      win.focus()
-    } else {
-      win.showInactive()
-    }
-    win.moveTop()
-  }
-
-  hideOverlay(): void {
-    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      this.overlayWindow.hide()
+  /** Mostra uno specifico overlay oppure tutti quelli attivi. */
+  showOverlay(id?: number): void {
+    this.syncOverlays()
+    for (const win of this.targets(id)) {
+      const overlayId = this.idOf(win)
+      if (overlayId === null) {
+        continue
+      }
+      this.applyOverlayMode(overlayId)
+      if (this.getOverlayMode(overlayId) === 'window') {
+        win.show()
+        win.focus()
+      } else {
+        win.showInactive()
+      }
+      win.moveTop()
     }
   }
 
-  toggleOverlay(): boolean {
+  hideOverlay(id?: number): void {
+    for (const win of this.targets(id)) {
+      win.hide()
+    }
+  }
+
+  /** Se viene indicato un id agisce su quella finestra, altrimenti su tutte. */
+  toggleOverlay(id?: number): boolean {
+    if (id !== undefined) {
+      if (this.isOverlayVisible(id)) {
+        this.hideOverlay(id)
+      } else {
+        this.showOverlay(id)
+      }
+      return this.isOverlayVisible(id)
+    }
+
     if (this.isOverlayVisible()) {
       this.hideOverlay()
       return false
@@ -233,43 +304,82 @@ export class WindowManager {
     return true
   }
 
-  isOverlayVisible(): boolean {
-    return this.overlayWindow?.isVisible() ?? false
+  isOverlayVisible(id?: number): boolean {
+    if (id !== undefined) {
+      const win = this.overlays.get(id)
+      return win && !win.isDestroyed() ? win.isVisible() : false
+    }
+    return [...this.overlays.values()].some((win) => !win.isDestroyed() && win.isVisible())
   }
 
-  setEditMode(enabled: boolean): boolean {
-    this.editMode = enabled
-    const mode: 'transparent' | 'window' = enabled ? 'window' : 'transparent'
-    if (this.config.get().overlayMode !== mode) {
-      this.config.update({ overlayMode: mode })
-    }
-    const win =
-      this.overlayWindow && !this.overlayWindow.isDestroyed()
-        ? this.overlayWindow
-        : this.createOverlay()
-
-    this.applyOverlayMode()
-    if (enabled) {
-      win.show()
-      win.focus()
-    } else if (win.isVisible()) {
-      win.showInactive()
-    }
-    return this.editMode
+  getOverlayStates(): OverlayRuntimeState[] {
+    return this.config.get().overlays.map((slot) => ({
+      id: slot.id,
+      visible: this.isOverlayVisible(slot.id)
+    }))
   }
 
-  getEditMode(): boolean {
-    return this.editMode
+  /** Modalità di una finestra; senza id indica se almeno una è nera. */
+  getOverlayMode(id?: number): OverlayMode {
+    if (id !== undefined) {
+      return this.config.getOverlay(id)?.mode ?? 'transparent'
+    }
+    const anyWindow = this.config
+      .get()
+      .overlays.some((slot) => slot.platforms.length > 0 && slot.mode === 'window')
+    return anyWindow ? 'window' : 'transparent'
+  }
+
+  setOverlayMode(id: number, mode: OverlayMode): AppSettings {
+    const settings = this.config.setOverlayMode(id, mode)
+    this.syncOverlays()
+    const win = this.overlays.get(id)
+    if (win && !win.isDestroyed()) {
+      this.applyOverlayMode(id)
+      if (mode === 'window') {
+        win.show()
+        win.focus()
+      } else if (win.isVisible()) {
+        win.showInactive()
+      }
+    }
+    return settings
+  }
+
+  setAllOverlayModes(mode: OverlayMode): AppSettings {
+    const settings = this.config.setAllOverlayModes(mode)
+    this.syncOverlays()
+    for (const [id, win] of this.overlays) {
+      if (win.isDestroyed()) {
+        continue
+      }
+      this.applyOverlayMode(id)
+      if (mode === 'window') {
+        win.show()
+        win.focus()
+      } else if (win.isVisible()) {
+        win.showInactive()
+      }
+    }
+    return settings
+  }
+
+  toggleAllOverlayModes(): OverlayMode {
+    const next: OverlayMode = this.getOverlayMode() === 'window' ? 'transparent' : 'window'
+    this.setAllOverlayModes(next)
+    return next
   }
 
   applyContentProtection(): void {
-    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      this.overlayWindow.setContentProtection(this.config.get().excludeFromCapture)
+    for (const win of this.overlays.values()) {
+      if (!win.isDestroyed()) {
+        win.setContentProtection(this.config.get().excludeFromCapture)
+      }
     }
   }
 
-  getOverlayBounds(): OverlayBounds {
-    const win = this.overlayWindow
+  getOverlayBounds(id: number): OverlayBounds {
+    const win = this.overlays.get(id)
     if (win && !win.isDestroyed()) {
       const bounds = win.getBounds()
       return {
@@ -279,13 +389,13 @@ export class WindowManager {
         height: bounds.height
       }
     }
-    return this.resolveOverlayBounds()
+    return this.config.getOverlay(id)?.bounds ?? { width: DEFAULT_WIDTH, height: DEFAULT_HEIGHT }
   }
 
-  setOverlayBounds(bounds: OverlayBounds): OverlayBounds {
-    const win = this.overlayWindow
+  setOverlayBounds(id: number, bounds: OverlayBounds): OverlayBounds {
+    const win = this.overlays.get(id)
     if (!win || win.isDestroyed()) {
-      return this.getOverlayBounds()
+      return this.getOverlayBounds(id)
     }
 
     const current = win.getBounds()
@@ -311,7 +421,7 @@ export class WindowManager {
     y = clamp(y, area.y, area.y + area.height - MIN_VISIBLE)
 
     win.setBounds({ x, y, width, height })
-    this.scheduleBoundsSave()
+    this.scheduleBoundsSave(id)
     return { x, y, width, height }
   }
 
@@ -322,44 +432,72 @@ export class WindowManager {
     return win
   }
 
-  resetOverlayPosition(): AppSettings {
-    const next = this.getDefaultBounds(DEFAULT_WIDTH, DEFAULT_HEIGHT)
-    this.config.update({ overlayBounds: next })
-    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      this.overlayWindow.setBounds(next)
+  resetOverlayPosition(id: number): AppSettings {
+    const slot = this.config.getOverlay(id)
+    if (!slot) {
+      return this.config.get()
     }
-    this.onBoundsChanged?.()
+    const next = this.getDefaultBounds(slot.bounds.width, slot.bounds.height, id)
+    this.config.setOverlayBounds(id, next)
+    const win = this.overlays.get(id)
+    if (win && !win.isDestroyed()) {
+      win.setBounds(next)
+      win.showInactive()
+    }
+    this.onStateChanged?.()
     return this.config.get()
   }
 
-  sendToOverlay(channel: string, payload?: unknown): void {
-    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      this.overlayWindow.webContents.send(channel, payload)
+  sendToOverlays(channel: string, payload?: unknown): void {
+    for (const win of this.overlays.values()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send(channel, payload)
+      }
     }
   }
 
   sendToAll(channel: string, payload?: unknown): void {
-    if (this.overlayWindow && !this.overlayWindow.isDestroyed()) {
-      this.overlayWindow.webContents.send(channel, payload)
-    }
+    this.sendToOverlays(channel, payload)
     if (this.settingsWindow && !this.settingsWindow.isDestroyed()) {
       this.settingsWindow.webContents.send(channel, payload)
     }
   }
 
   sendClear(): void {
-    this.sendToOverlay(IPC.chatClear)
+    this.sendToOverlays(IPC.chatClear)
   }
 
   isTrustedSender(webContentsId: number): boolean {
-    const windows = [this.overlayWindow, this.settingsWindow]
+    const windows: Array<BrowserWindow | null> = [...this.overlays.values(), this.settingsWindow]
     return windows.some(
       (win) => win !== null && !win.isDestroyed() && win.webContents.id === webContentsId
     )
   }
 
-  getOverlayWindow(): BrowserWindow | null {
-    return this.overlayWindow
+  /** Senza id restituisce l'Overlay 1 (o la prima finestra disponibile). */
+  getOverlayWindow(id = 1): BrowserWindow | null {
+    const win = this.overlays.get(id)
+    if (win && !win.isDestroyed()) {
+      return win
+    }
+    if (id !== 1) {
+      return null
+    }
+    for (const other of this.overlays.values()) {
+      if (!other.isDestroyed()) {
+        return other
+      }
+    }
+    return null
+  }
+
+  getOverlayWindows(): BrowserWindow[] {
+    return [...this.overlays.values()].filter((win) => !win.isDestroyed())
+  }
+
+  hasOverlayWindow(id: number): boolean {
+    const win = this.overlays.get(id)
+    return win !== undefined && !win.isDestroyed()
   }
 
   getSettingsWindow(): BrowserWindow | null {
@@ -375,79 +513,109 @@ export class WindowManager {
     app.quit()
   }
 
-  private applyOverlayMode(): void {
-    const win = this.overlayWindow
+  private targets(id?: number): BrowserWindow[] {
+    if (id !== undefined) {
+      const win = this.overlays.get(id)
+      return win && !win.isDestroyed() ? [win] : []
+    }
+    return this.getOverlayWindows()
+  }
+
+  private idOf(win: BrowserWindow): number | null {
+    for (const [id, other] of this.overlays) {
+      if (other === win) {
+        return id
+      }
+    }
+    return null
+  }
+
+  private applyOverlayMode(id: number): void {
+    const win = this.overlays.get(id)
     if (!win || win.isDestroyed()) {
       return
     }
-    win.setIgnoreMouseEvents(!this.editMode, { forward: true })
-    win.setFocusable(this.editMode)
-    win.setSkipTaskbar(!this.editMode)
-    win.setHasShadow(this.editMode)
-    win.setBackgroundColor(this.editMode ? '#000000' : '#00000000')
+    const editing = this.getOverlayMode(id) === 'window'
+    win.setIgnoreMouseEvents(!editing, { forward: true })
+    win.setFocusable(editing)
+    win.setSkipTaskbar(!editing)
+    win.setHasShadow(editing)
+    win.setBackgroundColor(editing ? '#000000' : '#00000000')
     win.setAlwaysOnTop(true, 'screen-saver')
     win.setContentProtection(this.config.get().excludeFromCapture)
   }
 
-  private loadWindow(win: BrowserWindow, type: WindowType): void {
+  private loadWindow(win: BrowserWindow, type: WindowType, overlayId?: number): void {
     const devUrl = process.env['ELECTRON_RENDERER_URL']
     if (devUrl) {
       const url = new URL(devUrl)
       url.searchParams.set('window', type)
+      if (overlayId !== undefined) {
+        url.searchParams.set('overlay', String(overlayId))
+      }
       void win.loadURL(url.toString())
       return
     }
     void win.loadFile(join(__dirname, '../renderer/index.html'), {
-      query: { window: type }
+      query: {
+        window: type,
+        ...(overlayId !== undefined ? { overlay: String(overlayId) } : {})
+      }
     })
   }
 
-  private resolveOverlayBounds(): { x: number; y: number; width: number; height: number } {
-    const stored = this.config.get().overlayBounds
+  private resolveOverlayBounds(slot: OverlaySlot): OverlayBoundsRect {
+    const stored = slot.bounds
+    const width = stored.width
+    const height = stored.height
     const displays = screen.getAllDisplays()
     const isVisible = (x: number, y: number): boolean =>
       displays.some(
         ({ workArea }) =>
           x < workArea.x + workArea.width &&
-          x + stored.width > workArea.x &&
+          x + width > workArea.x &&
           y < workArea.y + workArea.height &&
-          y + stored.height > workArea.y
+          y + height > workArea.y
       )
 
     if (stored.x !== undefined && stored.y !== undefined && isVisible(stored.x, stored.y)) {
-      return { x: stored.x, y: stored.y, width: stored.width, height: stored.height }
+      return { x: stored.x, y: stored.y, width, height }
     }
 
-    return this.getDefaultBounds(stored.width, stored.height)
+    return this.getDefaultBounds(width, height, slot.id)
   }
 
-  private getDefaultBounds(
-    width: number,
-    height: number
-  ): { x: number; y: number; width: number; height: number } {
+  /** Ogni overlay parte in una posizione leggermente diversa. */
+  private getDefaultBounds(width: number, height: number, id = 1): OverlayBoundsRect {
     const { workArea } = screen.getPrimaryDisplay()
+    const offsetX = (id - 1) * Math.min(width + 12, 120)
+    const offsetY = (id - 1) * 36
     return {
-      x: workArea.x + workArea.width - width - 24,
-      y: workArea.y + 24,
+      x: Math.max(workArea.x + 12, workArea.x + workArea.width - width - 24 - offsetX),
+      y: workArea.y + 24 + offsetY,
       width,
       height
     }
   }
 
-  private scheduleBoundsSave(): void {
-    if (this.moveTimer) {
-      clearTimeout(this.moveTimer)
+  private scheduleBoundsSave(id: number): void {
+    const existing = this.moveTimers.get(id)
+    if (existing) {
+      clearTimeout(existing)
     }
-    this.moveTimer = setTimeout(() => {
-      this.moveTimer = null
-      const win = this.overlayWindow
-      if (!win || win.isDestroyed()) {
-        return
-      }
-      const [x, y] = win.getPosition()
-      const [width, height] = win.getSize()
-      this.config.update({ overlayBounds: { x, y, width, height } })
-      this.onBoundsChanged?.()
-    }, 250)
+    this.moveTimers.set(
+      id,
+      setTimeout(() => {
+        this.moveTimers.delete(id)
+        const win = this.overlays.get(id)
+        if (!win || win.isDestroyed()) {
+          return
+        }
+        const [x, y] = win.getPosition()
+        const [width, height] = win.getSize()
+        this.config.setOverlayBounds(id, { x, y, width, height })
+        this.onStateChanged?.()
+      }, 250)
+    )
   }
 }

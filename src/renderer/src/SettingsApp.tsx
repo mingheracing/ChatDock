@@ -3,6 +3,8 @@ import type {
   AppInfo,
   AppSettings,
   OverlayAppearance,
+  OverlayRuntimeState,
+  Platform,
   ShortcutAction,
   ShortcutsStatus,
   TikTokStatus,
@@ -18,6 +20,7 @@ import {
 } from './components/Icons'
 import { MAX_YOUTUBE_SOURCES, youtubeChannelLabel } from '../../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../../shared/tiktok-username'
+import { PLATFORM_META } from '../../shared/constants'
 import { PlatformIcon } from './components/PlatformIcon'
 import { Toggle } from './components/Toggle'
 
@@ -28,8 +31,11 @@ const DEFAULT_APPEARANCE: OverlayAppearance = {
 }
 
 const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
-  editMode: 'Modalità finestra / trasparente',
-  toggleOverlay: 'Mostra/nascondi overlay',
+  editMode: 'Finestra nera / trasparente (tutti)',
+  toggleOverlay: 'Mostra/nascondi tutti gli overlay',
+  overlay1: 'Mostra/nascondi Overlay 1',
+  overlay2: 'Mostra/nascondi Overlay 2',
+  overlay3: 'Mostra/nascondi Overlay 3',
   openSettings: 'Apri impostazioni'
 }
 
@@ -83,8 +89,8 @@ function RangeField({
 export function SettingsApp(): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [info, setInfo] = useState<AppInfo | null>(null)
-  const [overlayVisible, setOverlayVisible] = useState(true)
-  const [editMode, setEditMode] = useState(false)
+  const [overlayStates, setOverlayStates] = useState<OverlayRuntimeState[]>([])
+  const [appearanceOverlayId, setAppearanceOverlayId] = useState(1)
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
   const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
   const [twitchBusy, setTwitchBusy] = useState(false)
@@ -100,7 +106,7 @@ export function SettingsApp(): React.JSX.Element {
   const [tiktokDirty, setTiktokDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const pendingAppearance = useRef<Partial<OverlayAppearance>>({})
+  const pendingAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
   const appearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -112,8 +118,7 @@ export function SettingsApp(): React.JSX.Element {
         const [
           loadedSettings,
           loadedInfo,
-          visible,
-          loadedEditMode,
+          loadedStates,
           loadedShortcuts,
           loadedTwitch,
           loadedYouTube,
@@ -121,8 +126,7 @@ export function SettingsApp(): React.JSX.Element {
         ] = await Promise.all([
           window.api.getSettings(),
           window.api.getAppInfo(),
-          window.api.isOverlayVisible(),
-          window.api.getEditMode(),
+          window.api.getOverlayStates(),
           window.api.getShortcuts(),
           window.api.getTwitchStatus(),
           window.api.getYouTubeStatus(),
@@ -133,8 +137,7 @@ export function SettingsApp(): React.JSX.Element {
         }
         setSettings(loadedSettings)
         setInfo(loadedInfo)
-        setOverlayVisible(visible)
-        setEditMode(loadedEditMode)
+        setOverlayStates(loadedStates)
         setShortcuts(loadedShortcuts)
         setTwitch(loadedTwitch)
         setYouTube(loadedYouTube)
@@ -146,8 +149,7 @@ export function SettingsApp(): React.JSX.Element {
 
     const offSettings = window.api.onSettingsChanged((payload) => {
       setSettings(payload.settings)
-      setOverlayVisible(payload.overlayVisible)
-      setEditMode(payload.editMode)
+      setOverlayStates(payload.overlayStates)
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
       setYouTube(payload.youtube)
@@ -182,6 +184,17 @@ export function SettingsApp(): React.JSX.Element {
     }
   }, [settings?.tiktokUsername, tiktokDirty])
 
+  // Quando l'overlay scelto per l'aspetto diventa vuoto, passa al primo attivo.
+  useEffect(() => {
+    if (!settings) {
+      return
+    }
+    const active = settings.overlays.filter((slot) => slot.platforms.length > 0)
+    if (active.length > 0 && !active.some((slot) => slot.id === appearanceOverlayId)) {
+      setAppearanceOverlayId(active[0].id)
+    }
+  }, [settings, appearanceOverlayId])
+
   const updateSettings = async (action: () => Promise<AppSettings>): Promise<void> => {
     setBusy(true)
     setError(null)
@@ -194,17 +207,12 @@ export function SettingsApp(): React.JSX.Element {
     }
   }
 
-  const toggleOverlay = async (): Promise<void> => {
+  const toggleOverlay = async (overlayId?: number): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      if (overlayVisible) {
-        await window.api.hideOverlay()
-        setOverlayVisible(false)
-      } else {
-        await window.api.showOverlay()
-        setOverlayVisible(true)
-      }
+      await window.api.toggleOverlay(overlayId)
+      setOverlayStates(await window.api.getOverlayStates())
     } catch (toggleError) {
       setError(toggleError instanceof Error ? toggleError.message : String(toggleError))
     } finally {
@@ -212,60 +220,69 @@ export function SettingsApp(): React.JSX.Element {
     }
   }
 
-  const changeEditMode = async (enabled: boolean): Promise<void> => {
+  const changeOverlayMode = async (overlayId: number, windowMode: boolean): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      const next = await window.api.setEditMode(enabled)
-      setEditMode(next)
-      if (next) {
-        setOverlayVisible(true)
-      }
-    } catch (editError) {
-      setError(editError instanceof Error ? editError.message : String(editError))
+      setSettings(await window.api.setOverlayMode(overlayId, windowMode ? 'window' : 'transparent'))
+      setOverlayStates(await window.api.getOverlayStates())
+    } catch (modeError) {
+      setError(modeError instanceof Error ? modeError.message : String(modeError))
     } finally {
       setBusy(false)
     }
   }
 
-  const changeAppearance = (patch: Partial<OverlayAppearance>): void => {
+  const assignPlatform = async (platform: Platform, overlayId: number): Promise<void> => {
+    await updateSettings(() => window.api.setPlatformOverlay(platform, overlayId))
+    setOverlayStates(await window.api.getOverlayStates())
+  }
+
+  const changeAppearance = (overlayId: number, patch: Partial<OverlayAppearance>): void => {
     setSettings((current) =>
       current
         ? {
             ...current,
-            appearance: { ...current.appearance, ...patch }
+            overlays: current.overlays.map((slot) =>
+              slot.id === overlayId
+                ? { ...slot, appearance: { ...slot.appearance, ...patch } }
+                : slot
+            )
           }
         : current
     )
-    pendingAppearance.current = { ...pendingAppearance.current, ...patch }
+    const previous = pendingAppearance.current.get(overlayId) ?? {}
+    pendingAppearance.current.set(overlayId, { ...previous, ...patch })
 
     if (appearanceTimer.current) {
       clearTimeout(appearanceTimer.current)
     }
     appearanceTimer.current = setTimeout(() => {
-      const merged = pendingAppearance.current
-      pendingAppearance.current = {}
+      const entries = [...pendingAppearance.current.entries()]
+      pendingAppearance.current.clear()
       appearanceTimer.current = null
-      void window.api
-        .updateAppearance(merged)
-        .then((next) => {
-          setSettings(next)
-          setError(null)
-        })
-        .catch((updateError: unknown) => {
-          setError(updateError instanceof Error ? updateError.message : String(updateError))
-        })
+      for (const [id, pending] of entries) {
+        void window.api
+          .updateAppearance(id, pending)
+          .then((next) => {
+            setSettings(next)
+            setError(null)
+          })
+          .catch((updateError: unknown) => {
+            setError(updateError instanceof Error ? updateError.message : String(updateError))
+          })
+      }
     }, 160)
   }
 
-  const resetAppearance = async (): Promise<void> => {
-    await updateSettings(() => window.api.updateAppearance(DEFAULT_APPEARANCE))
+  const resetAppearance = async (overlayId: number): Promise<void> => {
+    await updateSettings(() => window.api.updateAppearance(overlayId, DEFAULT_APPEARANCE))
   }
 
-  const resetPosition = async (): Promise<void> => {
+  const resetPosition = async (overlayId: number): Promise<void> => {
     await updateSettings(async () => {
-      const next = await window.api.resetOverlayPosition()
-      setOverlayVisible(true)
+      const next = await window.api.resetOverlayPosition(overlayId)
+      setOverlayStates(await window.api.getOverlayStates())
       return next
     })
   }
@@ -436,13 +453,49 @@ export function SettingsApp(): React.JSX.Element {
     }
   }
 
+  const overlayVisible = overlayStates.some((state) => state.visible)
+  const activeOverlays = settings.overlays.filter((slot) => slot.platforms.length > 0)
+  const appearanceSlot =
+    activeOverlays.find((slot) => slot.id === appearanceOverlayId) ??
+    activeOverlays[0] ??
+    settings.overlays[0]
+
+  const overlayIdFor = (platform: Platform): number =>
+    settings.overlays.find((slot) => slot.platforms.includes(platform))?.id ?? 1
+
+  const assignmentField = (platform: Platform): React.JSX.Element => (
+    <div className="inline-setting">
+      <div>
+        <div className="inline-setting-title">Mostra in</div>
+        <p className="card-note">
+          Scegli in quale finestra far comparire la chat {PLATFORM_META[platform].label}.
+        </p>
+      </div>
+      <select
+        className="select-input"
+        aria-label={`Overlay della chat ${PLATFORM_META[platform].label}`}
+        value={overlayIdFor(platform)}
+        disabled={busy}
+        onChange={(event) => {
+          void assignPlatform(platform, Number(event.target.value))
+        }}
+      >
+        {settings.overlays.map((slot) => (
+          <option key={slot.id} value={slot.id}>
+            Overlay {slot.id}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+
   return (
     <div className="settings-shell">
       <header className="settings-header">
         <div>
           <div className="eyebrow">StreamChat Overlay</div>
           <h1>Impostazioni</h1>
-          <p>Overlay, scorciatoie e personalizzazione.</p>
+          <p>Chat separate, overlay, scorciatoie e personalizzazione.</p>
         </div>
         <span className="version-pill">v{info.version}</span>
       </header>
@@ -533,6 +586,8 @@ export function SettingsApp(): React.JSX.Element {
             {channelDirty ? ' Premi Connetti per applicare la modifica.' : ''}
           </p>
         </div>
+
+        {assignmentField('twitch')}
 
         {twitch?.message ? <p className="card-note">{twitch.message}</p> : null}
 
@@ -661,6 +716,8 @@ export function SettingsApp(): React.JSX.Element {
           </p>
         </div>
 
+        {assignmentField('youtube')}
+
         {youtube?.message ? <p className="card-note">{youtube.message}</p> : null}
 
         {youtubeConnected || youtubeConnecting ? (
@@ -767,6 +824,8 @@ export function SettingsApp(): React.JSX.Element {
           </p>
         </div>
 
+        {assignmentField('tiktok')}
+
         {tiktok?.message ? <p className="card-note">{tiktok.message}</p> : null}
 
         {tiktokConnected || tiktokConnecting ? (
@@ -809,82 +868,162 @@ export function SettingsApp(): React.JSX.Element {
       <section className="settings-card">
         <div className="card-heading">
           <div>
-            <h2>Modalità overlay</h2>
+            <h2>Finestre della chat</h2>
             <p className="card-description">
-              <strong>Trasparente</strong>: lascia vedere il gioco e i clic passano alle
-              applicazioni sotto. <strong>Finestra nera</strong>: mostra un bordo, i pulsanti e le
-              maniglie per spostarla e ridimensionarla. La scelta viene ricordata al riavvio.
+              Ogni overlay è una finestra indipendente con posizione, dimensione, modalità e
+              aspetto propri, ricordati al riavvio. Scegli con <strong>Mostra in</strong> quale
+              chat mettere in ogni overlay: le finestre senza chat non vengono create.
             </p>
           </div>
-          <Toggle
-            checked={editMode}
-            disabled={busy}
-            label="Modalità finestra"
-            onChange={(checked) => {
-              void changeEditMode(checked)
-            }}
-          />
         </div>
+
+        <div className="overlay-list">
+          {settings.overlays.map((slot) => {
+            const active = slot.platforms.length > 0
+            const visible = overlayStates.find((state) => state.id === slot.id)?.visible ?? false
+            return (
+              <div className={`overlay-row${active ? '' : ' is-empty'}`} key={slot.id}>
+                <div className="overlay-row-head">
+                  <div>
+                    <div className="overlay-row-title">Overlay {slot.id}</div>
+                    <div className="overlay-row-platforms">
+                      {active
+                        ? slot.platforms
+                            .map((platform) => PLATFORM_META[platform].label)
+                            .join(' + ')
+                        : 'Nessuna chat assegnata'}
+                    </div>
+                  </div>
+                  {active ? (
+                    <Toggle
+                      checked={slot.mode === 'window'}
+                      disabled={busy}
+                      label={`Finestra nera Overlay ${slot.id}`}
+                      onChange={(checked) => {
+                        void changeOverlayMode(slot.id, checked)
+                      }}
+                    />
+                  ) : null}
+                </div>
+
+                {active ? (
+                  <>
+                    <div className="button-row">
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() => void toggleOverlay(slot.id)}
+                      >
+                        {visible ? <EyeOffIcon /> : <EyeIcon />}
+                        {visible ? 'Nascondi' : 'Mostra'}
+                      </button>
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() => void resetPosition(slot.id)}
+                      >
+                        <ResetIcon />
+                        Ripristina posizione
+                      </button>
+                    </div>
+                    <p className="card-note">
+                      {slot.bounds.width} × {slot.bounds.height} px ·{' '}
+                      {slot.mode === 'window'
+                        ? 'finestra nera con bordo e maniglie'
+                        : 'trasparente, i clic passano alle app sotto'}
+                    </p>
+                  </>
+                ) : (
+                  <p className="card-note">
+                    Per usare questo overlay assegna una chat con il menu "Mostra in".
+                  </p>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
         <p className="hint-line">
           <EditIcon />
-          Scorciatoia: <kbd>Ctrl + Alt + E</kbd> — lo stesso comando del pulsante con l’occhio
-          nell’overlay.
+          <kbd>Ctrl + Alt + E</kbd> cambia modalità a tutti; <kbd>Ctrl + Alt + 1</kbd>,{' '}
+          <kbd>2</kbd> e <kbd>3</kbd> mostrano o nascondono un singolo overlay.
         </p>
+
         <div className="button-row">
           <button className="button" disabled={busy} onClick={() => void toggleOverlay()}>
             {overlayVisible ? <EyeOffIcon /> : <EyeIcon />}
-            {overlayVisible ? 'Nascondi overlay' : 'Mostra overlay'}
-          </button>
-          <button className="button" disabled={busy} onClick={() => void resetPosition()}>
-            <ResetIcon />
-            Ripristina posizione e dimensione
+            {overlayVisible ? 'Nascondi tutti gli overlay' : 'Mostra tutti gli overlay'}
           </button>
         </div>
-        <p className="card-note">
-          Dimensione attuale: {settings.overlayBounds.width} × {settings.overlayBounds.height} px.
-          Trascina l’intestazione o i bordi in modalità finestra per cambiarla.
-        </p>
       </section>
 
       <section className="settings-card">
         <h2>Aspetto</h2>
         <p className="card-description">
-          Le modifiche si vedono subito sull’overlay. I messaggi più vecchi scompaiono dopo il
-          tempo indicato.
+          Le modifiche si vedono subito. Ogni overlay ha il suo aspetto; i messaggi più vecchi
+          scompaiono dopo il tempo indicato.
+        </p>
+        {activeOverlays.length > 1 ? (
+          <div className="appearance-tabs" role="tablist" aria-label="Overlay da modificare">
+            {activeOverlays.map((slot) => (
+              <button
+                key={slot.id}
+                type="button"
+                role="tab"
+                aria-selected={appearanceSlot.id === slot.id}
+                className={`appearance-tab${appearanceSlot.id === slot.id ? ' is-active' : ''}`}
+                onClick={() => setAppearanceOverlayId(slot.id)}
+              >
+                Overlay {slot.id}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <p className="card-note">
+          Stai modificando <strong>Overlay {appearanceSlot.id}</strong> ·{' '}
+          {appearanceSlot.platforms
+            .map((platform) => PLATFORM_META[platform].label)
+            .join(' + ')}
         </p>
         <div className="range-list">
           <RangeField
             label="Opacità dello sfondo"
-            value={settings.appearance.backgroundOpacity}
+            value={appearanceSlot.appearance.backgroundOpacity}
             min={0}
             max={100}
             step={5}
             unit="%"
-            onChange={(value) => changeAppearance({ backgroundOpacity: value })}
+            onChange={(value) => changeAppearance(appearanceSlot.id, { backgroundOpacity: value })}
           />
           <RangeField
             label="Dimensione del testo"
-            value={settings.appearance.fontSize}
+            value={appearanceSlot.appearance.fontSize}
             min={12}
             max={56}
             step={1}
             unit=" px"
-            onChange={(value) => changeAppearance({ fontSize: value })}
+            onChange={(value) => changeAppearance(appearanceSlot.id, { fontSize: value })}
           />
           <RangeField
             label="Durata dei messaggi"
-            value={settings.appearance.messageDurationSeconds}
+            value={appearanceSlot.appearance.messageDurationSeconds}
             min={10}
             max={300}
             step={5}
             unit=" s"
-            onChange={(value) => changeAppearance({ messageDurationSeconds: value })}
+            onChange={(value) =>
+              changeAppearance(appearanceSlot.id, { messageDurationSeconds: value })
+            }
           />
         </div>
         <div className="button-row">
-          <button className="button" disabled={busy} onClick={() => void resetAppearance()}>
+          <button
+            className="button"
+            disabled={busy}
+            onClick={() => void resetAppearance(appearanceSlot.id)}
+          >
             <ResetIcon />
-            Ripristina aspetto predefinito
+            Ripristina aspetto di Overlay {appearanceSlot.id}
           </button>
         </div>
       </section>

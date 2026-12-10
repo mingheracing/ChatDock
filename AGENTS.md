@@ -14,7 +14,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Fase 6: completata e approvata** (TikTok: chat pubblica con il solo username, badge, cancellazioni, Live/Offline, riconnessione, isolamento errori). Provata dall'utente nell'app installata.
 - **Fase 7: completata** (chat unificata, emote 7TV/BetterTTV/FrankerFaceZ, correzione YouTube con più dirette). Installer 0.6.0 creato e installato.
 - **Ondata 1 delle modifiche: completata e approvata** (overlay trasparente o finestra nera ricordata al riavvio, occhio e X separati, testo fino a 56 px, icona del canale nella chat condivisa Twitch). Installer 0.7.1 creato e installato; demo della chat condivisa resa ricorrente dopo la prova dell'utente.
-- Versione attuale: **0.7.1** (Fase 7 + Ondata 1). L'app compila e lo smoke test è `ok: true`.
+- **Ondata 2.1 delle modifiche: completata, in attesa di prova** (chat separate in 2 o 3 overlay indipendenti, ciascuno con posizione, dimensione, modalità e aspetto propri). Smoke test `ok: true`; installer 0.8.0.
+- Versione attuale: **0.8.0** (Fase 7 + Ondata 1 + Ondata 2.1).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -34,7 +35,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **TikTok:** `tiktok-live-connector` 2.5.0 con solo username; firma tramite Euler Stream (piano gratuito, nessuna chiave necessaria nell'uso normale); modulo isolato e disattivabile; licenza AGPL-3.0.
 - **TikTok:** API non ufficiale, ESM-only; usare `TikTokLiveConnection`, `WebcastEvent`, `ControlEvent`, `UserOfflineError`; i dati chat sono il proto v3 grezzo (`data.content`, `data.user.displayId`, `data.common.createTime`, `data.common.msgId`).
 - **Sicurezza:** nessun token salvato; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
-- **Overlay:** due modalità salvate in configurazione (`overlayMode`): **trasparente** (predefinita, click-through, nessun bordo) e **finestra nera** (sfondo nero pieno, bordo, pulsanti, maniglie, visibile nella barra delle applicazioni). `Ctrl+Alt+E` e il pulsante con l'occhio alternano le due modalità; la X chiude solo l'overlay lasciando l'app nella tray. Scorciatoie globali ed esclusione cattura schermo restano disponibili in entrambe.
+- **Overlay multipli:** tre slot fissi (`overlays` in configurazione) con id 1–3. Ogni slot ha le piattaforme assegnate, la modalità (`transparent`/`window`), posizione e dimensione, e l'aspetto (opacità, testo, durata). Una piattaforma sta in un solo overlay; tutte le piattaforme sono sempre assegnate (predefinito: Overlay 1). Gli overlay senza piattaforme non hanno finestra e vengono distrutti. `Ctrl+Alt+E` cambia modalità a tutti; `Ctrl+Alt+1/2/3` mostra/nasconde un singolo overlay.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
 - **Nome:** "StreamChat Overlay" per file/installer; "Chat Unificata" nell'interfaccia.
@@ -147,6 +148,19 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Documentazione:** `docs/ONDATA-1-MODIFICHE.md`.
 - **Installer 0.7.1:** `release/StreamChat-Overlay-0.7.1-Setup.exe`.
 
+## Implementazione Ondata 2.1 (versione 0.8.0)
+
+- **Modello dati:** `src/shared/types.ts` definisce `OverlaySlot` (`id: 1 | 2 | 3`, `platforms`, `mode`, `bounds`, `appearance`) e `OverlayRuntimeState` (`id`, `visible`). `AppSettings.overlays` è sempre un array di tre slot; `overlayMode`, `appearance` e `overlayBounds` non esistono più nel file salvato.
+- **Configurazione:** `src/main/config.ts` ha `getOverlay`, `setPlatformOverlay` (toglie la piattaforma dallo slot precedente), `updateOverlayAppearance`, `setOverlayMode`, `setAllOverlayModes` e `setOverlayBounds`. La migrazione da una finestra sola produce Overlay 1 con tutte le chat e gli stessi valori; il file viene riscritto una sola volta (`migrated`) e le vecchie chiavi spariscono.
+- **Finestre:** `src/main/windows.ts` mantiene `Map<number, BrowserWindow>`; `syncOverlays()` crea le finestre mancanti (con posizioni sfalsate), distrugge quelle degli overlay vuoti e riapplica modalità, click-through, esclusione cattura e bounds. Metodi con id: `showOverlay`/`hideOverlay`/`toggleOverlay`/`isOverlayVisible`, `getOverlayBounds`/`setOverlayBounds`, `getOverlayMode`/`setOverlayMode`, `setAllOverlayModes` e `toggleAllOverlayModes`. `sendToOverlays` invia a tutte.
+- **Scorciatoie:** `ShortcutAction` include `overlay1`, `overlay2`, `overlay3` (`Control+Alt+1/2/3`); `editMode` resta `Control+Alt+E` ma ora significa “finestra/trasparente per tutti”.
+- **Payload:** `SettingsChangedPayload` porta `overlayStates` al posto di `overlayVisible` ed `editMode`.
+- **Renderer:** `main.tsx` legge `?overlay=<id>`; `OverlayApp` filtra i messaggi per le piattaforme dello slot, usa lo slot per modalità, aspetto e bounds, titola `Chat Unificata N` quando ci sono più overlay attivi, e l'occhio/X agiscono solo su quella finestra. `SettingsApp` ha il menu **Mostra in** in ogni scheda piattaforma, l'elenco **Finestre della chat** con interruttore modalità e mostra/nascondi per overlay, e la scheda **Aspetto** con linguette per overlay.
+- **Smoke test aggiunti:** `multiWindowCreated`, `multiPlatformsOk`, `multiFilteringOk` (`multiOverlay1TikTok = 0`, `multiOverlay2TikTok > 0`), `singleHideOk`/`singleShowOk` con `Ctrl+Alt+1` reale, `multiWindowRemoved`, `multiRestoredOk`, `settingsMultiOk` (3 righe, 2 linguette, “Stai modificando Overlay 2”, interruttore finestra indipendente, testo 40 px su Overlay 2 e 16 su Overlay 1), `initialTransparent`. Screenshot aggiuntivo: `streamchat-smoke-settings-split.png`.
+- **Verifica migrazione:** configurazione artificiale `overlayMode: window`, opacità 70, testo 30, 120 s, 500×700 → Overlay 1 con gli stessi valori e vecchie chiavi rimosse.
+- **Documentazione:** `docs/ONDATA-2-1-CHAT-SEPARATE.md`.
+- **Installer 0.8.0:** `release/StreamChat-Overlay-0.8.0-Setup.exe`.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -159,6 +173,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 
 - Si legge la chat pubblica del canale scelto, anche se non è dell'utente.
 - Su Twitch e TikTok si collega un canale alla volta; su YouTube si possono collegare fino a 4 fonti e ogni canale può avere fino a 4 dirette insieme.
+- Le chat si possono tenere insieme oppure dividere in 3 overlay al massimo; ogni piattaforma sta in un solo overlay.
 - YouTube non richiede un progetto Google Cloud: si usa la pagina pubblica.
 - Non serve un account Euler Stream nell'uso normale; una chiave gratuita può servire per uso intenso di TikTok.
 - Interfaccia in italiano.
@@ -173,8 +188,9 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 6. **TikTok** — completata e approvata: connessione con username, chat, badge, cancellazioni, live on/off, riconnessione, isolamento errori.
 7. **Chat unificata ed emote** — completata: timeline unica, deduplica, scomparsa messaggi, emote Twitch/7TV/BTTV/FFZ, correzione YouTube con più dirette.
 8. **Ondata 1 delle modifiche** — completata e approvata: overlay trasparente/finestra nera ricordata, occhio e X, testo fino a 56 px, icona del canale nella chat condivisa Twitch.
-9. **Ondata 2 e Ondata 3 di MODIFICHE.md** — da fare adesso che l'Ondata 1 è approvata.
-10. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
+9. **Ondata 2.1 delle modifiche** — completata, in attesa di prova: chat separate in 2 o 3 overlay indipendenti, con menu "Mostra in", `Ctrl+Alt+1/2/3`, impostazioni e aspetto per overlay, migrazione automatica.
+10. **Ondata 2.2 e Ondata 3 di MODIFICHE.md** — da fare adesso che l'Ondata 1 è approvata.
+11. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
 
@@ -198,7 +214,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.7.1-Setup.exe`.
+- `dist`: crea `release/StreamChat-Overlay-0.8.0-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -211,12 +227,15 @@ npm.cmd run dist
 - **Twitch:** le emote di 7TV, BetterTTV e FrankerFaceZ dipendono da servizi non ufficiali; se non rispondono mancano solo quelle emote.
 - **TikTok:** API non ufficiale, dipendenza da Euler Stream, possibile rottura o cambio di limiti.
 - **TikTok:** la chat esiste solo durante una diretta; solo testo, senza emote personalizzate; un solo canale alla volta.
+- **Overlay multipli:** ogni piattaforma può stare in un solo overlay alla volta (niente duplicati) e gli overlay disponibili sono 3.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
 - **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso.
 
 ## Prossimo passo
 
-**Ondata 2 di `MODIFICHE.md`:** chat separate o a gruppi (2.1) e activity feed (2.2). Prima di iniziare: piano breve e decisioni con l'utente.
+**Prova dell'Ondata 2.1 nell'app installata** (chat separate) e approvazione; poi commit.
+
+**Poi Ondata 2.2 di `MODIFICHE.md`:** activity feed. Prima di iniziare: piano breve e decisioni con l'utente.
 
 **Poi Ondata 3:** identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet.
 

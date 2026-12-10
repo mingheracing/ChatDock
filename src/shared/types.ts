@@ -60,16 +60,34 @@ export interface OverlayAppearance {
   messageDurationSeconds: number
 }
 
+/** Una finestra della chat. Le piattaforme sono divise tra gli overlay. */
+export interface OverlaySlot {
+  /** Numero dell'overlay: 1, 2 oppure 3. */
+  id: number
+  /** Piattaforme mostrate in questa finestra. */
+  platforms: Platform[]
+  /** Modalità scelta per questa finestra, ricordata al riavvio. */
+  mode: OverlayMode
+  /** Posizione e dimensione scelte per questa finestra. */
+  bounds: OverlayBounds
+  /** Opacità, testo e durata dei messaggi di questa finestra. */
+  appearance: OverlayAppearance
+}
+
+/** Stato momentaneo di una finestra: se in questo momento è visibile. */
+export interface OverlayRuntimeState {
+  id: number
+  visible: boolean
+}
+
 export interface AppSettings {
   demoMode: boolean
   startWithWindows: boolean
   excludeFromCapture: boolean
-  /** Modalità scelta per l'overlay; viene ricordata al riavvio. */
-  overlayMode: OverlayMode
   /** Mostra la foto del canale di origine nei messaggi della chat condivisa Twitch. */
   twitchSharedChatIcons: boolean
-  appearance: OverlayAppearance
-  overlayBounds: OverlayBounds
+  /** Le tre finestre disponibili; quelle senza piattaforme non vengono create. */
+  overlays: OverlaySlot[]
   /** Canale Twitch di cui leggere la chat pubblica, senza login. */
   twitchChannel: string
   /** Canali e/o link di dirette YouTube, separati da una riga nuova. */
@@ -116,7 +134,13 @@ export interface AppInfo {
   userDataPath: string
 }
 
-export type ShortcutAction = 'editMode' | 'toggleOverlay' | 'openSettings'
+export type ShortcutAction =
+  | 'editMode'
+  | 'toggleOverlay'
+  | 'openSettings'
+  | 'overlay1'
+  | 'overlay2'
+  | 'overlay3'
 
 export interface ShortcutInfo {
   action: ShortcutAction
@@ -128,8 +152,7 @@ export type ShortcutsStatus = Record<ShortcutAction, ShortcutInfo>
 
 export interface SettingsChangedPayload {
   settings: AppSettings
-  overlayVisible: boolean
-  editMode: boolean
+  overlayStates: OverlayRuntimeState[]
   shortcuts: ShortcutsStatus
   twitch: TwitchStatus
   youtube: YouTubeStatus
@@ -144,11 +167,13 @@ export interface ChatApi {
   setStartWithWindows: (enabled: boolean) => Promise<AppSettings>
   setExcludeFromCapture: (enabled: boolean) => Promise<AppSettings>
   setTwitchSharedChatIcons: (enabled: boolean) => Promise<AppSettings>
-  updateAppearance: (patch: Partial<OverlayAppearance>) => Promise<AppSettings>
-  getEditMode: () => Promise<boolean>
-  setEditMode: (enabled: boolean) => Promise<boolean>
-  getOverlayBounds: () => Promise<OverlayBounds>
-  setOverlayBounds: (bounds: OverlayBounds) => Promise<OverlayBounds>
+  /** Sposta una piattaforma in un altro overlay (1, 2 o 3). */
+  setPlatformOverlay: (platform: Platform, overlayId: number) => Promise<AppSettings>
+  updateAppearance: (overlayId: number, patch: Partial<OverlayAppearance>) => Promise<AppSettings>
+  getOverlayStates: () => Promise<OverlayRuntimeState[]>
+  setOverlayMode: (overlayId: number, mode: OverlayMode) => Promise<AppSettings>
+  getOverlayBounds: (overlayId: number) => Promise<OverlayBounds>
+  setOverlayBounds: (overlayId: number, bounds: OverlayBounds) => Promise<OverlayBounds>
   getShortcuts: () => Promise<ShortcutsStatus>
   getTwitchStatus: () => Promise<TwitchStatus>
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
@@ -163,12 +188,12 @@ export interface ChatApi {
   connectTikTok: () => Promise<TikTokStatus>
   disconnectTikTok: () => Promise<TikTokStatus>
   copyText: (text: string) => Promise<void>
-  toggleOverlay: () => Promise<boolean>
-  showOverlay: () => Promise<boolean>
-  hideOverlay: () => Promise<boolean>
-  isOverlayVisible: () => Promise<boolean>
+  toggleOverlay: (overlayId?: number) => Promise<boolean>
+  showOverlay: (overlayId?: number) => Promise<boolean>
+  hideOverlay: (overlayId?: number) => Promise<boolean>
+  isOverlayVisible: (overlayId?: number) => Promise<boolean>
   openSettings: () => Promise<void>
-  resetOverlayPosition: () => Promise<AppSettings>
+  resetOverlayPosition: (overlayId: number) => Promise<AppSettings>
   openDataFolder: () => Promise<void>
   quit: () => Promise<void>
   onMessage: (callback: (message: ChatMessage) => void) => () => void

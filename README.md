@@ -4,10 +4,11 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Stato
 
-**Ondata 1 completata (versione 0.7.1).** L’overlay può essere **trasparente** oppure una **finestra nera** con bordi, pulsanti e maniglie, e la scelta viene ricordata al riavvio. Il testo arriva fino a **56 px**. Nella **chat condivisa** di Twitch l’app mostra la **foto del canale di origine**. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login. La chat è **unificata** e Twitch mostra anche le **emote di 7TV, BetterTTV e FrankerFaceZ**.
+**Ondata 2.1 completata (versione 0.8.0).** Le chat possono stare **tutte insieme** oppure essere **divise in 2 o 3 overlay indipendenti**: ogni finestra ha posizione, dimensione, modalità e aspetto propri, ricordati al riavvio. L’overlay può essere **trasparente** oppure una **finestra nera** con bordi, pulsanti e maniglie. Il testo arriva fino a **56 px**. Nella **chat condivisa** di Twitch l’app mostra la **foto del canale di origine**. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login. Twitch mostra anche le **emote di 7TV, BetterTTV e FrankerFaceZ**.
 
 ## Cosa c'è in questa versione
 
+- **Chat separate in più overlay:** con i menu **Mostra in** puoi assegnare Twitch, YouTube e TikTok a **Overlay 1, 2 o 3**. Ogni overlay è una finestra indipendente con la sua posizione, la sua dimensione, la sua modalità e il suo aspetto; le finestre senza chat non vengono create.
 - Overlay in due modalità:
   - **trasparente** (predefinita): nessun bordo, sempre sopra le altre applicazioni, con l’opacità scelta;
   - **finestra nera**: sfondo nero pieno, bordo visibile, intestazione, pulsanti e otto maniglie per spostare e ridimensionare.
@@ -15,15 +16,16 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 - **Grafica essenziale**: solo i messaggi, senza effetti, bagliori o decorazioni.
 - **Loghi reali** di Twitch, YouTube e TikTok accanto al nome dell'autore.
 - **Click-through**: in modalità trasparente i clic passano al gioco o al programma sotto.
-- **Occhio barrato** e `Ctrl+Alt+E`: passano da trasparente a finestra e viceversa. Il pulsante e la scorciatoia mostrano sempre lo stesso stato.
-- **X**: chiude solo l’overlay; l’app resta nella tray e si riapre con `Ctrl+Alt+H` o dalla tray.
+- **Occhio barrato** e `Ctrl+Alt+E`: passano da trasparente a finestra e viceversa su **tutti** gli overlay. Il pulsante e la scorciatoia mostrano sempre lo stesso stato.
+- **X**: chiude solo quell’overlay; l’app resta nella tray e si riapre con `Ctrl+Alt+H` o dalla tray.
 - **Scorciatoie globali**:
-  - `Ctrl+Alt+E` — modalità finestra / trasparente;
-  - `Ctrl+Alt+H` — mostra/nascondi overlay;
+  - `Ctrl+Alt+E` — modalità finestra / trasparente per tutti gli overlay;
+  - `Ctrl+Alt+H` — mostra/nascondi tutti gli overlay;
+  - `Ctrl+Alt+1`, `Ctrl+Alt+2`, `Ctrl+Alt+3` — mostra/nascondi un singolo overlay;
   - `Ctrl+Alt+S` — impostazioni.
-- **Aspetto personalizzabile**: opacità dello sfondo, dimensione del testo **da 12 a 56 px** e durata dei messaggi.
+- **Aspetto personalizzabile per ogni overlay**: opacità dello sfondo, dimensione del testo **da 12 a 56 px** e durata dei messaggi.
 - **Esclusione dalla cattura schermo** attivabile nelle impostazioni.
-- **Icona nella tray**: clic per mostrare/nascondere; menu con modalità finestra, cattura, demo, impostazioni ed esci.
+- **Icona nella tray**: clic per mostrare/nascondere; menu con l’elenco degli overlay attivi, modalità finestra, cattura, demo, impostazioni ed esci.
 - **Messaggi demo** di Twitch, YouTube e TikTok con badge, colori e orario.
 - **Chat unificata**: i messaggi di Twitch, YouTube e TikTok compaiono nella stessa timeline, senza duplicati, e scompaiono dopo il tempo scelto.
 - **Twitch reale**:
@@ -56,10 +58,10 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Installazione
 
-L’ultima versione installabile è la **0.7.1**, con overlay trasparente o finestra nera, testo fino a 56 px, icone della chat condivisa Twitch e chat unificata con emote di 7TV/BetterTTV/FrankerFaceZ.
+L’ultima versione installabile è la **0.8.0**, con le chat separabili in 2 o 3 overlay indipendenti, overlay trasparente o finestra nera, testo fino a 56 px, icone della chat condivisa Twitch e chat unificata con emote di 7TV/BetterTTV/FrankerFaceZ.
 
 1. Aprire la cartella `release`.
-2. Fare doppio clic su `StreamChat-Overlay-0.7.1-Setup.exe`.
+2. Fare doppio clic su `StreamChat-Overlay-0.8.0-Setup.exe`.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
 5. Al termine l'overlay appare in alto a destra e l'icona compare nella tray.
@@ -69,14 +71,16 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 ## Uso quotidiano
 
 - **Clic attraverso l'overlay:** è il comportamento della modalità **trasparente**; non serve fare nulla.
-- **Passare alla finestra nera:** `Ctrl+Alt+E`, il pulsante con l’**occhio barrato** nell’overlay, la tray → **Modalità finestra** oppure l’interruttore nelle impostazioni.
+- **Chat separate:** **Impostazioni → Twitch / YouTube / TikTok → Mostra in** e scegli **Overlay 1**, **2** o **3**. La finestra dell’overlay scelto compare subito; se togli tutte le chat da un overlay, quella finestra si chiude.
+- **Vedere e gestire gli overlay:** **Impostazioni → Finestre della chat**: ogni riga mostra le chat assegnate, l’interruttore **Finestra nera** e i pulsanti **Mostra/Nascondi** e **Ripristina posizione**.
+- **Passare alla finestra nera:** `Ctrl+Alt+E` (tutti), l’**occhio barrato** di un overlay, la tray → **Finestra nera (tutti)** oppure l’interruttore nelle impostazioni.
 - **Tornare trasparente:** `Ctrl+Alt+E`, l’occhio barrato (che ora significa “Rendi trasparente”), la spunta nella toolbar o l’interruttore nelle impostazioni.
 - **Spostare:** in modalità finestra, trascinare l'intestazione "Chat Unificata".
 - **Ridimensionare:** in modalità finestra, trascinare un bordo o un angolo.
-- **Chiudere l’overlay:** la **X** in alto a destra in modalità finestra. L’app resta nella tray.
-- **Nascondere/riaprire:** `Ctrl+Alt+H` oppure clic sull'icona della tray.
+- **Chiudere un overlay:** la **X** in alto a destra in modalità finestra. L’app resta nella tray.
+- **Nascondere/riaprire:** `Ctrl+Alt+H` per tutti, `Ctrl+Alt+1/2/3` per uno solo, oppure clic sull'icona della tray.
 - **Impostazioni:** `Ctrl+Alt+S`, ingranaggio nell'overlay in modalità finestra, oppure tray → **Impostazioni…**.
-- **Testo più grande:** **Impostazioni → Aspetto → Dimensione del testo**, da 12 a 56 px.
+- **Testo più grande:** **Impostazioni → Aspetto**, scegli l’overlay con le linguette in alto e regola **Dimensione del testo**, da 12 a 56 px.
 - **Icona del canale nella chat condivisa Twitch:** **Impostazioni → Twitch → Icona del canale** (attiva per predefinito). In demo, i messaggi "Ciao dalla chat condivisa!" e "Anche la mia community è qui!" hanno una piccola icona tonda dopo il logo Twitch; altri esempi arrivano ogni tanto.
 - **Collegare Twitch:**
   1. aprire **Impostazioni → Twitch**;
@@ -116,7 +120,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Avvio in sviluppo: riuscito.
 - Test automatico in sviluppo, pacchettizzato e installato: `ok: true`.
 - Click-through reale, modalità finestra, maniglie e ridimensionamento: verificati.
-- Scorciatoie `Ctrl+Alt+E`, `Ctrl+Alt+H` e `Ctrl+Alt+S`: verificate con invio tasti reale.
+- Scorciatoie `Ctrl+Alt+E`, `Ctrl+Alt+H`, `Ctrl+Alt+1/2/3` e `Ctrl+Alt+S`: verificate con invio tasti reale.
 - Aspetto e scadenza messaggi: verificati.
 - Esclusione cattura: stato dell'API verificato.
 - Installazione e disinstallazione NSIS: riuscite.
@@ -127,6 +131,10 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 1 — testo a 56 px: nessun taglio e nessuno scorrimento orizzontale nascosto.
 - Ondata 1 — chat condivisa Twitch: il tag `source-room-id` produce il canale di origine; fuori dalla chat condivisa l’icona non compare.
 - Ondata 1 — icone demo: due messaggi finti con due foto di canale diverse.
+- Ondata 2.1 — tre overlay nel test automatico: spostando TikTok nell’Overlay 2 compare una seconda finestra, l’Overlay 1 mostra solo Twitch e YouTube, l’Overlay 2 solo TikTok; riportando TikTok nell’Overlay 1 la seconda finestra si chiude.
+- Ondata 2.1 — `Ctrl+Alt+1`: nasconde solo l’Overlay 1 lasciando visibile l’Overlay 2; un secondo invio lo riapre.
+- Ondata 2.1 — impostazioni: tre righe overlay, linguette dell’aspetto, interruttore **Finestra nera** indipendente e dimensione del testo separata per overlay (40 px su Overlay 2, 16 px su Overlay 1).
+- Ondata 2.1 — migrazione: una configurazione della versione precedente (una finestra, modalità finestra, 70% di opacità, testo 30 px, 500×700) diventa Overlay 1 con tutte le chat, gli stessi valori e le vecchie chiavi rimosse.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -158,12 +166,13 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-Dettagli completi in `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+Dettagli completi in `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
-**Prova nell’app installata:** Twitch, YouTube e TikTok completate e approvate. Ondata 1 in attesa di prova.
+**Prova nell’app installata:** Twitch, YouTube, TikTok e Ondata 1 completate e approvate. Ondata 2.1 in attesa di prova.
 
 ## Limiti attuali
 
+- Chat separate: ogni piattaforma può stare in **un solo overlay** alla volta (non si può duplicare la stessa chat in due finestre); gli overlay disponibili sono **3**.
 - Twitch: un solo canale alla volta e chat in **sola lettura** (non si possono inviare messaggi).
 - Twitch: le emote di 7TV/BetterTTV/FrankerFaceZ dipendono da servizi **non ufficiali** e possono mancare o cambiare; le emote native di Twitch restano sempre disponibili.
 - Twitch: lo stato Live/Offline dipende da un endpoint pubblico di Twitch e può richiedere fino a un minuto.
@@ -190,8 +199,9 @@ Dettagli completi in `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs
 - `docs/FASE-6-TIKTOK.md` — TikTok: chat pubblica con il solo username, badge e riconnessione.
 - `docs/FASE-7-EMOTE.md` — chat unificata ed emote di 7TV, BetterTTV e FrankerFaceZ.
 - `docs/ONDATA-1-MODIFICHE.md` — overlay trasparente/finestra nera, testo 56 px, icone della chat condivisa Twitch.
+- `docs/ONDATA-2-1-CHAT-SEPARATE.md` — chat separate in 2 o 3 overlay indipendenti.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
 ## Prossimo passo
 
-**Prova dell’Ondata 1 nell’app installata** e approvazione. Poi Ondata 2 e Ondata 3 di `MODIFICHE.md`, quindi il collaudo finale, il README definitivo e il tag v1.0.0.
+**Prova dell’Ondata 2.1 nell’app installata** e approvazione. Poi **Ondata 2.2 (activity feed)** e Ondata 3 di `MODIFICHE.md`, quindi il collaudo finale, il README definitivo e il tag v1.0.0.

@@ -130,6 +130,7 @@ export async function runSmokeTest(
   const transparentImagePath = join(app.getPath('temp'), 'streamchat-smoke-transparent.png')
   const largeImagePath = join(app.getPath('temp'), 'streamchat-smoke-large.png')
   const settingsImagePath = join(app.getPath('temp'), 'streamchat-smoke-settings.png')
+  const splitSettingsImagePath = join(app.getPath('temp'), 'streamchat-smoke-settings-split.png')
 
   try {
     const overlay = windows.getOverlayWindow()
@@ -239,12 +240,12 @@ export async function runSmokeTest(
       Object.keys(shortcutsStatus) as Array<keyof typeof shortcutsStatus>
     ).every((action) => shortcutsStatus[action].registered)
 
-    const initialEditMode = windows.getEditMode()
+    const initialTransparent = windows.getOverlayMode(1) === 'transparent'
     const clickThroughInitial = isClickThrough(overlay)
 
-    await overlay.webContents.executeJavaScript('window.api.setEditMode(true)')
+    await overlay.webContents.executeJavaScript("window.api.setOverlayMode(1, 'window')")
     await delay(600)
-    const editModeOn = windows.getEditMode()
+    const editModeOn = windows.getOverlayMode(1) === 'window'
     const handleCount = (await overlay.webContents.executeJavaScript(
       'document.querySelectorAll(".resize-handle").length'
     )) as number
@@ -255,7 +256,7 @@ export async function runSmokeTest(
       'getComputedStyle(document.querySelector(".overlay-shell")).backgroundColor'
     )) as string
     const modeAfterEnter = (await overlay.webContents.executeJavaScript(
-      'window.api.getSettings().then((settings) => settings.overlayMode)'
+      'window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 1).mode)'
     )) as string
     const clickThroughEditing = isClickThrough(overlay)
     const editSizeText = (await overlay.webContents.executeJavaScript(
@@ -265,12 +266,12 @@ export async function runSmokeTest(
     writeFileSync(editImagePath, editImage.toPNG())
     const windowModeCornerAlpha = pixelAlpha(editImage, 2, 2)
 
-    const dragStart = windows.getOverlayBounds()
+    const dragStart = windows.getOverlayBounds(1)
     const dragResult = (await overlay.webContents.executeJavaScript(
       `(async () => {
         const handle = document.querySelector('.resize-se')
         if (!handle) return null
-        const start = await window.api.getOverlayBounds()
+        const start = await window.api.getOverlayBounds(1)
         handle.dispatchEvent(new PointerEvent('pointerdown', {
           bubbles: true,
           cancelable: true,
@@ -293,7 +294,7 @@ export async function runSmokeTest(
           screenY: start.y + start.height + 47
         }))
         await new Promise((resolve) => setTimeout(resolve, 500))
-        return await window.api.getOverlayBounds()
+        return await window.api.getOverlayBounds(1)
       })()`
     )) as { width: number; height: number } | null
     const dragResizeApplied =
@@ -305,28 +306,28 @@ export async function runSmokeTest(
       'document.querySelector(\'button[aria-label="Rendi trasparente"]\').click()'
     )
     await delay(600)
-    const eyeMakesTransparent = windows.getEditMode() === false
+    const eyeMakesTransparent = windows.getOverlayMode(1) === 'transparent'
     const clickThroughAfterEye = isClickThrough(overlay)
     const modeAfterEye = (await overlay.webContents.executeJavaScript(
-      'window.api.getSettings().then((settings) => settings.overlayMode)'
+      'window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 1).mode)'
     )) as string
     const transparentImage = await overlay.webContents.capturePage()
     writeFileSync(transparentImagePath, transparentImage.toPNG())
     const transparentCornerAlpha = pixelAlpha(transparentImage, 2, 2)
 
-    await overlay.webContents.executeJavaScript('window.api.setEditMode(true)')
+    await overlay.webContents.executeJavaScript("window.api.setOverlayMode(1, 'window')")
     await delay(600)
     await overlay.webContents.executeJavaScript(
       'document.querySelector(\'button[aria-label="Chiudi overlay"]\').click()'
     )
     await delay(400)
-    const hiddenByClick = windows.isOverlayVisible() === false
+    const hiddenByClick = windows.isOverlayVisible(1) === false
     windows.showOverlay()
     await delay(400)
-    const shownAgain = windows.isOverlayVisible() === true
+    const shownAgain = windows.isOverlayVisible(1) === true
     // Per il controllo dell'opacità si torna alla modalità trasparente:
     // nella finestra nera lo sfondo è sempre pieno.
-    await overlay.webContents.executeJavaScript('window.api.setEditMode(false)')
+    await overlay.webContents.executeJavaScript("window.api.setOverlayMode(1, 'transparent')")
     await delay(600)
 
     await overlay.webContents.executeJavaScript('window.api.setExcludeFromCapture(true)')
@@ -337,7 +338,7 @@ export async function runSmokeTest(
     const contentProtectedOff = overlay.isContentProtected() === false
 
     await overlay.webContents.executeJavaScript(
-      'window.api.updateAppearance({ fontSize: 20, backgroundOpacity: 70, messageDurationSeconds: 10 })'
+      'window.api.updateAppearance(1, { fontSize: 20, backgroundOpacity: 70, messageDurationSeconds: 10 })'
     )
     await delay(500)
     const computed = (await overlay.webContents.executeJavaScript(
@@ -374,12 +375,12 @@ export async function runSmokeTest(
       : false
 
     await overlay.webContents.executeJavaScript(
-      'window.api.updateAppearance({ fontSize: 16, backgroundOpacity: 45, messageDurationSeconds: 60 })'
+      'window.api.updateAppearance(1, { fontSize: 16, backgroundOpacity: 45, messageDurationSeconds: 60 })'
     )
     await delay(400)
 
     await overlay.webContents.executeJavaScript(
-      'window.api.updateAppearance({ fontSize: 56 })'
+      'window.api.updateAppearance(1, { fontSize: 56 })'
     )
     await delay(600)
     const largeText = (await overlay.webContents.executeJavaScript(
@@ -412,13 +413,13 @@ export async function runSmokeTest(
     const largeImage = await overlay.webContents.capturePage()
     writeFileSync(largeImagePath, largeImage.toPNG())
     await overlay.webContents.executeJavaScript(
-      'window.api.updateAppearance({ fontSize: 16, backgroundOpacity: 45, messageDurationSeconds: 60 })'
+      'window.api.updateAppearance(1, { fontSize: 16, backgroundOpacity: 45, messageDurationSeconds: 60 })'
     )
     await delay(400)
 
-    await overlay.webContents.executeJavaScript('window.api.setEditMode(false)')
+    await overlay.webContents.executeJavaScript("window.api.setOverlayMode(1, 'transparent')")
     await delay(600)
-    const editModeOff = windows.getEditMode() === false
+    const editModeOff = windows.getOverlayMode(1) === 'transparent'
     const handlesAfter = (await overlay.webContents.executeJavaScript(
       'document.querySelectorAll(".resize-handle").length'
     )) as number
@@ -426,10 +427,10 @@ export async function runSmokeTest(
 
     const shortcutSentOn = pressGlobalShortcut(0x45)
     await delay(700)
-    const shortcutToggleOn = windows.getEditMode() === true
+    const shortcutToggleOn = windows.getOverlayMode(1) === 'window'
     const shortcutSentOff = pressGlobalShortcut(0x45)
     await delay(700)
-    const shortcutToggleOff = windows.getEditMode() === false
+    const shortcutToggleOff = windows.getOverlayMode(1) === 'transparent'
 
     const shortcutHideSent = pressGlobalShortcut(0x48)
     await delay(600)
@@ -443,17 +444,75 @@ export async function runSmokeTest(
     const settingsOpenedByShortcut = windows.getSettingsWindow()?.isVisible() ?? false
 
     await overlay.webContents.executeJavaScript(
-      'window.api.setOverlayBounds({ width: 500, height: 700 })'
+      'window.api.setOverlayBounds(1, { width: 500, height: 700 })'
     )
     await delay(600)
-    const resized = windows.getOverlayBounds()
+    const resized = windows.getOverlayBounds(1)
     const resizeApplied = resized.width === 500 && resized.height === 700
     await overlay.webContents.executeJavaScript(
-      'window.api.setOverlayBounds({ width: 420, height: 600 })'
+      'window.api.setOverlayBounds(1, { width: 420, height: 600 })'
     )
     await delay(500)
-    const restored = windows.getOverlayBounds()
+    const restored = windows.getOverlayBounds(1)
     const resizeRestored = restored.width === 420 && restored.height === 600
+
+    // Prova delle chat separate: sposta TikTok nell'Overlay 2, controlla la
+    // seconda finestra, il filtro dei messaggi e la scorciatoia Ctrl+Alt+1.
+    await overlay.webContents.executeJavaScript("window.api.setPlatformOverlay('tiktok', 2)")
+    await delay(1400)
+    const overlayTwo = windows.getOverlayWindow(2)
+    const multiWindowCreated = overlayTwo !== null
+    let multiPlatformsOk = false
+    let multiFilteringOk = false
+    let multiOverlay1TikTok = -1
+    let multiOverlay2TikTok = -1
+    let singleHideOk = false
+    let singleShowOk = false
+    if (overlayTwo) {
+      await waitForLoad(overlayTwo)
+      await delay(1200)
+      const overlay1Platforms = (await overlay.webContents.executeJavaScript(
+        'window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 1).platforms.join(","))'
+      )) as string
+      const overlay2Platforms = (await overlayTwo.webContents.executeJavaScript(
+        'window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 2).platforms.join(","))'
+      )) as string
+      multiPlatformsOk =
+        overlay1Platforms === 'twitch,youtube' && overlay2Platforms === 'tiktok'
+
+      const multiDeadline = Date.now() + 15000
+      while (Date.now() < multiDeadline) {
+        multiOverlay2TikTok = (await overlayTwo.webContents.executeJavaScript(
+          'document.querySelectorAll(\'.message .platform-logo[data-platform="tiktok"]\').length'
+        )) as number
+        if (multiOverlay2TikTok > 0) {
+          break
+        }
+        await delay(1000)
+      }
+      multiOverlay1TikTok = (await overlay.webContents.executeJavaScript(
+        'document.querySelectorAll(\'.message .platform-logo[data-platform="tiktok"]\').length'
+      )) as number
+      multiFilteringOk = multiOverlay1TikTok === 0 && multiOverlay2TikTok > 0
+
+      const singleHideSent = pressGlobalShortcut(0x31)
+      await delay(700)
+      singleHideOk =
+        singleHideSent &&
+        windows.isOverlayVisible(1) === false &&
+        windows.isOverlayVisible(2) === true
+      const singleShowSent = pressGlobalShortcut(0x31)
+      await delay(700)
+      singleShowOk = singleShowSent && windows.isOverlayVisible(1) === true
+    }
+
+    await overlay.webContents.executeJavaScript("window.api.setPlatformOverlay('tiktok', 1)")
+    await delay(1200)
+    const multiWindowRemoved = windows.getOverlayWindow(2) === null
+    const multiRestoredPlatforms = (await overlay.webContents.executeJavaScript(
+      'window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 1).platforms.join(","))'
+    )) as string
+    const multiRestoredOk = multiRestoredPlatforms === 'twitch,youtube,tiktok'
 
     const settings = windows.getSettingsWindow() ?? windows.openSettings()
     await waitForLoad(settings)
@@ -463,6 +522,67 @@ export async function runSmokeTest(
     )) as string
     const settingsImage = await settings.webContents.capturePage()
     writeFileSync(settingsImagePath, settingsImage.toPNG())
+
+    // Prova dell'interfaccia con due overlay: righe, linguette dell'aspetto,
+    // interruttore della finestra nera e dimensione testo indipendente.
+    await overlay.webContents.executeJavaScript("window.api.setPlatformOverlay('tiktok', 2)")
+    await delay(1400)
+    const settingsOverlayRows = (await settings.webContents.executeJavaScript(
+      'document.querySelectorAll(".overlay-row").length'
+    )) as number
+    const settingsAppearanceTabs = (await settings.webContents.executeJavaScript(
+      'document.querySelectorAll(".appearance-tab").length'
+    )) as number
+    await settings.webContents.executeJavaScript(
+      'document.querySelectorAll(".appearance-tab")[1]?.click()'
+    )
+    await delay(350)
+    const settingsSecondTabActive = (await settings.webContents.executeJavaScript(
+      'document.body.innerText.includes("Stai modificando Overlay 2")'
+    )) as boolean
+    const settingsModeToggle = (await settings.webContents.executeJavaScript(
+      `(async () => {
+        const button = document.querySelector('button[aria-label="Finestra nera Overlay 2"]')
+        if (!button) return null
+        button.click()
+        await new Promise((resolve) => setTimeout(resolve, 700))
+        const first = await window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 2).mode)
+        button.click()
+        await new Promise((resolve) => setTimeout(resolve, 700))
+        const second = await window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 2).mode)
+        return { first, second }
+      })()`
+    )) as { first: string; second: string } | null
+    const settingsPerOverlayAppearance = (await settings.webContents.executeJavaScript(
+      `(async () => {
+        const input = document.querySelectorAll('.range-field input[type="range"]')[1]
+        if (!input) return null
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set
+        setter.call(input, '40')
+        input.dispatchEvent(new Event('input', { bubbles: true }))
+        await new Promise((resolve) => setTimeout(resolve, 800))
+        const current = await window.api.getSettings()
+        return {
+          overlay2: current.overlays.find((slot) => slot.id === 2).appearance.fontSize,
+          overlay1: current.overlays.find((slot) => slot.id === 1).appearance.fontSize
+        }
+      })()`
+    )) as { overlay2: number; overlay1: number } | null
+
+    const splitSettingsImage = await settings.webContents.capturePage()
+    writeFileSync(splitSettingsImagePath, splitSettingsImage.toPNG())
+
+    const settingsMultiOk =
+      settingsOverlayRows === 3 &&
+      settingsAppearanceTabs === 2 &&
+      settingsSecondTabActive &&
+      settingsModeToggle?.first === 'window' &&
+      settingsModeToggle?.second === 'transparent' &&
+      settingsPerOverlayAppearance?.overlay2 === 40 &&
+      settingsPerOverlayAppearance?.overlay1 === 16
+
+    await overlay.webContents.executeJavaScript("window.api.setPlatformOverlay('tiktok', 1)")
+    await delay(1200)
 
     let loginItemEnabled = false
     let loginItemRestored = false
@@ -695,7 +815,7 @@ export async function runSmokeTest(
         sharedChatOk &&
         apiType === 'object' &&
         shortcutsRegistered &&
-        initialEditMode === false &&
+        initialTransparent === true &&
         clickThroughInitial === true &&
         editModeOn === true &&
         handleCount === 8 &&
@@ -733,9 +853,18 @@ export async function runSmokeTest(
         settingsOpenedByShortcut &&
         resizeApplied &&
         resizeRestored &&
+        multiWindowCreated &&
+        multiPlatformsOk &&
+        multiFilteringOk &&
+        singleHideOk &&
+        singleShowOk &&
+        multiWindowRemoved &&
+        multiRestoredOk &&
+        settingsMultiOk &&
         typeof settingsText === 'string' &&
         settingsText.includes('Aspetto') &&
-        settingsText.includes('Modalità overlay') &&
+        settingsText.includes('Finestre della chat') &&
+        settingsText.includes('Mostra in') &&
         settingsText.includes('Finestra nera') &&
         settingsText.includes('Scorciatoie globali') &&
         settingsText.includes('Nascondi dalla cattura schermo') &&
@@ -790,7 +919,7 @@ export async function runSmokeTest(
       settingsUrl: settings.webContents.getURL(),
       shortcutsStatus,
       shortcutsRegistered,
-      initialEditMode,
+      initialTransparent,
       clickThroughInitial,
       editModeOn,
       handleCount,
@@ -832,6 +961,21 @@ export async function runSmokeTest(
       settingsOpenedByShortcut,
       resizeApplied,
       resizeRestored,
+      multiWindowCreated,
+      multiPlatformsOk,
+      multiFilteringOk,
+      multiOverlay1TikTok,
+      multiOverlay2TikTok,
+      singleHideOk,
+      singleShowOk,
+      multiWindowRemoved,
+      multiRestoredOk,
+      settingsMultiOk,
+      settingsOverlayRows,
+      settingsAppearanceTabs,
+      settingsSecondTabActive,
+      settingsModeToggle,
+      settingsPerOverlayAppearance,
       loginItemEnabled,
       loginItemRestored
     }

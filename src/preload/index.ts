@@ -7,6 +7,9 @@ import type {
   ChatMessage,
   OverlayAppearance,
   OverlayBounds,
+  OverlayMode,
+  OverlayRuntimeState,
+  Platform,
   SettingsChangedPayload,
   ShortcutsStatus,
   TikTokStatus,
@@ -25,13 +28,18 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.setExcludeFromCapture, enabled) as Promise<AppSettings>,
   setTwitchSharedChatIcons: (enabled) =>
     ipcRenderer.invoke(IPC.setTwitchSharedChatIcons, enabled) as Promise<AppSettings>,
-  updateAppearance: (patch) =>
-    ipcRenderer.invoke(IPC.updateAppearance, patch) as Promise<AppSettings>,
-  getEditMode: () => ipcRenderer.invoke(IPC.getEditMode) as Promise<boolean>,
-  setEditMode: (enabled) => ipcRenderer.invoke(IPC.setEditMode, enabled) as Promise<boolean>,
-  getOverlayBounds: () => ipcRenderer.invoke(IPC.getOverlayBounds) as Promise<OverlayBounds>,
-  setOverlayBounds: (bounds) =>
-    ipcRenderer.invoke(IPC.setOverlayBounds, bounds) as Promise<OverlayBounds>,
+  setPlatformOverlay: (platform, overlayId) =>
+    ipcRenderer.invoke(IPC.setPlatformOverlay, platform, overlayId) as Promise<AppSettings>,
+  updateAppearance: (overlayId, patch) =>
+    ipcRenderer.invoke(IPC.updateAppearance, overlayId, patch) as Promise<AppSettings>,
+  getOverlayStates: () =>
+    ipcRenderer.invoke(IPC.getOverlayStates) as Promise<OverlayRuntimeState[]>,
+  setOverlayMode: (overlayId, mode) =>
+    ipcRenderer.invoke(IPC.setOverlayMode, overlayId, mode) as Promise<AppSettings>,
+  getOverlayBounds: (overlayId) =>
+    ipcRenderer.invoke(IPC.getOverlayBounds, overlayId) as Promise<OverlayBounds>,
+  setOverlayBounds: (overlayId, bounds) =>
+    ipcRenderer.invoke(IPC.setOverlayBounds, overlayId, bounds) as Promise<OverlayBounds>,
   getShortcuts: () => ipcRenderer.invoke(IPC.getShortcuts) as Promise<ShortcutsStatus>,
   getTwitchStatus: () => ipcRenderer.invoke(IPC.getTwitchStatus) as Promise<TwitchStatus>,
   setTwitchChannel: (channel) =>
@@ -49,13 +57,17 @@ const api: ChatApi = {
   connectTikTok: () => ipcRenderer.invoke(IPC.connectTikTok) as Promise<TikTokStatus>,
   disconnectTikTok: () => ipcRenderer.invoke(IPC.disconnectTikTok) as Promise<TikTokStatus>,
   copyText: (text) => ipcRenderer.invoke(IPC.copyText, text) as Promise<void>,
-  toggleOverlay: () => ipcRenderer.invoke(IPC.toggleOverlay) as Promise<boolean>,
-  showOverlay: () => ipcRenderer.invoke(IPC.showOverlay) as Promise<boolean>,
-  hideOverlay: () => ipcRenderer.invoke(IPC.hideOverlay) as Promise<boolean>,
-  isOverlayVisible: () => ipcRenderer.invoke(IPC.isOverlayVisible) as Promise<boolean>,
+  toggleOverlay: (overlayId) =>
+    ipcRenderer.invoke(IPC.toggleOverlay, overlayId) as Promise<boolean>,
+  showOverlay: (overlayId) =>
+    ipcRenderer.invoke(IPC.showOverlay, overlayId) as Promise<boolean>,
+  hideOverlay: (overlayId) =>
+    ipcRenderer.invoke(IPC.hideOverlay, overlayId) as Promise<boolean>,
+  isOverlayVisible: (overlayId) =>
+    ipcRenderer.invoke(IPC.isOverlayVisible, overlayId) as Promise<boolean>,
   openSettings: () => ipcRenderer.invoke(IPC.openSettings) as Promise<void>,
-  resetOverlayPosition: () =>
-    ipcRenderer.invoke(IPC.resetOverlayPosition) as Promise<AppSettings>,
+  resetOverlayPosition: (overlayId) =>
+    ipcRenderer.invoke(IPC.resetOverlayPosition, overlayId) as Promise<AppSettings>,
   openDataFolder: () => ipcRenderer.invoke(IPC.openDataFolder) as Promise<void>,
   quit: () => ipcRenderer.invoke(IPC.quit) as Promise<void>,
   onMessage: (callback) => {

@@ -107,7 +107,9 @@ export class DemoService {
         return
       }
       this.tick += 1
-      if (this.tick % 6 === 0) {
+      // Un messaggio della chat condivisa ogni 4 messaggi circa, così la
+      // funzione si nota anche nella demo.
+      if (this.tick % 4 === 0) {
         this.emitSharedChatDemo(1)
       } else {
         this.emitOne()

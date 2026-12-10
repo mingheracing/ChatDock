@@ -2,31 +2,30 @@ import { globalShortcut } from 'electron'
 import type { ShortcutAction, ShortcutsStatus } from '../shared/types'
 
 export interface ShortcutActions {
-  toggleEditMode: () => void
+  /** Rende tutti gli overlay neri oppure trasparenti. */
+  toggleAllOverlaysMode: () => void
+  /** Mostra o nasconde tutti gli overlay. */
   toggleOverlay: () => void
+  /** Mostra o nasconde un singolo overlay (1, 2 o 3). */
+  toggleOverlayById: (id: number) => void
   openSettings: () => void
 }
 
 const ACCELERATORS: Record<ShortcutAction, string> = {
   editMode: 'Control+Alt+E',
   toggleOverlay: 'Control+Alt+H',
-  openSettings: 'Control+Alt+S'
+  openSettings: 'Control+Alt+S',
+  overlay1: 'Control+Alt+1',
+  overlay2: 'Control+Alt+2',
+  overlay3: 'Control+Alt+3'
 }
 
 export function emptyShortcutsStatus(): ShortcutsStatus {
-  return {
-    editMode: { action: 'editMode', accelerator: ACCELERATORS.editMode, registered: false },
-    toggleOverlay: {
-      action: 'toggleOverlay',
-      accelerator: ACCELERATORS.toggleOverlay,
-      registered: false
-    },
-    openSettings: {
-      action: 'openSettings',
-      accelerator: ACCELERATORS.openSettings,
-      registered: false
-    }
+  const status = {} as ShortcutsStatus
+  for (const action of Object.keys(ACCELERATORS) as ShortcutAction[]) {
+    status[action] = { action, accelerator: ACCELERATORS[action], registered: false }
   }
+  return status
 }
 
 export class ShortcutManager {
@@ -38,9 +37,12 @@ export class ShortcutManager {
     this.unregister()
 
     const handlers: Record<ShortcutAction, () => void> = {
-      editMode: this.actions.toggleEditMode,
+      editMode: this.actions.toggleAllOverlaysMode,
       toggleOverlay: this.actions.toggleOverlay,
-      openSettings: this.actions.openSettings
+      openSettings: this.actions.openSettings,
+      overlay1: () => this.actions.toggleOverlayById(1),
+      overlay2: () => this.actions.toggleOverlayById(2),
+      overlay3: () => this.actions.toggleOverlayById(3)
     }
 
     for (const action of Object.keys(ACCELERATORS) as ShortcutAction[]) {

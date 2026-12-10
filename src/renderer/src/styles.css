@@ -989,6 +989,105 @@ kbd {
   font-size: 12.5px;
 }
 
+.select-input {
+  flex: 0 0 auto;
+  min-width: 108px;
+  padding: 7px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  background: #101014;
+  color: #e6e6ec;
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.select-input:focus {
+  border-color: transparent;
+  outline: 2px solid rgba(145, 70, 255, 0.5);
+  outline-offset: 1px;
+}
+
+.select-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.overlay-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 13px;
+}
+
+.overlay-row {
+  padding: 12px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.overlay-row.is-empty {
+  border-style: dashed;
+  opacity: 0.72;
+}
+
+.overlay-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.overlay-row-title {
+  color: #ededf2;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.overlay-row-platforms {
+  margin-top: 3px;
+  color: #9a9aa6;
+  font-size: 10.5px;
+}
+
+.overlay-row .button-row {
+  margin-top: 10px;
+}
+
+.overlay-row .card-note {
+  margin-top: 8px;
+}
+
+.appearance-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 11px 0 2px;
+}
+
+.appearance-tab {
+  padding: 5px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #b9b9c4;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.appearance-tab:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #e6e6ec;
+}
+
+.appearance-tab.is-active {
+  border-color: rgba(145, 70, 255, 0.5);
+  background: rgba(145, 70, 255, 0.18);
+  color: #eadcff;
+}
+
 @media (max-width: 720px) {
   .settings-shell {
     padding: 22px 16px 30px;

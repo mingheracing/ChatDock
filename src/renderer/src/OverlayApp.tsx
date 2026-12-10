@@ -79,10 +79,13 @@ function computeResize(
   }
 }
 
-export function OverlayApp(): React.JSX.Element {
+interface OverlayAppProps {
+  overlayId: number
+}
+
+export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [editMode, setEditMode] = useState(false)
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
   const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
   const [youtube, setYouTube] = useState<YouTubeStatus | null>(null)
@@ -91,21 +94,37 @@ export function OverlayApp(): React.JSX.Element {
   const listRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
   const durationRef = useRef(FALLBACK_APPEARANCE.messageDurationSeconds)
+  const platformsRef = useRef<string>('')
+  const platformsKeyRef = useRef<string>('')
+
+  const slot = settings?.overlays.find((item) => item.id === overlayId) ?? null
+  const appearance = slot?.appearance ?? FALLBACK_APPEARANCE
+  const platformList = slot?.platforms ?? []
+  const platformsKey = platformList.join(',')
+  const editMode = slot?.mode === 'window'
+  const activeOverlays = settings?.overlays.filter((item) => item.platforms.length > 0) ?? []
+  const windowTitle = activeOverlays.length > 1 ? `Chat Unificata ${overlayId}` : 'Chat Unificata'
+
+  useEffect(() => {
+    platformsRef.current = platformsKey
+  }, [platformsKey])
 
   const demoMode = settings?.demoMode ?? true
-  const appearance = settings?.appearance ?? FALLBACK_APPEARANCE
+  const showTwitch = platformList.includes('twitch')
+  const showYouTube = platformList.includes('youtube')
+  const showTikTok = platformList.includes('tiktok')
   const anyLive =
-    (twitch?.state === 'connected' && twitch.live) ||
-    (youtube?.state === 'connected' && youtube.live) ||
-    (tiktok?.state === 'connected' && tiktok.live)
+    (showTwitch && twitch?.state === 'connected' && twitch.live) ||
+    (showYouTube && youtube?.state === 'connected' && youtube.live) ||
+    (showTikTok && tiktok?.state === 'connected' && tiktok.live)
   const anyConnecting =
-    twitch?.state === 'connecting' ||
-    youtube?.state === 'connecting' ||
-    tiktok?.state === 'connecting'
+    (showTwitch && twitch?.state === 'connecting') ||
+    (showYouTube && youtube?.state === 'connecting') ||
+    (showTikTok && tiktok?.state === 'connecting')
   const anyConnected =
-    twitch?.state === 'connected' ||
-    youtube?.state === 'connected' ||
-    tiktok?.state === 'connected'
+    (showTwitch && twitch?.state === 'connected') ||
+    (showYouTube && youtube?.state === 'connected') ||
+    (showTikTok && tiktok?.state === 'connected')
   const statusLabel = anyLive
     ? 'Live'
     : anyConnecting
@@ -124,45 +143,46 @@ export function OverlayApp(): React.JSX.Element {
   }, [])
 
   useEffect(() => {
-    document.title = 'Chat Unificata'
+    document.title = windowTitle
+  }, [windowTitle])
+
+  useEffect(() => {
     let mounted = true
 
     void (async () => {
       try {
-        const [
-          loadedSettings,
-          recent,
-          loadedEditMode,
-          loadedShortcuts,
-          loadedTwitch,
-          loadedYouTube,
-          loadedTikTok
-        ] = await Promise.all([
-          window.api.getSettings(),
-          window.api.getRecentMessages(),
-          window.api.getEditMode(),
-          window.api.getShortcuts(),
-          window.api.getTwitchStatus(),
-          window.api.getYouTubeStatus(),
-          window.api.getTikTokStatus()
-        ])
+        const [loadedSettings, recent, loadedShortcuts, loadedTwitch, loadedYouTube, loadedTikTok] =
+          await Promise.all([
+            window.api.getSettings(),
+            window.api.getRecentMessages(),
+            window.api.getShortcuts(),
+            window.api.getTwitchStatus(),
+            window.api.getYouTubeStatus(),
+            window.api.getTikTokStatus()
+          ])
         if (!mounted) {
           return
         }
-        durationRef.current = loadedSettings.appearance.messageDurationSeconds
-        const cutoff = Date.now() - durationRef.current * 1000
+        const loadedSlot = loadedSettings.overlays.find((item) => item.id === overlayId)
+        const platforms = loadedSlot?.platforms ?? []
+        const duration = loadedSlot?.appearance.messageDurationSeconds ?? FALLBACK_APPEARANCE.messageDurationSeconds
+        durationRef.current = duration
+        platformsRef.current = platforms.join(',')
+        platformsKeyRef.current = platforms.join(',')
+        const cutoff = Date.now() - duration * 1000
         setSettings(loadedSettings)
-        setEditMode(loadedEditMode)
         setShortcuts(loadedShortcuts)
         setTwitch(loadedTwitch)
         setYouTube(loadedYouTube)
         setTikTok(loadedTikTok)
         setMessages(
-          recent.filter((message) => message.timestamp >= cutoff).slice(-MAX_RENDERED)
+          recent
+            .filter((message) => platforms.includes(message.platform) && message.timestamp >= cutoff)
+            .slice(-MAX_RENDERED)
         )
         requestAnimationFrame(scrollToBottom)
-        if (loadedEditMode) {
-          setBounds(await window.api.getOverlayBounds())
+        if (loadedSlot?.mode === 'window') {
+          setBounds(await window.api.getOverlayBounds(overlayId))
         }
       } catch (error) {
         console.error('Impossibile caricare le impostazioni dell’overlay.', error)
@@ -170,6 +190,9 @@ export function OverlayApp(): React.JSX.Element {
     })()
 
     const offMessage = window.api.onMessage((message) => {
+      if (!platformsRef.current.split(',').includes(message.platform)) {
+        return
+      }
       setMessages((current) => {
         const cutoff = Date.now() - durationRef.current * 1000
         if (current.some((item) => item.id === message.id)) {
@@ -195,13 +218,46 @@ export function OverlayApp(): React.JSX.Element {
     })
 
     const offSettings = window.api.onSettingsChanged((payload) => {
-      durationRef.current = payload.settings.appearance.messageDurationSeconds
+      const nextSlot = payload.settings.overlays.find((item) => item.id === overlayId)
+      if (!nextSlot) {
+        return
+      }
+      const nextPlatforms = nextSlot.platforms
+      const nextKey = nextPlatforms.join(',')
+      const platformsChanged = nextKey !== platformsKeyRef.current
+      durationRef.current = nextSlot.appearance.messageDurationSeconds
+      platformsRef.current = nextKey
+      platformsKeyRef.current = nextKey
       setSettings(payload.settings)
-      setEditMode(payload.editMode)
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
       setYouTube(payload.youtube)
       setTikTok(payload.tiktok)
+
+      if (platformsChanged) {
+        const cutoff = Date.now() - nextSlot.appearance.messageDurationSeconds * 1000
+        void window.api.getRecentMessages().then((recent) => {
+          setMessages((current) => {
+            const byId = new Map<string, ChatMessage>()
+            for (const message of recent) {
+              if (nextPlatforms.includes(message.platform) && message.timestamp >= cutoff) {
+                byId.set(message.id, message)
+              }
+            }
+            for (const message of current) {
+              if (nextPlatforms.includes(message.platform) && message.timestamp >= cutoff) {
+                byId.set(message.id, message)
+              }
+            }
+            const next = [...byId.values()].sort((a, b) => a.timestamp - b.timestamp)
+            return next.slice(-MAX_RENDERED)
+          })
+        })
+      } else {
+        setMessages((current) =>
+          current.filter((message) => nextPlatforms.includes(message.platform))
+        )
+      }
     })
 
     return () => {
@@ -212,7 +268,7 @@ export function OverlayApp(): React.JSX.Element {
       offClear()
       offSettings()
     }
-  }, [scrollToBottom])
+  }, [overlayId, scrollToBottom])
 
   useEffect(() => {
     durationRef.current = appearance.messageDurationSeconds
@@ -242,7 +298,7 @@ export function OverlayApp(): React.JSX.Element {
       return
     }
     let active = true
-    void window.api.getOverlayBounds().then((value) => {
+    void window.api.getOverlayBounds(overlayId).then((value) => {
       if (active) {
         setBounds(value)
       }
@@ -250,7 +306,7 @@ export function OverlayApp(): React.JSX.Element {
     return () => {
       active = false
     }
-  }, [editMode])
+  }, [editMode, overlayId])
 
   const handleScroll = (): void => {
     const element = listRef.current
@@ -261,13 +317,9 @@ export function OverlayApp(): React.JSX.Element {
     stickToBottom.current = distance < 48
   }
 
-  const setEditModeAndFocus = async (enabled: boolean): Promise<void> => {
+  const makeTransparent = async (): Promise<void> => {
     try {
-      const next = await window.api.setEditMode(enabled)
-      setEditMode(next)
-      if (next) {
-        setBounds(await window.api.getOverlayBounds())
-      }
+      setSettings(await window.api.setOverlayMode(overlayId, 'transparent'))
     } catch (error) {
       console.error('Impossibile cambiare la modalità dell’overlay.', error)
     }
@@ -277,12 +329,12 @@ export function OverlayApp(): React.JSX.Element {
     if (!settings) {
       return
     }
-    const fontSize = clamp(settings.appearance.fontSize + delta, 12, 56)
-    if (fontSize === settings.appearance.fontSize) {
+    const fontSize = clamp(appearance.fontSize + delta, 12, 56)
+    if (fontSize === appearance.fontSize) {
       return
     }
     try {
-      setSettings(await window.api.updateAppearance({ fontSize }))
+      setSettings(await window.api.updateAppearance(overlayId, { fontSize }))
     } catch (error) {
       console.error('Impossibile cambiare la dimensione del testo.', error)
     }
@@ -330,7 +382,7 @@ export function OverlayApp(): React.JSX.Element {
           frame = 0
           if (latest) {
             setBounds(latest)
-            void window.api.setOverlayBounds(latest)
+            void window.api.setOverlayBounds(overlayId, latest)
           }
         })
       }
@@ -343,7 +395,7 @@ export function OverlayApp(): React.JSX.Element {
         cleanup()
         if (latest) {
           setBounds(latest)
-          void window.api.setOverlayBounds(latest)
+          void window.api.setOverlayBounds(overlayId, latest)
         }
       }
 
@@ -357,12 +409,12 @@ export function OverlayApp(): React.JSX.Element {
       window.addEventListener('pointerup', onUp)
       window.addEventListener('pointercancel', onUp)
 
-      void window.api.getOverlayBounds().then((value) => {
+      void window.api.getOverlayBounds(overlayId).then((value) => {
         start = value
         setBounds(value)
       })
     },
-    [editMode]
+    [editMode, overlayId]
   )
 
   const shellStyle = {
@@ -374,7 +426,7 @@ export function OverlayApp(): React.JSX.Element {
     <div className={`overlay-stage${editMode ? ' is-editing' : ''}`}>
       <div className={`overlay-shell${editMode ? ' is-editing' : ''}`} style={shellStyle}>
         <header className="overlay-header">
-          <div className="overlay-title">Chat Unificata</div>
+          <div className="overlay-title">{windowTitle}</div>
           <div className="header-actions">
             <span className="overlay-status">{statusLabel}</span>
             {editMode ? (
@@ -382,7 +434,7 @@ export function OverlayApp(): React.JSX.Element {
                 <IconButton
                   label="Rendi trasparente"
                   title="Rendi trasparente (Ctrl+Alt+E)"
-                  onClick={() => void setEditModeAndFocus(false)}
+                  onClick={() => void makeTransparent()}
                 >
                   <EyeOffIcon />
                 </IconButton>
@@ -396,9 +448,9 @@ export function OverlayApp(): React.JSX.Element {
                 </IconButton>
                 <IconButton
                   label="Chiudi overlay"
-                  title="Chiudi l’overlay (l’app resta nella tray)"
+                  title="Chiudi questo overlay (l’app resta nella tray)"
                   onClick={() => {
-                    void window.api.hideOverlay()
+                    void window.api.hideOverlay(overlayId)
                   }}
                 >
                   <CloseIcon />
@@ -432,7 +484,7 @@ export function OverlayApp(): React.JSX.Element {
             <IconButton
               label="Torna trasparente"
               className="edit-done"
-              onClick={() => void setEditModeAndFocus(false)}
+              onClick={() => void makeTransparent()}
             >
               <CheckIcon />
             </IconButton>
@@ -445,7 +497,7 @@ export function OverlayApp(): React.JSX.Element {
           onScroll={handleScroll}
           role="log"
           aria-live="polite"
-          aria-label="Messaggi della chat unificata"
+          aria-label="Messaggi della chat"
         >
           {messages.length === 0 ? (
             <div className="empty-state">

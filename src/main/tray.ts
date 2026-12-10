@@ -1,12 +1,22 @@
 import { Menu, Tray, nativeImage } from 'electron'
+import type { MenuItemConstructorOptions } from 'electron'
+import { PLATFORM_META } from '../shared/constants'
+import type { Platform } from '../shared/types'
 import { resourcePath } from './paths'
 
+export interface TrayOverlayInfo {
+  id: number
+  platforms: Platform[]
+  visible: boolean
+}
+
 export interface TrayActions {
-  toggleOverlay: () => void
+  overlays: () => TrayOverlayInfo[]
+  toggleOverlay: (id?: number) => void
+  isWindowMode: () => boolean
+  toggleAllOverlayModes: () => void
   isDemoMode: () => boolean
   setDemoMode: (enabled: boolean) => void
-  isEditMode: () => boolean
-  setEditMode: (enabled: boolean) => void
   isExcludeFromCapture: () => boolean
   setExcludeFromCapture: (enabled: boolean) => void
   openSettings: () => void
@@ -37,16 +47,32 @@ export class TrayController {
       return
     }
 
+    const overlayItems: MenuItemConstructorOptions[] = this.actions
+      .overlays()
+      .filter((overlay) => overlay.platforms.length > 0)
+      .map((overlay) => ({
+        label: `Overlay ${overlay.id} · ${overlay.platforms
+          .map((platform) => PLATFORM_META[platform].label)
+          .join(' + ')}`,
+        type: 'checkbox',
+        checked: overlay.visible,
+        click: () => this.actions.toggleOverlay(overlay.id)
+      }))
+
     const menu = Menu.buildFromTemplate([
       {
-        label: 'Mostra/Nascondi overlay  (Ctrl+Alt+H)',
+        label: 'Mostra/Nascondi tutti gli overlay  (Ctrl+Alt+H)',
         click: () => this.actions.toggleOverlay()
       },
+      ...(overlayItems.length > 0
+        ? [{ type: 'separator' } as MenuItemConstructorOptions, ...overlayItems]
+        : []),
+      { type: 'separator' },
       {
-        label: 'Modalità finestra  (Ctrl+Alt+E)',
+        label: 'Finestra nera (tutti)  (Ctrl+Alt+E)',
         type: 'checkbox',
-        checked: this.actions.isEditMode(),
-        click: (item) => this.actions.setEditMode(item.checked)
+        checked: this.actions.isWindowMode(),
+        click: () => this.actions.toggleAllOverlayModes()
       },
       {
         label: 'Nascondi dalla cattura schermo',

@@ -42,7 +42,7 @@ async function fetchJson(url: string): Promise<unknown | null> {
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
     const response = await fetch(url, {
-      headers: { 'User-Agent': 'StreamChatOverlay/0.7.1' },
+      headers: { 'User-Agent': 'StreamChatOverlay/0.8.0' },
       signal: controller.signal
     })
     if (!response.ok) {

@@ -9,6 +9,9 @@ import type {
   ChatMessage,
   OverlayAppearance,
   OverlayBounds,
+  OverlayMode,
+  OverlayRuntimeState,
+  Platform,
   ShortcutsStatus,
   TikTokStatus,
   TwitchStatus,
@@ -31,10 +34,12 @@ export interface IpcDependencies {
   youtube: YouTubeService
   tiktok: TikTokService
   setDemoMode: (enabled: boolean) => AppSettings
-  setEditMode: (enabled: boolean) => boolean
   setExcludeFromCapture: (enabled: boolean) => AppSettings
   setTwitchSharedChatIcons: (enabled: boolean) => AppSettings
-  updateAppearance: (patch: Partial<OverlayAppearance>) => AppSettings
+  setPlatformOverlay: (platform: Platform, overlayId: number) => AppSettings
+  updateAppearance: (overlayId: number, patch: Partial<OverlayAppearance>) => AppSettings
+  setOverlayMode: (overlayId: number, mode: OverlayMode) => AppSettings
+  resetOverlayPosition: (overlayId: number) => AppSettings
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>
   disconnectTwitch: () => Promise<TwitchStatus>
@@ -104,6 +109,36 @@ function parseTikTokUsername(value: unknown): string {
     )
   }
   return normalized
+}
+
+const PLATFORM_VALUES: Platform[] = ['twitch', 'youtube', 'tiktok']
+
+function parsePlatform(value: unknown): Platform {
+  if (typeof value !== 'string' || !PLATFORM_VALUES.includes(value as Platform)) {
+    throw new Error('Piattaforma non valida.')
+  }
+  return value as Platform
+}
+
+function parseOverlayId(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 3) {
+    throw new Error('Overlay non valido: usa 1, 2 oppure 3.')
+  }
+  return value
+}
+
+function parseOptionalOverlayId(value: unknown): number | undefined {
+  if (value === undefined || value === null) {
+    return undefined
+  }
+  return parseOverlayId(value)
+}
+
+function parseOverlayMode(value: unknown): OverlayMode {
+  if (value !== 'transparent' && value !== 'window') {
+    throw new Error('Modalità overlay non valida.')
+  }
+  return value
 }
 
 function parseClipboardText(value: unknown): string {
@@ -220,20 +255,26 @@ export function registerIpc(dependencies: IpcDependencies): void {
     dependencies.setTwitchSharedChatIcons(requireBoolean(enabled))
   )
 
-  handle(IPC.updateAppearance, (patch): AppSettings =>
-    dependencies.updateAppearance(parseAppearancePatch(patch))
+  handle(IPC.setPlatformOverlay, (platform, overlayId): AppSettings =>
+    dependencies.setPlatformOverlay(parsePlatform(platform), parseOverlayId(overlayId))
   )
 
-  handle(IPC.getEditMode, (): boolean => dependencies.windows.getEditMode())
-
-  handle(IPC.setEditMode, (enabled): boolean =>
-    dependencies.setEditMode(requireBoolean(enabled))
+  handle(IPC.updateAppearance, (overlayId, patch): AppSettings =>
+    dependencies.updateAppearance(parseOverlayId(overlayId), parseAppearancePatch(patch))
   )
 
-  handle(IPC.getOverlayBounds, (): OverlayBounds => dependencies.windows.getOverlayBounds())
+  handle(IPC.getOverlayStates, (): OverlayRuntimeState[] => dependencies.windows.getOverlayStates())
 
-  handle(IPC.setOverlayBounds, (bounds): OverlayBounds =>
-    dependencies.windows.setOverlayBounds(parseBounds(bounds))
+  handle(IPC.setOverlayMode, (overlayId, mode): AppSettings =>
+    dependencies.setOverlayMode(parseOverlayId(overlayId), parseOverlayMode(mode))
+  )
+
+  handle(IPC.getOverlayBounds, (overlayId): OverlayBounds =>
+    dependencies.windows.getOverlayBounds(parseOverlayId(overlayId))
+  )
+
+  handle(IPC.setOverlayBounds, (overlayId, bounds): OverlayBounds =>
+    dependencies.windows.setOverlayBounds(parseOverlayId(overlayId), parseBounds(bounds))
   )
 
   handle(IPC.getShortcuts, (): ShortcutsStatus => dependencies.shortcuts.getStatus())
@@ -272,35 +313,35 @@ export function registerIpc(dependencies: IpcDependencies): void {
     clipboard.writeText(parseClipboardText(text))
   })
 
-  handle(IPC.toggleOverlay, (): boolean => {
-    const visible = dependencies.windows.toggleOverlay()
+  handle(IPC.toggleOverlay, (overlayId): boolean => {
+    const visible = dependencies.windows.toggleOverlay(parseOptionalOverlayId(overlayId))
     dependencies.notifySettingsChanged()
     return visible
   })
 
-  handle(IPC.showOverlay, (): boolean => {
-    dependencies.windows.showOverlay()
+  handle(IPC.showOverlay, (overlayId): boolean => {
+    dependencies.windows.showOverlay(parseOptionalOverlayId(overlayId))
     dependencies.notifySettingsChanged()
     return true
   })
 
-  handle(IPC.hideOverlay, (): boolean => {
-    dependencies.windows.hideOverlay()
+  handle(IPC.hideOverlay, (overlayId): boolean => {
+    dependencies.windows.hideOverlay(parseOptionalOverlayId(overlayId))
     dependencies.notifySettingsChanged()
     return false
   })
 
-  handle(IPC.isOverlayVisible, (): boolean => dependencies.windows.isOverlayVisible())
+  handle(IPC.isOverlayVisible, (overlayId): boolean =>
+    dependencies.windows.isOverlayVisible(parseOptionalOverlayId(overlayId))
+  )
 
   handle(IPC.openSettings, (): void => {
     dependencies.windows.openSettings()
   })
 
-  handle(IPC.resetOverlayPosition, (): AppSettings => {
-    const settings = dependencies.windows.resetOverlayPosition()
-    dependencies.notifySettingsChanged()
-    return settings
-  })
+  handle(IPC.resetOverlayPosition, (overlayId): AppSettings =>
+    dependencies.resetOverlayPosition(parseOverlayId(overlayId))
+  )
 
   handle(IPC.openDataFolder, async (): Promise<void> => {
     const error = await shell.openPath(app.getPath('userData'))
