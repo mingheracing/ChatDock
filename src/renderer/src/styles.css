@@ -1008,6 +1008,24 @@ body.settings-window ::-webkit-scrollbar-track {
   background: var(--dim);
 }
 
+.update-progress {
+  width: 100%;
+  max-width: 240px;
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.update-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 200ms ease;
+}
+
 .status-pill.is-connected {
   border-color: rgba(88, 214, 141, 0.35);
   color: var(--ok);

@@ -24,6 +24,7 @@ import { emptyShortcutsStatus, ShortcutManager } from './shortcuts'
 import { runSmokeTest } from './smoke'
 import { TrayController } from './tray'
 import { TwitchService } from './twitch/service'
+import { UpdateManager } from './updater'
 import { WindowManager } from './windows'
 import { YouTubeService } from './youtube/service'
 import { TikTokService } from './tiktok/service'
@@ -93,6 +94,7 @@ if (!gotSingleInstanceLock) {
   let windows: WindowManager
   let shortcuts: ShortcutManager
   let tray: TrayController
+  let updater: UpdateManager
   let twitch: TwitchService | null = null
   let youtube: YouTubeService | null = null
   let tiktok: TikTokService | null = null
@@ -425,6 +427,7 @@ if (!gotSingleInstanceLock) {
     demo?.stop()
     shortcuts?.unregister()
     tray?.destroy()
+    updater?.stop()
     if (windows) {
       windows.quit()
     } else {
@@ -455,6 +458,7 @@ if (!gotSingleInstanceLock) {
     demo?.stop()
     shortcuts?.unregister()
     tray?.destroy()
+    updater?.stop()
   })
 
   app.on('web-contents-created', (_event, contents) => {
@@ -470,6 +474,9 @@ if (!gotSingleInstanceLock) {
       chatStore = new ChatStore()
       activityStore = new ActivityStore()
       windows = new WindowManager(config, () => notifySettingsChanged())
+      updater = new UpdateManager((state) => {
+        windows.sendToAll(IPC.updateState, state)
+      })
       demo = new DemoService(
         (message) => {
           if (chatStore.add(message)) {
@@ -655,6 +662,9 @@ if (!gotSingleInstanceLock) {
         setTikTokUsername,
         connectTikTok,
         disconnectTikTok,
+        getUpdateState: () => updater.getState(),
+        checkForUpdates: () => updater.check(),
+        installUpdate: () => updater.install(),
         notifySettingsChanged,
         quit
       })
@@ -662,6 +672,7 @@ if (!gotSingleInstanceLock) {
       windows.syncOverlays()
       windows.syncActivity()
       tray.create()
+      updater.start()
 
       if (config.get().demoMode) {
         demo.start()

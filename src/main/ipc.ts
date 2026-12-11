@@ -20,6 +20,7 @@ import type {
   ShortcutsStatus,
   TikTokStatus,
   TwitchStatus,
+  UpdateState,
   YouTubeStatus
 } from '../shared/types'
 import type { ActivityStore } from './activity-store'
@@ -61,6 +62,9 @@ export interface IpcDependencies {
   setTikTokUsername: (username: string) => Promise<TikTokStatus>
   connectTikTok: () => Promise<TikTokStatus>
   disconnectTikTok: () => Promise<TikTokStatus>
+  getUpdateState: () => UpdateState
+  checkForUpdates: () => Promise<UpdateState>
+  installUpdate: () => void
   notifySettingsChanged: () => void
   quit: () => void
 }
@@ -466,6 +470,14 @@ export function registerIpc(dependencies: IpcDependencies): void {
     if (error) {
       throw new Error(error)
     }
+  })
+
+  handle(IPC.getUpdateState, (): UpdateState => dependencies.getUpdateState())
+
+  handle(IPC.checkForUpdates, (): Promise<UpdateState> => dependencies.checkForUpdates())
+
+  handle(IPC.installUpdate, (): void => {
+    dependencies.installUpdate()
   })
 
   handle(IPC.quit, (): void => {

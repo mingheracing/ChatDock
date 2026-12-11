@@ -3,7 +3,15 @@ import type { ActivityKind, Platform } from './types'
 export const APP_NAME = 'ChatDock'
 export const APP_FULL_NAME = 'ChatDock - MultiChat Overlay'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '0.10.0'
+export const APP_VERSION = '0.11.0'
+// Repository GitHub pubblico da cui l'app scarica gli aggiornamenti.
+// Va cambiato qui e in electron-builder.yml quando si crea il repository.
+// Finché il nome resta quello di esempio l'app non contatta Internet.
+export const UPDATE_REPO = {
+  owner: 'YOUR-GITHUB-NAME',
+  repo: 'ChatDock'
+} as const
+export const UPDATE_REPO_PLACEHOLDER_OWNER = 'YOUR-GITHUB-NAME'
 // Vecchi nomi usati per la cartella dati: servono a importare la configurazione
 // salvata prima del cambio nome, così l'utente non perde le impostazioni.
 export const LEGACY_APP_NAMES = ['Chat Unificata']
@@ -111,5 +119,9 @@ export const IPC = {
   openSettings: 'settings:open',
   resetOverlayPosition: 'overlay:reset-position',
   openDataFolder: 'app:open-data-folder',
-  quit: 'app:quit'
+  quit: 'app:quit',
+  getUpdateState: 'updates:get-state',
+  checkForUpdates: 'updates:check',
+  installUpdate: 'updates:install',
+  updateState: 'updates:state'
 } as const

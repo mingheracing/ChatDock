@@ -12,6 +12,7 @@ import type {
   ShortcutsStatus,
   TikTokStatus,
   TwitchStatus,
+  UpdateState,
   YouTubeStatus
 } from '../../shared/types'
 import {
@@ -207,6 +208,27 @@ function StatusPill({ state, text }: { state: string; text: string }): React.JSX
   )
 }
 
+function updateStatusPill(state: UpdateState | null): { tone: string; text: string } {
+  switch (state?.phase) {
+    case 'idle':
+      return { tone: 'connected', text: 'Pronto' }
+    case 'checking':
+      return { tone: 'connecting', text: 'Controllo…' }
+    case 'available':
+      return { tone: 'connecting', text: 'Download…' }
+    case 'downloading':
+      return { tone: 'connecting', text: `${state.percent}%` }
+    case 'downloaded':
+      return { tone: 'connected', text: 'Da installare' }
+    case 'up-to-date':
+      return { tone: 'connected', text: 'Aggiornato' }
+    case 'error':
+      return { tone: 'error', text: 'Non riuscito' }
+    default:
+      return { tone: 'disconnected', text: 'Non attivi' }
+  }
+}
+
 export function SettingsApp(): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [info, setInfo] = useState<AppInfo | null>(null)
@@ -229,6 +251,9 @@ export function SettingsApp(): React.JSX.Element {
   const [tiktokDirty, setTiktokDirty] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [update, setUpdate] = useState<UpdateState | null>(null)
+  const [updateBusy, setUpdateBusy] = useState(false)
+  const [updateLater, setUpdateLater] = useState(false)
   const pendingAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
   const appearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingActivityAppearance = useRef<Partial<OverlayAppearance>>({})
@@ -248,7 +273,8 @@ export function SettingsApp(): React.JSX.Element {
           loadedTwitch,
           loadedYouTube,
           loadedTikTok,
-          loadedActivityVisible
+          loadedActivityVisible,
+          loadedUpdate
         ] = await Promise.all([
           window.api.getSettings(),
           window.api.getAppInfo(),
@@ -257,7 +283,8 @@ export function SettingsApp(): React.JSX.Element {
           window.api.getTwitchStatus(),
           window.api.getYouTubeStatus(),
           window.api.getTikTokStatus(),
-          window.api.isActivityVisible()
+          window.api.isActivityVisible(),
+          window.api.getUpdateState()
         ])
         if (!mounted) {
           return
@@ -270,6 +297,7 @@ export function SettingsApp(): React.JSX.Element {
         setYouTube(loadedYouTube)
         setTikTok(loadedTikTok)
         setActivityVisible(loadedActivityVisible)
+        setUpdate(loadedUpdate)
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : String(loadError))
       }
@@ -285,9 +313,14 @@ export function SettingsApp(): React.JSX.Element {
       setTikTok(payload.tiktok)
     })
 
+    const offUpdate = window.api.onUpdateState((state) => {
+      setUpdate(state)
+    })
+
     return () => {
       mounted = false
       offSettings()
+      offUpdate()
       if (appearanceTimer.current) {
         clearTimeout(appearanceTimer.current)
         appearanceTimer.current = null
@@ -627,6 +660,22 @@ export function SettingsApp(): React.JSX.Element {
     await updateSettings(() => window.api.setLanguage(language))
   }
 
+  const checkUpdates = async (): Promise<void> => {
+    setUpdateBusy(true)
+    setError(null)
+    try {
+      setUpdate(await window.api.checkForUpdates())
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : String(updateError))
+    } finally {
+      setUpdateBusy(false)
+    }
+  }
+
+  const installUpdate = (): void => {
+    void window.api.installUpdate()
+  }
+
   // Due disposizioni rapide: tutte le chat insieme oppure una per finestra.
   const applyPreset = async (mode: 'together' | 'separate'): Promise<void> => {
     setBusy(true)
@@ -752,6 +801,7 @@ export function SettingsApp(): React.JSX.Element {
     (settings.overlays.find((slot) => slot.id === 1)?.platforms.length ?? 0) === 3
   const arrangementSeparate =
     activeOverlays.length === 3 && activeOverlays.every((slot) => slot.platforms.length === 1)
+  const updatePill = updateStatusPill(update)
 
   return (
     <div className="settings-app">
@@ -1698,6 +1748,78 @@ export function SettingsApp(): React.JSX.Element {
                     Apri cartella dati
                   </button>
                 </div>
+              </section>
+
+              <section className="panel">
+                <div className="panel-head">
+                  <h2>Aggiornamenti</h2>
+                  <StatusPill state={updatePill.tone} text={updatePill.text} />
+                </div>
+                <div className="setting-list">
+                  <div className="setting-row">
+                    <div className="setting-row-text">
+                      <div className="setting-title">Versione installata</div>
+                      <p className="setting-note">
+                        {update?.message ?? `Versione ${info.version}.`}
+                        {update?.lastCheck
+                          ? ` Ultimo controllo: ${new Date(update.lastCheck).toLocaleString(
+                              'it-IT',
+                              {
+                                day: '2-digit',
+                                month: '2-digit',
+                                hour: '2-digit',
+                                minute: '2-digit'
+                              }
+                            )}.`
+                          : ''}
+                      </p>
+                      {update?.phase === 'downloading' ? (
+                        <div className="update-progress" aria-hidden="true">
+                          <span style={{ width: `${update.percent}%` }} />
+                        </div>
+                      ) : null}
+                    </div>
+                    {update?.canInstall && !updateLater ? (
+                      <div className="button-row">
+                        <button className="button primary" onClick={installUpdate}>
+                          Riavvia e installa
+                        </button>
+                        <button className="button" onClick={() => setUpdateLater(true)}>
+                          Più tardi
+                        </button>
+                      </div>
+                    ) : update?.canInstall ? (
+                      <button className="button" onClick={() => setUpdateLater(false)}>
+                        Installa ora
+                      </button>
+                    ) : (
+                      <button
+                        className="button"
+                        disabled={!update?.canCheck || updateBusy}
+                        onClick={() => void checkUpdates()}
+                      >
+                        Cerca aggiornamenti
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {update?.canInstall && updateLater ? (
+                  <p className="panel-note">
+                    Nessuna fretta: l’aggiornamento resta pronto e si installa solo quando premi
+                    «Installa ora». Chiudere l’app non installa nulla.
+                  </p>
+                ) : null}
+                <p className="panel-note">
+                  L’app controlla gli aggiornamenti all’avvio e ogni 4 ore, solo sul repository
+                  GitHub pubblico. Nessun dato personale viene inviato: chiede soltanto qual è
+                  l’ultima versione disponibile.
+                </p>
+                {update?.phase === 'error' ? (
+                  <p className="panel-note">
+                    Controlla la connessione a Internet e riprova. Se il problema continua, puoi
+                    installare a mano la nuova versione scaricandola dal sito.
+                  </p>
+                ) : null}
               </section>
 
               <section className="panel">

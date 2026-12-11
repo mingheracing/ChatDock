@@ -151,6 +151,18 @@ export async function runSmokeTest(
     const apiType = (await overlay.webContents.executeJavaScript(
       'typeof window.api'
     )) as string
+    const updateState = (await overlay.webContents.executeJavaScript(
+      'window.api.getUpdateState()'
+    )) as { phase: string; canCheck: boolean; currentVersion: string; message: string | null }
+    const updateCheckState = (await overlay.webContents.executeJavaScript(
+      'window.api.checkForUpdates()'
+    )) as { phase: string; canCheck: boolean }
+    // In sviluppo l'aggiornamento è disattivato: nessuna richiesta di rete.
+    const updateOk =
+      updateState.phase === 'disabled' &&
+      updateState.canCheck === false &&
+      typeof updateState.currentVersion === 'string' &&
+      updateCheckState.phase === 'disabled'
     const platformLogos = (await overlay.webContents.executeJavaScript(
       'Array.from(document.querySelectorAll(".platform-logo")).map((node) => node.getAttribute("data-platform"))'
     )) as string[]
@@ -1203,6 +1215,7 @@ export async function runSmokeTest(
         multiRestoredOk &&
         settingsMultiOk &&
         settingsUiOk &&
+        updateOk &&
         activityParserOk &&
         activityWindowCreated &&
         activityItems > 0 &&
@@ -1229,6 +1242,9 @@ export async function runSmokeTest(
         settingsAllText.includes('Nascondi dalla cattura schermo') &&
         settingsAllText.includes('Lingua dell’interfaccia') &&
         settingsAllText.includes('Italiano') &&
+        settingsAllText.includes('Aggiornamenti') &&
+        settingsAllText.includes('Versione installata') &&
+        settingsAllText.includes('Cerca aggiornamenti') &&
         settingsAllText.includes('Twitch') &&
         settingsAllText.includes('Icona del canale di origine') &&
         settingsAllText.includes('YouTube') &&
@@ -1259,6 +1275,8 @@ export async function runSmokeTest(
       identityOk,
       settingsUiOk,
       settingsNavCount,
+      updateOk,
+      updateState,
       settingsTheme,
       settingsPreview: settingsPerOverlayAppearance,
       settingsSectionShots,

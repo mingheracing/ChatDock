@@ -9,6 +9,31 @@ export type AppTheme = 'dark' | 'light' | 'system'
 /** Lingua dell'interfaccia. Per ora è disponibile solo l'italiano. */
 export type AppLanguage = 'it'
 
+/** Stato del controllo aggiornamenti. */
+export type UpdatePhase =
+  | 'disabled'
+  | 'idle'
+  | 'checking'
+  | 'available'
+  | 'downloading'
+  | 'downloaded'
+  | 'up-to-date'
+  | 'error'
+
+export interface UpdateState {
+  phase: UpdatePhase
+  currentVersion: string
+  /** Versione trovata sul server, se c'è. */
+  version: string | null
+  /** Avanzamento del download, da 0 a 100. */
+  percent: number
+  message: string | null
+  /** Ora dell'ultimo controllo riuscito (millisecondi). */
+  lastCheck: number | null
+  canCheck: boolean
+  canInstall: boolean
+}
+
 export type BadgeType = 'moderator' | 'subscriber' | 'owner' | 'verified' | 'vip'
 
 export interface AuthorBadge {
@@ -262,6 +287,10 @@ export interface ChatApi {
   resetOverlayPosition: (overlayId: number) => Promise<AppSettings>
   openDataFolder: () => Promise<void>
   quit: () => Promise<void>
+  getUpdateState: () => Promise<UpdateState>
+  checkForUpdates: () => Promise<UpdateState>
+  installUpdate: () => Promise<void>
+  onUpdateState: (callback: (state: UpdateState) => void) => () => void
   onMessage: (callback: (message: ChatMessage) => void) => () => void
   onMessageUpdated: (callback: (message: ChatMessage) => void) => () => void
   onMessageRemoved: (callback: (messageId: string) => void) => () => void

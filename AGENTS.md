@@ -17,8 +17,9 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 2.1 delle modifiche: completata e approvata** (chat separate in 2 o 3 overlay indipendenti, ciascuno con posizione, dimensione, modalità e aspetto propri). Smoke test `ok: true`; installer 0.8.0.
 - **Ondata 2.2 delle modifiche: completata e approvata** (activity feed Twitch separato con sub, rinnovi, regali, raid e bit; finestra propria trasparente/finestra nera, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici). Smoke test `ok: true`; installer 0.9.0 creato, installato e verificato.
 - **Ondata 3.1 delle modifiche: completata** (nome **ChatDock**, logo "Fessura di luce", icone 16-512 px e tray, installer `ChatDock-0.10.0-Setup.exe`, migrazione della cartella dati). Smoke test `ok: true` con `identityOk`.
-- **Ondata 3.2 delle modifiche: completata** (impostazioni con barra laterale in 7 sezioni a gruppi, tema scuro/chiaro/come Windows, anteprima dal vivo, lingua, un set di icone, niente viola; modalità finestra ripulita dal viola, `Ctrl+Alt+E` esteso al feed attività, sezione **Feed attività**, **Connetti**/**Scollega** rosso, icona della chat condivisa in *Chat*). Smoke test `ok: true` con `settingsUiOk`, `activityEditOnOk` e `activityEditOffOk`; in attesa di prova dell'utente.
-- Versione attuale: **0.10.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2).
+- **Ondata 3.2 delle modifiche: completata e approvata** (impostazioni con barra laterale in 7 sezioni a gruppi, tema scuro/chiaro/come Windows, anteprima dal vivo, lingua, un set di icone, niente viola; modalità finestra ripulita dal viola, `Ctrl+Alt+E` esteso al feed attività, sezione **Feed attività**, **Connetti**/**Scollega** rosso, icona della chat condivisa in *Chat*). Smoke test `ok: true` con `settingsUiOk`, `activityEditOnOk` e `activityEditOffOk`. Rifinitura 3.2.1 completata, installata e approvata.
+- **Ondata 3.4 delle modifiche: completata** (aggiornamenti automatici da GitHub Releases con `electron-updater` 6.8.11; controllo all'avvio e ogni 4 ore, download in sottofondo senza dati personali, **Riavvia e installa**/**Più tardi** in *Informazioni*, guida passo passo e spiegazione della firma del codice). Smoke test `ok: true` con `updateOk`; prova completa con finto server locale; in attesa della prima release GitHub reale.
+- Versione attuale: **0.11.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -223,6 +224,20 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Test sull'app installata:** corretto lo smoke test che nell'app confezionata cercava l'interruttore **Avvia con Windows** senza aprire *Generali* (la sezione attiva poteva essere un'altra). Ora apre *Generali*, verifica che il pulsante esista e attiva/ripristina l'avvio con Windows. Sull'app installata `ok: true` con `loginItemEnabled` e `loginItemRestored` veri.
 - **Installer:** `release/ChatDock-0.10.0-Setup.exe` ricreato e installato; l'app installata usa la nuova interfaccia e i dati esistenti.
 
+## Implementazione Ondata 3.4 (versione 0.11.0)
+
+- **Scelta:** GitHub Releases pubblico + `electron-updater` 6.8.11 (dipendenza di produzione), zero costi. Il repository si crea dal browser; non serve installare nulla e non serve dare la password.
+- **Modulo `src/main/updater.ts`:** `UpdateManager` con stati `disabled`, `idle`, `checking`, `available`, `downloading`, `downloaded`, `up-to-date`, `error`; primo controllo dopo 15 s, poi ogni 4 ore; `autoDownload = true`, `autoInstallOnAppQuit = false` (chiudere l'app non installa), `allowDowngrade = false`; `install()` chiama `quitAndInstall(false, true)`.
+- **Privacy:** `autoUpdater.disableDifferentialDownload = true`. Così non vengono chieste le `.blockmap` e non viene creato né inviato l'identificativo casuale di staging; le uniche richieste sono `latest.yml` e l'installer completo. Nessun dato personale, nessuna telemetria, configurazione non toccata.
+- **Sicurezza:** `checkForUpdates()` verifica l'impronta SHA-512 di `latest.yml`; `latest.yml` e installer devono venire dalla stessa compilazione.
+- **Attivazione:** `UPDATE_REPO` in `src/shared/constants.ts` e `publish.owner` in `electron-builder.yml`. Finché `owner` vale `YOUR-GITHUB-NAME` lo stato resta `disabled` e **non parte nessuna richiesta**; in sviluppo (`app.isPackaged` falso) e con `SMOKE_TEST=1` è sempre spento.
+- **IPC e tipi:** `IPC.getUpdateState`/`checkForUpdates`/`installUpdate`/`updateState`, `UpdatePhase`/`UpdateState`, metodi in `ChatApi`, `onUpdateState` nel preload, handler con controllo del mittente.
+- **Interfaccia:** riquadro **Aggiornamenti** in **Informazioni** con stato, versione installata, ultimo controllo, barra di avanzamento, **Cerca aggiornamenti**, **Riavvia e installa**, **Più tardi** (diventa **Installa ora**), nota sulla privacy e suggerimento in caso di errore.
+- **Installer:** `release/ChatDock-0.11.0-Setup.exe`; electron-builder genera `release/latest.yml` (versione, dimensione, SHA-512) e `app-update.yml` con `provider: github`. Script `npm.cmd run release:github` per pubblicare con `GH_TOKEN`.
+- **Test:** typecheck e build superati; smoke dev `ok: true` con `updateOk`; **prova end-to-end con finto server locale** (`latest.yml` 99.0.0): `checking-for-update` → `update-available` → `download-progress 100` → `update-downloaded`; il server riceve solo `latest.yml` e l'installer. App installata 0.11.0: smoke `ok: true`, `updateOk`, stato `disabled` con messaggio chiaro, avvio con Windows attivato e ripristinato.
+- **Non ancora provato:** release GitHub reale e `quitAndInstall`.
+- **Documentazione:** `docs/ONDATA-3-4-AGGIORNAMENTI.md` con attivazione passo passo, privacy, firma del codice (opzioni gratuite e a pagamento, conseguenze, nessuna scelta imposta) e limiti.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -252,7 +267,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 8. **Ondata 1 delle modifiche** — completata e approvata: overlay trasparente/finestra nera ricordata, occhio e X, testo fino a 56 px, icona del canale nella chat condivisa Twitch.
 9. **Ondata 2.1 delle modifiche** — completata e approvata: chat separate in 2 o 3 overlay indipendenti, con menu "Mostra in", `Ctrl+Alt+1/2/3`, impostazioni e aspetto per overlay, migrazione automatica.
 10. **Ondata 2.2 delle modifiche (activity feed)** — completata e approvata: finestra separata con sub, rinnovi, regali, raid e bit Twitch, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici.
-11. **Ondata 3 di MODIFICHE.md** — in corso: 3.1 nome/logo e 3.2 grafica con barra laterale (compresa la rifinitura 3.2.1) completate; 3.4 aggiornamenti da Internet da fare; 3.3 onboarding rimandata a dopo.
+11. **Ondata 3 di MODIFICHE.md** — in corso: 3.1 nome/logo, 3.2 grafica con barra laterale (compresa la rifinitura 3.2.1) e 3.4 aggiornamenti da Internet completate; 3.3 onboarding rimandata a dopo.
 12. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
@@ -277,7 +292,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/ChatDock-0.10.0-Setup.exe`.
+- `dist`: crea `release/ChatDock-0.11.0-Setup.exe` e `release/latest.yml`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -293,13 +308,15 @@ npm.cmd run dist
 - **Overlay multipli:** ogni piattaforma può stare in un solo overlay alla volta (niente duplicati) e gli overlay disponibili sono 3.
 - **Feed attività:** solo Twitch; YouTube e TikTok non espongono sub, regali, raid e bit con il solo nome del canale e i follow non arrivano via IRC. Gli eventi restano solo in memoria e il feed è una finestra separata, non uno slot delle chat.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
-- **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso.
+- **Aggiornamenti:** solo nell'app installata, con repository GitHub pubblico e versione crescente; download completo (~119 MB); senza Internet il controllo fallisce senza bloccare l'app.
+- **Aggiornamenti:** finché `UPDATE_REPO` contiene il nome di esempio restano spenti; la prima release reale va ancora provata.
+- **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso. Le opzioni di firma (gratuite e a pagamento) sono spiegate in `docs/ONDATA-3-4-AGGIORNAMENTI.md`; la scelta resta all'utente.
 
 ## Prossimo passo
 
-**Ondata 3.2 (con la rifinitura 3.2.1) completata; smoke test `ok: true`. In attesa di prova dell'utente.**
+**Ondata 3.4 completata; smoke test `ok: true` in sviluppo e sull'app installata 0.11.0. Prova completa del meccanismo con un finto server locale.**
 
-**Prossimo:** **Ondata 3.4** di `MODIFICHE.md` — aggiornamenti da Internet (GitHub Releases pubblico + `electron-updater`), con la spiegazione della firma del codice.
+**Subito:** creare il repository GitHub pubblico `ChatDock` dal browser, indicare allo sviluppatore **solo il nome utente**, ricompilare con `owner` corretto, pubblicare la release `v0.11.0` con `ChatDock-0.11.0-Setup.exe` e `latest.yml`, poi provare un aggiornamento reale.
 
 **Poi:** **3.3** onboarding — guida al primo avvio in pochi passaggi (benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie), ogni passaggio saltabile e ripetibile dalle impostazioni, spiegazione dei permessi e di cosa l'app non fa, guida al progetto Google Cloud per YouTube e ai suoi limiti.
 

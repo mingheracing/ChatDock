@@ -16,6 +16,7 @@ import type {
   ShortcutsStatus,
   TikTokStatus,
   TwitchStatus,
+  UpdateState,
   YouTubeStatus
 } from '../shared/types'
 
@@ -88,6 +89,9 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.resetOverlayPosition, overlayId) as Promise<AppSettings>,
   openDataFolder: () => ipcRenderer.invoke(IPC.openDataFolder) as Promise<void>,
   quit: () => ipcRenderer.invoke(IPC.quit) as Promise<void>,
+  getUpdateState: () => ipcRenderer.invoke(IPC.getUpdateState) as Promise<UpdateState>,
+  checkForUpdates: () => ipcRenderer.invoke(IPC.checkForUpdates) as Promise<UpdateState>,
+  installUpdate: () => ipcRenderer.invoke(IPC.installUpdate) as Promise<void>,
   onMessage: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, message: ChatMessage): void => {
       callback(message)
@@ -135,6 +139,13 @@ const api: ChatApi = {
     }
     ipcRenderer.on(IPC.settingsChanged, listener)
     return () => ipcRenderer.removeListener(IPC.settingsChanged, listener)
+  },
+  onUpdateState: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, state: UpdateState): void => {
+      callback(state)
+    }
+    ipcRenderer.on(IPC.updateState, listener)
+    return () => ipcRenderer.removeListener(IPC.updateState, listener)
   }
 }
 
