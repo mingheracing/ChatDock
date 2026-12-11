@@ -222,5 +222,12 @@ Dopo la prima prova sono stati chiesti ritocchi precisi. Sono tutti applicati e 
 - **Novità nel test automatico:** `activityEditOnOk` e `activityEditOffOk` verificano che
   `Ctrl+Alt+E` porti il feed in modalità finestra e lo riporti trasparente; il testo delle
   impostazioni controlla la presenza di **Lingua dell’interfaccia** e **Italiano**.
+- **Test sull’app installata:** lo smoke test apriva l’interruttore **Avvio con Windows** senza
+  aprire prima *Generali*, quindi nell’app confezionata (dove si vede una sola sezione alla volta)
+  il pulsante non esisteva e il test si fermava con “Script failed to execute”. Ora il test apre
+  *Generali* e controlla che il pulsante ci sia; sull’app installata il risultato è **`ok: true`**
+  con avvio con Windows attivato e ripristinato.
 - Screenshot aggiornati: `%TEMP%\streamchat-smoke-edit.png` (modalità finestra senza viola) e
   `%TEMP%\streamchat-smoke-activity.png` (feed in modalità finestra).
+- **Installer:** `release/ChatDock-0.10.0-Setup.exe` ricreato e installato sul PC; l’app installata
+  riparte con i dati già presenti.

@@ -220,6 +220,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Lingua:** `AppLanguage = 'it'` in `src/shared/types.ts`; `SettingsApp.language` (default `it`), `sanitizeLanguage`/`setLanguage` in `config.ts`, `IPC.setLanguage` e handler `requireLanguage`; riga **Lingua dell'interfaccia** in *Generali*.
 - **Testi:** "Feed attività" in barra laterale, titolo finestra, tray, scorciatoie e note; rimossi i riferimenti a "activity feed" nell'interfaccia.
 - **Smoke test aggiunti:** `activityEditOnOk`/`activityEditOffOk` (Ctrl+Alt+E reale porta il feed in finestra e poi trasparente), ordine voci aggiornato con **Feed attività** nel gruppo operativo, controlli su **Lingua dell'interfaccia**, **Italiano** e **Icona del canale di origine**. `npm.cmd run smoke` → `ok: true`.
+- **Test sull'app installata:** corretto lo smoke test che nell'app confezionata cercava l'interruttore **Avvia con Windows** senza aprire *Generali* (la sezione attiva poteva essere un'altra). Ora apre *Generali*, verifica che il pulsante esista e attiva/ripristina l'avvio con Windows. Sull'app installata `ok: true` con `loginItemEnabled` e `loginItemRestored` veri.
+- **Installer:** `release/ChatDock-0.10.0-Setup.exe` ricreato e installato; l'app installata usa la nuova interfaccia e i dati esistenti.
 
 ## Revisione grafica 0.2.1
 

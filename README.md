@@ -164,6 +164,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 3.1 — nome e logo: test automatico `ok: true` con nome **ChatDock**, icona della finestra 512×512, icona della tray 32×32, titolo dell’overlay e nome esteso **ChatDock - MultiChat Overlay** nelle impostazioni; logo controllato a 512, 32 e 16 px; installer `ChatDock-0.10.0-Setup.exe` creato.
 - Ondata 3.2 — impostazioni ridisegnate: test automatico `ok: true` con sette voci nella barra laterale nell’ordine previsto, passaggio **scuro → chiaro → scuro** con colore di sfondo diverso, anteprima dal vivo a 40 px su Overlay 2 mentre Overlay 1 resta a 16 px; screenshot di tutte le sezioni e del tema chiaro in `%TEMP%\streamchat-smoke-settings*.png`.
 - Ondata 3.2.1 — rifinitura: `Ctrl+Alt+E` porta in modalità finestra (e riporta trasparente) anche il feed attività; barra laterale a gruppi, sezione **Feed attività**, riga **Lingua**, **Scollega** rosso accanto a **Connetti**; modalità finestra senza viola, con prese angolari visibili solo al passaggio del mouse. Screenshot `streamchat-smoke-edit.png` e `streamchat-smoke-activity.png` controllati.
+- Ondata 3.2.1 — installer `ChatDock-0.10.0-Setup.exe` ricreato e installato: smoke test sull’app installata `ok: true`, con avvio con Windows attivato e ripristinato.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.

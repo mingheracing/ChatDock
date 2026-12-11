@@ -919,10 +919,18 @@ export async function runSmokeTest(
     let loginItemEnabled = false
     let loginItemRestored = false
     if (app.isPackaged) {
-      const clickLoginToggle = (): Promise<unknown> =>
+      // L'interruttore sta in *Generali*: nell'app installata la sezione
+      // attiva può essere un'altra, quindi la riapriamo prima del clic.
+      await openSection('Generali')
+      const clickLoginToggle = (): Promise<boolean> =>
         settings.webContents.executeJavaScript(
-          'document.querySelector(\'button[aria-label="Avvia con Windows"]\').click()'
-        )
+          `(() => {
+            const button = document.querySelector('button[aria-label="Avvia con Windows"]')
+            if (!button) return false
+            button.click()
+            return true
+          })()`
+        ) as Promise<boolean>
       await clickLoginToggle()
       await delay(700)
       loginItemEnabled = app.getLoginItemSettings().openAtLogin
