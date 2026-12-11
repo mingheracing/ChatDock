@@ -622,7 +622,7 @@ export async function runSmokeTest(
     for (const [label, slug] of [
       ['Chat', 'chat'],
       ['Aspetto', 'aspetto'],
-      ['Activity feed', 'activity'],
+      ['Feed attività', 'activity'],
       ['Scorciatoie', 'scorciatoie'],
       ['Generali', 'generali']
     ] as [string, string][]) {
@@ -747,7 +747,7 @@ export async function runSmokeTest(
     const settingsUiOk =
       settingsNavCount === 7 &&
       Object.keys(settingsSections).join(',') ===
-        'Collegamenti,Chat,Aspetto,Activity feed,Scorciatoie,Generali,Informazioni' &&
+        'Collegamenti,Chat,Feed attività,Aspetto,Scorciatoie,Generali,Informazioni' &&
       settingsTheme.initial === 'dark' &&
       settingsTheme.light === 'light' &&
       settingsTheme.lightBackground !== settingsTheme.darkBackground &&
@@ -786,6 +786,8 @@ export async function runSmokeTest(
     let activityClickThroughWindow: boolean | null = null
     let activityHiddenByShortcut: boolean | null = null
     let activityShownByShortcut: boolean | null = null
+    let activityEditOnOk = false
+    let activityEditOffOk = false
     if (activityWindow) {
       await waitForLoad(activityWindow)
       // La demo emette subito tre eventi (sub, rinnovo e regalo).
@@ -876,6 +878,27 @@ export async function runSmokeTest(
       const activityClickThroughAfterEye = isClickThrough(activityWindow)
       activityTransparentOk =
         activityModeAfterEye === 'transparent' && activityClickThroughAfterEye === true
+
+      // Ctrl+Alt+E deve cambiare modalità insieme alle chat e al feed.
+      const activityEditOnSent = pressGlobalShortcut(0x45)
+      await delay(900)
+      const activityEditOnMode = (await overlay.webContents.executeJavaScript(
+        'window.api.getSettings().then((settings) => settings.activity.mode)'
+      )) as string
+      activityEditOnOk =
+        activityEditOnSent &&
+        windows.getOverlayMode(1) === 'window' &&
+        activityEditOnMode === 'window'
+
+      const activityEditOffSent = pressGlobalShortcut(0x45)
+      await delay(900)
+      const activityEditOffMode = (await overlay.webContents.executeJavaScript(
+        'window.api.getSettings().then((settings) => settings.activity.mode)'
+      )) as string
+      activityEditOffOk =
+        activityEditOffSent &&
+        windows.getOverlayMode(1) === 'transparent' &&
+        activityEditOffMode === 'transparent'
 
       // Scorciatoia Ctrl+Alt+A: nasconde e mostra il feed.
       const activityHideSent = pressGlobalShortcut(0x41)
@@ -1175,7 +1198,7 @@ export async function runSmokeTest(
         activityParserOk &&
         activityWindowCreated &&
         activityItems > 0 &&
-        activityText.includes('Activity feed') &&
+        activityText.includes('Feed attività') &&
         ['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit'].some((label) =>
           activityText.includes(label)
         ) &&
@@ -1183,24 +1206,25 @@ export async function runSmokeTest(
         activityMaxOk &&
         activityWindowModeOk &&
         activityTransparentOk &&
+        activityEditOnOk &&
+        activityEditOffOk &&
         activityHiddenByShortcut === true &&
         activityShownByShortcut === true &&
         activityWindowRemoved &&
         typeof settingsAllText === 'string' &&
         settingsAllText.includes('Aspetto') &&
         settingsAllText.includes('Finestre della chat') &&
-        settingsAllText.includes('Activity feed') &&
+        settingsAllText.includes('Feed attività') &&
         settingsAllText.includes('Mostra in') &&
         settingsAllText.includes('Finestra nera') &&
         settingsAllText.includes('Scorciatoie globali') &&
         settingsAllText.includes('Nascondi dalla cattura schermo') &&
+        settingsAllText.includes('Lingua dell’interfaccia') &&
+        settingsAllText.includes('Italiano') &&
         settingsAllText.includes('Twitch') &&
-        settingsAllText.includes('Canale Twitch') &&
-        settingsAllText.includes('Icona del canale') &&
+        settingsAllText.includes('Icona del canale di origine') &&
         settingsAllText.includes('YouTube') &&
-        settingsAllText.includes('Canale o link YouTube') &&
         settingsAllText.includes('TikTok') &&
-        settingsAllText.includes('Username TikTok') &&
         twitchStatus.state === 'disconnected' &&
         twitchInvalidRejected &&
         youtubeStatus.state === 'disconnected' &&
@@ -1325,6 +1349,8 @@ export async function runSmokeTest(
       activityMaxOk,
       activityWindowModeOk,
       activityTransparentOk,
+      activityEditOnOk,
+      activityEditOffOk,
       activityCornerAlpha,
       activityClickThroughWindow,
       activityHiddenByShortcut,

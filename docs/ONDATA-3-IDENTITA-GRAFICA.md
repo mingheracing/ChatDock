@@ -114,7 +114,7 @@ successivo.**
 
 | Prima (0.10.0) | Dopo (3.2) |
 | --- | --- |
-| Scheda unica con linguette in alto per piattaforma, aspetto e activity feed | Barra laterale con **Collegamenti**, **Chat**, **Aspetto**, **Activity feed**, **Scorciatoie**, **Generali**, **Informazioni** |
+| Scheda unica con linguette in alto per piattaforma, aspetto e activity feed | Barra laterale a gruppi con **Collegamenti**, **Chat**, **Feed attività**, **Aspetto**, **Scorciatoie**, **Generali**, **Informazioni** |
 | Accento viola di Twitch usato per tutta l’interfaccia | Accento ambra `#E3A857` derivato dal logo; i colori delle piattaforme restano solo sui loro loghi |
 | Card dentro card, con bordi e sfondi ripetuti | Un solo livello di pannelli, righe separate da una linea sottile |
 | Icone miste (glifi Unicode, emoji, SVG diversi) | Un solo set di icone a tratto in `components/Icons.tsx` |
@@ -124,22 +124,29 @@ successivo.**
 
 ### Struttura delle sezioni
 
-- **Collegamenti** — Twitch, YouTube e TikTok: nome del canale, stato, Connetti/Riconnetti,
-  Scollega, “Come funziona”. L’interruttore dell’icona del canale nella chat condivisa resta qui,
-  perché riguarda Twitch.
+La barra laterale è divisa in tre gruppi: **Area operativa** (Collegamenti, Chat, Feed attività),
+**Personalizzazione** (Aspetto, Scorciatoie) e **Sistema** (Generali, Informazioni), con *Sistema*
+ancorato in fondo e separato da una linea.
+
+- **Collegamenti** — Twitch, YouTube e TikTok con il solo campo del canale, lo stato e i pulsanti
+  **Connetti** e **Scollega** (rosso, visibile solo quando la chat è collegata). Le note lunghe sono
+  state tolte; i dettagli restano sotto “Come funziona”.
 - **Chat** — disposizione rapida (*Tutte insieme* / *Una per finestra*), riga **Mostra in** per ogni
-  piattaforma e riquadro **Finestre della chat** con modalità, mostra/nascondi e ripristina posizione.
+  piattaforma, interruttore **Icona del canale di origine** nella chat condivisa di Twitch e riquadro
+  **Finestre della chat** con modalità, mostra/nascondi e ripristina posizione.
+- **Feed attività** — interruttore generale, cinque tipi di evento, finestra nera, mostra/nascondi,
+  posizione, massimo eventi, opacità, testo, durata.
 - **Aspetto** — anteprima dal vivo, tema dell’app, aspetto della chat per l’overlay scelto (opacità,
   testo 12–56 px, durata) e ripristino.
-- **Activity feed** — interruttore generale, cinque tipi di evento, finestra nera, mostra/nascondi,
-  posizione, massimo eventi, opacità, testo, durata.
 - **Scorciatoie** — elenco delle scorciatoie globali con stato reale di registrazione.
-- **Generali** — avvio con Windows, nascondi dalla cattura schermo, modalità demo.
+- **Generali** — avvio con Windows, nascondi dalla cattura schermo, modalità demo e **Lingua**
+  dell’interfaccia (per ora solo italiano).
 - **Informazioni** — nome esteso, versione, Electron/Chrome/Node, cartella dati, privacy, esci.
 
 Correzioni richieste e applicate dopo la proposta iniziale: **Mostra in** sta in *Chat* (non in
 *Collegamenti*), **modalità demo** e **esclusione dalla cattura** stanno in *Generali* (non in
-*Aspetto*).
+*Aspetto*), l’**icona della chat condivisa** sta in *Chat* (non in *Collegamenti*), la dicitura
+**Activity feed** è diventata **Feed attività** in tutta l’app.
 
 ### Tema chiaro e scuro
 
@@ -152,12 +159,12 @@ Correzioni richieste e applicate dopo la proposta iniziale: **Mostra in** sta in
   duplicare nessun componente.
 - La finestra delle impostazioni nasce già con il colore di sfondo giusto (`nativeTheme` +
   configurazione), così non lampeggia bianca o nera all’apertura.
-- **L’overlay e l’activity feed restano sempre scuri:** non devono schiarirsi sopra il gioco.
+- **L’overlay e il feed attività restano sempre scuri:** non devono schiarirsi sopra il gioco.
 
 ### Interfaccia
 
-- Griglia `232 px | resto`: barra laterale con marchio, sette voci e versione in basso; contenuto
-  largo al massimo 760 px, centrato.
+- Griglia `232 px | resto`: barra laterale con marchio, tre gruppi di voci (Area operativa,
+  Personalizzazione, Sistema) e versione in basso; contenuto largo al massimo 760 px, centrato.
 - `.panel` unico livello, senza card annidate; `.setting-row` allinea titolo, nota e controllo.
 - `.status-pill` con pallino per *Connesso*, *Connessione…*, *Errore*: lo stato si legge anche senza
   leggere il testo.
@@ -186,3 +193,34 @@ Correzioni richieste e applicate dopo la proposta iniziale: **Mostra in** sta in
   `-light.png` (tema chiaro) e `-split.png` (due overlay).
 - Controllo visivo: leggibilità dei testi secondari in entrambi i temi, allineamento delle righe,
   nessun viola residuo, icone coerenti.
+
+### 3.2.1 Rifinitura dopo la prova dell’utente
+
+Dopo la prima prova sono stati chiesti ritocchi precisi. Sono tutti applicati e testati.
+
+- **Modalità finestra pulita e colorata:** via i bordi viola da maniglie e barra degli strumenti.
+  L’overlay in modalità finestra ha bordo `#232326`, intestazione `#0b0b0c`, barra strumenti a tutta
+  larghezza `#131315` con etichetta ambra `#e3a857` e valori chiari. Le maniglie sono invisibili,
+  tranne una piccola presa grigia `#33333a` ai quattro angoli, che diventa ambra al passaggio del
+  mouse. Rimosso il pulsante “Torna trasparente” con la spunta: la stessa cosa si fa con l’occhio o
+  con `Ctrl+Alt+E`.
+- **`Ctrl+Alt+E` vale anche per il feed attività:** `WindowManager.setAllOverlayModes` imposta il
+  modo su chat e feed, e `getOverlayMode()` considera il feed quando è acceso. La voce della tray
+  recita **Finestra nera (tutto)**.
+- **Barra laterale a gruppi:** *Area operativa* (Collegamenti, Chat, Feed attività),
+  *Personalizzazione* (Aspetto, Scorciatoie), *Sistema* (Generali, Informazioni) ancorato in basso
+  con una linea di separazione.
+- **“Feed attività” al posto di “Activity feed”** nella barra laterale, nel titolo della finestra,
+  nella tray, nelle scorciatoie e nei testi.
+- **Lingua in Generali:** riga **Lingua dell’interfaccia** con scelta *Italiano*, salvata in
+  configurazione (`language: 'it'`); la nota dice che per ora l’app è solo in italiano.
+- **Collegamenti snelliti:** tolti i testi introduttivi, l’etichetta sopra il campo e le note lunghe;
+  resta il campo con il suggerimento, **Connetti** e **Scollega** in rosso accanto quando la chat è
+  collegata. La parola “Riconnetti” non esiste più: in caso di errore si usa di nuovo **Connetti**.
+- **Icona del canale nella chat condivisa spostata in Chat**, nel riquadro “Chat condivisa di
+  Twitch”, perché riguarda le chat e non il collegamento.
+- **Novità nel test automatico:** `activityEditOnOk` e `activityEditOffOk` verificano che
+  `Ctrl+Alt+E` porti il feed in modalità finestra e lo riporti trasparente; il testo delle
+  impostazioni controlla la presenza di **Lingua dell’interfaccia** e **Italiano**.
+- Screenshot aggiornati: `%TEMP%\streamchat-smoke-edit.png` (modalità finestra senza viola) e
+  `%TEMP%\streamchat-smoke-activity.png` (feed in modalità finestra).

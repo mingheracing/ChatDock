@@ -72,13 +72,13 @@ export class TrayController {
         : []),
       { type: 'separator' },
       {
-        label: 'Finestra nera (tutti)  (Ctrl+Alt+E)',
+        label: 'Finestra nera (tutto)  (Ctrl+Alt+E)',
         type: 'checkbox',
         checked: this.actions.isWindowMode(),
         click: () => this.actions.toggleAllOverlayModes()
       },
       {
-        label: 'Activity feed  (Ctrl+Alt+A)',
+        label: 'Feed attività  (Ctrl+Alt+A)',
         type: 'checkbox',
         checked: this.actions.isActivityEnabled() && this.actions.isActivityVisible(),
         enabled: this.actions.isActivityEnabled(),

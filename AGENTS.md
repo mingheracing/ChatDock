@@ -17,7 +17,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 2.1 delle modifiche: completata e approvata** (chat separate in 2 o 3 overlay indipendenti, ciascuno con posizione, dimensione, modalità e aspetto propri). Smoke test `ok: true`; installer 0.8.0.
 - **Ondata 2.2 delle modifiche: completata e approvata** (activity feed Twitch separato con sub, rinnovi, regali, raid e bit; finestra propria trasparente/finestra nera, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici). Smoke test `ok: true`; installer 0.9.0 creato, installato e verificato.
 - **Ondata 3.1 delle modifiche: completata** (nome **ChatDock**, logo "Fessura di luce", icone 16-512 px e tray, installer `ChatDock-0.10.0-Setup.exe`, migrazione della cartella dati). Smoke test `ok: true` con `identityOk`.
-- **Ondata 3.2 delle modifiche: completata** (impostazioni con barra laterale in 7 sezioni, tema scuro/chiaro/come Windows, anteprima dal vivo, un set di icone, niente viola). Smoke test `ok: true` con `settingsUiOk`; in attesa di prova dell'utente.
+- **Ondata 3.2 delle modifiche: completata** (impostazioni con barra laterale in 7 sezioni a gruppi, tema scuro/chiaro/come Windows, anteprima dal vivo, lingua, un set di icone, niente viola; modalità finestra ripulita dal viola, `Ctrl+Alt+E` esteso al feed attività, sezione **Feed attività**, **Connetti**/**Scollega** rosso, icona della chat condivisa in *Chat*). Smoke test `ok: true` con `settingsUiOk`, `activityEditOnOk` e `activityEditOffOk`; in attesa di prova dell'utente.
 - Versione attuale: **0.10.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
@@ -39,7 +39,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **TikTok:** API non ufficiale, ESM-only; usare `TikTokLiveConnection`, `WebcastEvent`, `ControlEvent`, `UserOfflineError`; i dati chat sono il proto v3 grezzo (`data.content`, `data.user.displayId`, `data.common.createTime`, `data.common.msgId`).
 - **Sicurezza:** nessun token salvato; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
 - **Overlay multipli:** tre slot fissi (`overlays` in configurazione) con id 1–3. Ogni slot ha le piattaforme assegnate, la modalità (`transparent`/`window`), posizione e dimensione, e l'aspetto (opacità, testo, durata). Una piattaforma sta in un solo overlay; tutte le piattaforme sono sempre assegnate (predefinito: Overlay 1). Gli overlay senza piattaforme non hanno finestra e vengono distrutti. `Ctrl+Alt+E` cambia modalità a tutti; `Ctrl+Alt+1/2/3` mostra/nasconde un singolo overlay.
-- **Activity feed:** finestra separata da `overlays`, controllata da `activity` in configurazione (`enabled`, `mode`, `bounds`, `appearance`, `maxEvents`, `events`). Mostra eventi **Twitch** (`sub`, `resub`, `subgift`, `raid`, `bits`), non assegnabile alle chat. Modalità trasparente/finestra nera, click-through, posizione e aspetto propri; `Ctrl+Alt+A` e voce nella tray. YouTube e TikTok non espongono questi eventi; i follow non arrivano con la connessione anonima.
+- **Feed attività:** finestra separata da `overlays`, controllata da `activity` in configurazione (`enabled`, `mode`, `bounds`, `appearance`, `maxEvents`, `events`). Mostra eventi **Twitch** (`sub`, `resub`, `subgift`, `raid`, `bits`), non assegnabile alle chat. Modalità trasparente/finestra nera, click-through, posizione e aspetto propri; `Ctrl+Alt+A` e voce nella tray; `Ctrl+Alt+E` cambia modalità anche al feed. YouTube e TikTok non espongono questi eventi; i follow non arrivano con la connessione anonima.
 - **Eventi Twitch:** gli `USERNOTICE` arrivano davvero anche con l'utente anonimo `justinfan` (sub, resub, subgift, submysterygift, raid); i bit arrivano nei `PRIVMSG` con il tag `bits`. Gli eventi sono rari: i test automatici usano righe IRC di esempio.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
@@ -175,12 +175,12 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Store:** `src/main/activity-store.ts` tiene massimo 100 eventi in memoria, deduplica per id, `clear()` e `clearDemo()`.
 - **Parser Twitch:** `src/main/twitch/activity.ts` converte `USERNOTICE` (`sub`, `resub`, `subgift`, `submysterygift`, `raid`) e `PRIVMSG` con `bits`; testo in italiano con mesi, quantità, destinatario e spettatori. `TwitchService` chiama `onActivity` per ogni `USERNOTICE` e per ogni `PRIVMSG`.
 - **Finestra:** `src/main/windows.ts` aggiunge `WindowType 'activity'`, `activityWindow`, `createOverlayLikeWindow` condiviso con gli overlay, `syncActivity`, `show/hide/toggleActivity`, `isActivityVisible`, `setActivityMode`, `get/setActivityBounds`, `resetActivityPosition`, `sendToActivity`; `sendToAll` include il feed; `applyContentProtection` e `isTrustedSender` lo considerano. La finestra predefinita parte in basso a sinistra.
-- **Scorciatoia e tray:** azione `activity` = `Control+Alt+A`; voce **Activity feed** con spunta, attiva solo se il feed è acceso.
+- **Scorciatoia e tray:** azione `activity` = `Control+Alt+A`; voce **Feed attività** con spunta, attiva solo se il feed è acceso.
 - **IPC/preload:** `activity:set-enabled`, `activity:update-settings`, `activity:set-mode`, `activity:get-bounds`, `activity:set-bounds`, `activity:reset-position`, `activity:toggle`, `activity:is-visible`, `activity:get-recent`; eventi `activity:event` e `activity:clear`. Validazione di `maxEvents` 1–10, dei tipi e dell'aspetto.
 - **Renderer:** `ActivityApp.tsx` legge `?window=activity`, filtra gli eventi per tipo e scadenza, mostra al massimo `maxEvents` (1–10), icone per tipo (stella, rinnovo, regalo, raid, bit), orario e logo Twitch; in modalità finestra ha intestazione, occhio, ingranaggio, X, toolbar con testo ± e otto maniglie. `main.tsx` instrada le tre finestre.
-- **Impostazioni:** scheda **Activity feed** con interruttore generale, cinque interruttori di tipo, **Finestra nera**, mostra/nascondi, ripristina posizione, massimo eventi, opacità, testo 12–56 px, durata 5–120 s e ripristina aspetto. I cursori dell'aspetto sono rallentati di 160 ms come quelli delle chat.
+- **Impostazioni:** scheda **Feed attività** con interruttore generale, cinque interruttori di tipo, **Finestra nera**, mostra/nascondi, ripristina posizione, massimo eventi, opacità, testo 12–56 px, durata 5–120 s e ripristina aspetto. I cursori dell'aspetto sono rallentati di 160 ms come quelli delle chat.
 - **Demo:** `DemoService` riceve `onActivity`; all'avvio emette subito `sub`, `resub`, `subgift`, poi uno ogni 5 tick (circa 12–19 s) con raid e bit. Attivando o disattivando la demo il feed viene svuotato, come per i messaggi finti.
-- **Smoke test aggiunti:** `activityParserOk` (sub, resub 12 mesi, regalo 5, raid 120 spettatori, bit 500; follow e messaggi normali scartati); `activityWindowCreated`, `activityItems` (3 eventi demo), `activityFilterOk` (spegnendo i sub spariscono solo quelli), `activityMaxOk` (2 con impostazione a 2), `activityWindowModeOk` (alfa 255, click-through false), `activityTransparentOk` (click-through true), `activityHiddenByShortcut`/`activityShownByShortcut` con `Ctrl+Alt+A` reale, `activityWindowRemoved`. Testi impostazioni con **Activity feed**. Screenshot `%TEMP%\streamchat-smoke-activity.png`.
+- **Smoke test aggiunti:** `activityParserOk` (sub, resub 12 mesi, regalo 5, raid 120 spettatori, bit 500; follow e messaggi normali scartati); `activityWindowCreated`, `activityItems` (3 eventi demo), `activityFilterOk` (spegnendo i sub spariscono solo quelli), `activityMaxOk` (2 con impostazione a 2), `activityWindowModeOk` (alfa 255, click-through false), `activityTransparentOk` (click-through true), `activityHiddenByShortcut`/`activityShownByShortcut` con `Ctrl+Alt+A` reale, `activityWindowRemoved`. Testi impostazioni con **Feed attività**. Screenshot `%TEMP%\streamchat-smoke-activity.png`.
 - **Verifica reale degli eventi:** su `kaicenat` osservati `sub` e `resub` reali con l'utente anonimo; bit nei `PRIVMSG`; raid e regali sullo stesso canale `USERNOTICE`; follow assenti.
 - **Documentazione:** `docs/ONDATA-2-2-ACTIVITY-FEED.md`.
 - **Installer 0.9.0:** `release/StreamChat-Overlay-0.9.0-Setup.exe`.
@@ -199,9 +199,9 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 ## Implementazione Ondata 3.2 (versione 0.10.0)
 
 - **Ricerca prima del codice:** letti Microsoft Learn (*Guidelines for app settings*, *NavigationView*), Nielsen Norman Group (impostazioni e architettura dell'informazione), Paralect *Signs of AI slop* e il riassunto delle linee guida Anthropic sul design. Difetti tipici delle UI "fatte dall'IA": gradiente viola/blu, card dentro card, emoji come icone, spaziature casuali, ombre ovunque, testi generici. Riassunto con fonti e tabella "prima/dopo" in `docs/ONDATA-3-IDENTITA-GRAFICA.md`.
-- **Sette sezioni con barra laterale:** `SectionId = 'links' | 'chats' | 'appearance' | 'activity' | 'shortcuts' | 'general' | 'about'`, etichette **Collegamenti**, **Chat**, **Aspetto**, **Activity feed**, **Scorciatoie**, **Generali**, **Informazioni**. Correzione richiesta dall'utente: **Mostra in** sta in *Chat*, **demo** e **esclusione dalla cattura** in *Generali*.
+- **Sette sezioni con barra laterale:** `SectionId = 'links' | 'chats' | 'appearance' | 'activity' | 'shortcuts' | 'general' | 'about'`, etichette **Collegamenti**, **Chat**, **Feed attività**, **Aspetto**, **Scorciatoie**, **Generali**, **Informazioni**, raggruppate in **Area operativa** (Collegamenti, Chat, Feed attività), **Personalizzazione** (Aspetto, Scorciatoie) e **Sistema** (Generali, Informazioni, ancorato in basso). Correzioni richieste dall'utente: **Mostra in** e **Icona del canale di origine** stanno in *Chat*, **demo**, **esclusione dalla cattura** e **Lingua** in *Generali*.
 - **Tema:** `AppTheme = 'dark' | 'light' | 'system'` in `src/shared/types.ts`; `AppSettings.theme` (default `dark`), `sanitizeTheme` e `setTheme` in `src/main/config.ts`; `IPC.setTheme = 'settings:set-theme'` e handler con `requireTheme` in `src/main/ipc.ts`; `setTheme` nel preload e in `ChatApi`.
-- **Renderer:** `SettingsApp.tsx` diviso in barra laterale + contenuto; `document.documentElement.dataset.theme` applicato da un `useEffect`, con ascolto di `prefers-color-scheme` quando il tema è *Come Windows*. L'overlay e l'activity feed **non** seguono il tema: restano scuri.
+- **Renderer:** `SettingsApp.tsx` diviso in barra laterale + contenuto; `document.documentElement.dataset.theme` applicato da un `useEffect`, con ascolto di `prefers-color-scheme` quando il tema è *Come Windows*. L'overlay e il feed attività **non** seguono il tema: restano scuri.
 - **Finestra impostazioni:** 900×780 px (minimo 720×560) e sfondo iniziale coerente col tema (`nativeTheme` + configurazione) per evitare il lampo bianco/nero.
 - **CSS:** token semantici in `:root` (`--bg`, `--bg-panel`, `--surface`, `--surface-2`, `--border`, `--border-strong`, `--text`, `--muted`, `--dim`, `--accent`, `--accent-strong`, `--accent-ink`, `--accent-soft`, `--danger`, `--ok`, `--warn`) e override in `:root[data-theme="light"]`. Eliminati accento viola, gradienti, ombre e card annidate; aggiunti `.settings-app`, `.sidebar`, `.nav-item`, `.panel`, `.setting-row`, `.status-pill`, `.segmented`, `.preview-*`, `.select-input`, `.hint-line`, `kbd`.
 - **Icone:** un solo set a tratto in `components/Icons.tsx`, con `LinkIcon`, `ChatIcon`, `PaletteIcon`, `KeyboardIcon`, `SlidersIcon`, `InfoIcon`, `SunIcon`, `MoonIcon`, `MonitorIcon`.
@@ -209,6 +209,17 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Testi:** note e stati vuoti in italiano semplice; ogni sezione ha titolo e descrizione; cursori e interruttori rallentati di 160 ms come prima.
 - **Smoke test aggiunti:** `settingsNavCount = 7` e ordine delle voci; `settingsUiOk` (tema `dark` → `light` con sfondo `rgb(245,244,241)` → `dark` con `rgb(11,11,12)`; anteprima a `40px` su Overlay 2 e 16 px su Overlay 1); `settingsPreview`; `settingsSectionShots` con screenshot di tutte le sezioni e `lightSettingsImagePath` per il tema chiaro; `openSection()` usato dai test esistenti. `npm.cmd run smoke` → `ok: true`.
 - **Documentazione:** sezione 3.2 di `docs/ONDATA-3-IDENTITA-GRAFICA.md`; README aggiornato con i nuovi percorsi delle impostazioni.
+
+### Rifinitura 3.2.1 (dopo la prova dell'utente)
+
+- **Modalità finestra senza viola:** `.overlay-shell.is-editing` usa bordo `#232326` e intestazione `#0b0b0c`; la toolbar è a tutta larghezza, `background #131315` con bordo inferiore, etichetta ambra `#e3a857` e valori `#e8e8e8`. Le maniglie sono invisibili con la sola presa agli angoli (`#33333a`, ambra al passaggio del mouse); rimosso `.edit-done` e il pulsante "Torna trasparente" da overlay e feed.
+- **`Ctrl+Alt+E` esteso al feed:** `WindowManager.setAllOverlayModes` imposta anche `activity.mode` e restituisce `config.get()`; `getOverlayMode()` conta il feed se `activity.enabled` e in modalità `window`. La voce della tray è **Finestra nera (tutto)**.
+- **Barra laterale a gruppi:** `SIDEBAR_GROUPS` con **Area operativa**, **Personalizzazione** e **Sistema**; CSS `.nav-group`, `.nav-group-label`, ultimo gruppo in basso con bordo; media query aggiornata.
+- **Collegamenti snelliti:** via i testi introduttivi, l'etichetta del campo e le note; **Connetti** sempre con la stessa parola e **Scollega** rosso accanto quando connesso. Rimosse le variabili `twitchError`/`youtubeError`/`tiktokError` e la parola **Riconnetti**.
+- **Icona della chat condivisa in *Chat*:** riquadro "Chat condivisa di Twitch" con l'interruttore **Icona del canale di origine**.
+- **Lingua:** `AppLanguage = 'it'` in `src/shared/types.ts`; `SettingsApp.language` (default `it`), `sanitizeLanguage`/`setLanguage` in `config.ts`, `IPC.setLanguage` e handler `requireLanguage`; riga **Lingua dell'interfaccia** in *Generali*.
+- **Testi:** "Feed attività" in barra laterale, titolo finestra, tray, scorciatoie e note; rimossi i riferimenti a "activity feed" nell'interfaccia.
+- **Smoke test aggiunti:** `activityEditOnOk`/`activityEditOffOk` (Ctrl+Alt+E reale porta il feed in finestra e poi trasparente), ordine voci aggiornato con **Feed attività** nel gruppo operativo, controlli su **Lingua dell'interfaccia**, **Italiano** e **Icona del canale di origine**. `npm.cmd run smoke` → `ok: true`.
 
 ## Revisione grafica 0.2.1
 
@@ -239,7 +250,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 8. **Ondata 1 delle modifiche** — completata e approvata: overlay trasparente/finestra nera ricordata, occhio e X, testo fino a 56 px, icona del canale nella chat condivisa Twitch.
 9. **Ondata 2.1 delle modifiche** — completata e approvata: chat separate in 2 o 3 overlay indipendenti, con menu "Mostra in", `Ctrl+Alt+1/2/3`, impostazioni e aspetto per overlay, migrazione automatica.
 10. **Ondata 2.2 delle modifiche (activity feed)** — completata e approvata: finestra separata con sub, rinnovi, regali, raid e bit Twitch, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici.
-11. **Ondata 3 di MODIFICHE.md** — in corso: 3.1 nome/logo e 3.2 grafica con barra laterale completate; 3.3 onboarding e 3.4 aggiornamenti da Internet da fare.
+11. **Ondata 3 di MODIFICHE.md** — in corso: 3.1 nome/logo e 3.2 grafica con barra laterale (compresa la rifinitura 3.2.1) completate; 3.4 aggiornamenti da Internet da fare; 3.3 onboarding rimandata a dopo.
 12. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
@@ -278,16 +289,16 @@ npm.cmd run dist
 - **TikTok:** API non ufficiale, dipendenza da Euler Stream, possibile rottura o cambio di limiti.
 - **TikTok:** la chat esiste solo durante una diretta; solo testo, senza emote personalizzate; un solo canale alla volta.
 - **Overlay multipli:** ogni piattaforma può stare in un solo overlay alla volta (niente duplicati) e gli overlay disponibili sono 3.
-- **Activity feed:** solo Twitch; YouTube e TikTok non espongono sub, regali, raid e bit con il solo nome del canale e i follow non arrivano via IRC. Gli eventi restano solo in memoria e il feed è una finestra separata, non uno slot delle chat.
+- **Feed attività:** solo Twitch; YouTube e TikTok non espongono sub, regali, raid e bit con il solo nome del canale e i follow non arrivano via IRC. Gli eventi restano solo in memoria e il feed è una finestra separata, non uno slot delle chat.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
 - **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso.
 
 ## Prossimo passo
 
-**Ondata 3.2 completata; smoke test `ok: true`. In attesa di prova dell'utente.**
+**Ondata 3.2 (con la rifinitura 3.2.1) completata; smoke test `ok: true`. In attesa di prova dell'utente.**
 
-**Prossimo:** **Ondata 3.3** di `MODIFICHE.md` — guida al primo avvio in pochi passaggi (benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie), ogni passaggio saltabile e ripetibile dalle impostazioni, spiegazione dei permessi e di cosa l'app non fa, guida al progetto Google Cloud per YouTube e ai suoi limiti.
+**Prossimo:** **Ondata 3.4** di `MODIFICHE.md` — aggiornamenti da Internet (GitHub Releases pubblico + `electron-updater`), con la spiegazione della firma del codice.
 
-**Poi:** **3.4** aggiornamenti da Internet (GitHub Releases pubblico + `electron-updater`), con la spiegazione della firma del codice. Scelta già presa dall'utente per la 3.4: **GitHub Releases pubblico**.
+**Poi:** **3.3** onboarding — guida al primo avvio in pochi passaggi (benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie), ogni passaggio saltabile e ripetibile dalle impostazioni, spiegazione dei permessi e di cosa l'app non fa, guida al progetto Google Cloud per YouTube e ai suoi limiti.
 
 **Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.

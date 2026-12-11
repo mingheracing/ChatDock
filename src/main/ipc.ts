@@ -8,6 +8,7 @@ import type {
   ActivityKind,
   ActivitySettingsPatch,
   AppInfo,
+  AppLanguage,
   AppSettings,
   AppTheme,
   ChatMessage,
@@ -76,6 +77,13 @@ function requireTheme(value: unknown): AppTheme {
     return value
   }
   throw new Error('Tema non valido.')
+}
+
+function requireLanguage(value: unknown): AppLanguage {
+  if (value === 'it') {
+    return value
+  }
+  throw new Error('Lingua non disponibile.')
 }
 
 function parseTwitchChannel(value: unknown): string {
@@ -328,6 +336,13 @@ export function registerIpc(dependencies: IpcDependencies): void {
   handle(IPC.setTheme, (theme): AppSettings => {
     const value = requireTheme(theme)
     dependencies.config.update({ theme: value })
+    dependencies.notifySettingsChanged()
+    return dependencies.config.get()
+  })
+
+  handle(IPC.setLanguage, (language): AppSettings => {
+    const value = requireLanguage(language)
+    dependencies.config.update({ language: value })
     dependencies.notifySettingsChanged()
     return dependencies.config.get()
   })

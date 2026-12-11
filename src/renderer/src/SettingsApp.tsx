@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type {
   ActivityKind,
   AppInfo,
+  AppLanguage,
   AppSettings,
   AppTheme,
   OverlayAppearance,
@@ -49,12 +50,12 @@ const DEFAULT_ACTIVITY_APPEARANCE: OverlayAppearance = {
 }
 
 const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
-  editMode: 'Finestra nera / trasparente (tutti)',
+  editMode: 'Finestra nera o trasparente (tutto)',
   toggleOverlay: 'Mostra/nascondi tutti gli overlay',
   overlay1: 'Mostra/nascondi Overlay 1',
   overlay2: 'Mostra/nascondi Overlay 2',
   overlay3: 'Mostra/nascondi Overlay 3',
-  activity: 'Mostra/nascondi activity feed',
+  activity: 'Mostra/nascondi feed attività',
   openSettings: 'Apri impostazioni'
 }
 
@@ -104,8 +105,8 @@ const SECTIONS: SectionMeta[] = [
   },
   {
     id: 'activity',
-    label: 'Activity feed',
-    title: 'Activity feed',
+    label: 'Feed attività',
+    title: 'Feed attività',
     description:
       'Una finestra separata con abbonamenti, rinnovi, regali, raid e bit di Twitch.',
     Icon: ActivityIcon
@@ -132,6 +133,16 @@ const SECTIONS: SectionMeta[] = [
     description: 'Versione, dati salvati e dove trovarli.',
     Icon: InfoIcon
   }
+]
+
+/**
+ * Le voci della barra laterale sono raggruppate per uso: prima il lavoro
+ * quotidiano, poi la personalizzazione, infine il sistema (in fondo).
+ */
+const SIDEBAR_GROUPS: { label: string; ids: SectionId[] }[] = [
+  { label: 'Area operativa', ids: ['links', 'chats', 'activity'] },
+  { label: 'Personalizzazione', ids: ['appearance', 'shortcuts'] },
+  { label: 'Sistema', ids: ['general', 'about'] }
 ]
 
 const THEME_OPTIONS: { value: AppTheme; label: string; Icon: typeof SunIcon }[] = [
@@ -612,6 +623,10 @@ export function SettingsApp(): React.JSX.Element {
     await updateSettings(() => window.api.setTheme(theme))
   }
 
+  const changeLanguage = async (language: AppLanguage): Promise<void> => {
+    await updateSettings(() => window.api.setLanguage(language))
+  }
+
   // Due disposizioni rapide: tutte le chat insieme oppure una per finestra.
   const applyPreset = async (mode: 'together' | 'separate'): Promise<void> => {
     setBusy(true)
@@ -642,7 +657,6 @@ export function SettingsApp(): React.JSX.Element {
   const twitchState = twitch?.state ?? 'disconnected'
   const twitchConnected = twitchState === 'connected'
   const twitchConnecting = twitchState === 'connecting'
-  const twitchError = twitchState === 'error'
   const canConnectTwitch = channelDraft.trim().length > 0
   let twitchStatusText = 'Caricamento…'
   if (twitch) {
@@ -660,7 +674,6 @@ export function SettingsApp(): React.JSX.Element {
   const youtubeState = youtube?.state ?? 'disconnected'
   const youtubeConnected = youtubeState === 'connected'
   const youtubeConnecting = youtubeState === 'connecting'
-  const youtubeError = youtubeState === 'error'
   const canConnectYouTube = youtubeDraft.trim().length > 0
   const youtubeSources = (youtube?.channel ?? '').split('\n').filter(Boolean)
   let youtubeStatusText = 'Caricamento…'
@@ -683,7 +696,6 @@ export function SettingsApp(): React.JSX.Element {
   const tiktokState = tiktok?.state ?? 'disconnected'
   const tiktokConnected = tiktokState === 'connected'
   const tiktokConnecting = tiktokState === 'connecting'
-  const tiktokError = tiktokState === 'error'
   const tiktokValid = normalizeTikTokUsername(tiktokDraft) !== ''
   const canConnectTikTok = tiktokDraft.trim().length > 0
   let tiktokStatusText = 'Caricamento…'
@@ -753,17 +765,29 @@ export function SettingsApp(): React.JSX.Element {
         </div>
 
         <nav className="sidebar-nav" aria-label="Sezioni delle impostazioni">
-          {SECTIONS.map(({ id, label, Icon }) => (
-            <button
-              key={id}
-              type="button"
-              className={`nav-item${activeSection === id ? ' is-active' : ''}`}
-              aria-current={activeSection === id ? 'page' : undefined}
-              onClick={() => setActiveSection(id)}
-            >
-              <Icon />
-              <span>{label}</span>
-            </button>
+          {SIDEBAR_GROUPS.map((group) => (
+            <div className="nav-group" key={group.label}>
+              <span className="nav-group-label">{group.label}</span>
+              {group.ids.map((id) => {
+                const item = SECTIONS.find((entry) => entry.id === id)
+                if (!item) {
+                  return null
+                }
+                const { label, Icon } = item
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`nav-item${activeSection === id ? ' is-active' : ''}`}
+                    aria-current={activeSection === id ? 'page' : undefined}
+                    onClick={() => setActiveSection(id)}
+                  >
+                    <Icon />
+                    <span>{label}</span>
+                  </button>
+                )
+              })}
+            </div>
           ))}
         </nav>
 
@@ -803,15 +827,7 @@ export function SettingsApp(): React.JSX.Element {
                   </div>
                   <StatusPill state={twitchState} text={twitchStatusText} />
                 </div>
-                <p className="panel-note">
-                  Scrivi il nome del canale e premi Connetti. Nessun login: l’app legge la chat
-                  pubblica in sola lettura.
-                </p>
-
                 <div className="field">
-                  <label className="field-label" htmlFor="twitch-channel">
-                    Canale Twitch
-                  </label>
                   <div className="input-row">
                     <input
                       id="twitch-channel"
@@ -819,6 +835,7 @@ export function SettingsApp(): React.JSX.Element {
                       type="text"
                       value={channelDraft}
                       placeholder="iltuocanale"
+                      aria-label="Canale Twitch"
                       spellCheck={false}
                       autoComplete="off"
                       disabled={twitchBusy}
@@ -837,32 +854,21 @@ export function SettingsApp(): React.JSX.Element {
                       disabled={!canConnectTwitch || twitchBusy}
                       onClick={() => void connectTwitchAccount()}
                     >
-                      {twitchError
-                        ? 'Riprova'
-                        : twitchConnected || twitchConnecting
-                          ? 'Riconnetti'
-                          : 'Connetti'}
+                      Connetti
                     </button>
+                    {twitchConnected || twitchConnecting ? (
+                      <button
+                        className="button danger"
+                        disabled={twitchBusy}
+                        onClick={() => void disconnectTwitchAccount()}
+                      >
+                        Scollega
+                      </button>
+                    ) : null}
                   </div>
-                  <p className="setting-note">
-                    Puoi scrivere solo il nome oppure incollare l’indirizzo completo del canale.
-                    {channelDirty ? ' Premi Connetti per applicare la modifica.' : ''}
-                  </p>
                 </div>
 
                 {twitch?.message ? <p className="panel-note">{twitch.message}</p> : null}
-
-                {twitchConnected || twitchConnecting ? (
-                  <div className="button-row">
-                    <button
-                      className="button"
-                      disabled={twitchBusy}
-                      onClick={() => void disconnectTwitchAccount()}
-                    >
-                      Scollega Twitch
-                    </button>
-                  </div>
-                ) : null}
 
                 <details className="help-details">
                   <summary>Come funziona</summary>
@@ -894,16 +900,7 @@ export function SettingsApp(): React.JSX.Element {
                   </div>
                   <StatusPill state={youtubeState} text={youtubeStatusText} />
                 </div>
-                <p className="panel-note">
-                  Scrivi il nome del canale e premi Connetti: l’app collega tutte le sue dirette
-                  attive (fino a {MAX_YOUTUBE_SOURCES}). Puoi anche incollare il link di una
-                  diretta. Nessun login: la chat pubblica è in sola lettura.
-                </p>
-
                 <div className="field">
-                  <label className="field-label" htmlFor="youtube-channel">
-                    Canale o link YouTube
-                  </label>
                   <div className="input-row">
                     <textarea
                       id="youtube-channel"
@@ -911,6 +908,7 @@ export function SettingsApp(): React.JSX.Element {
                       rows={2}
                       value={youtubeDraft}
                       placeholder={'@iltuocanale\nhttps://www.youtube.com/watch?v=…'}
+                      aria-label="Canale o link YouTube"
                       spellCheck={false}
                       autoComplete="off"
                       disabled={youtubeBusy}
@@ -935,34 +933,21 @@ export function SettingsApp(): React.JSX.Element {
                       disabled={!canConnectYouTube || youtubeBusy}
                       onClick={() => void connectYouTubeAccount()}
                     >
-                      {youtubeError
-                        ? 'Riprova'
-                        : youtubeConnected || youtubeConnecting
-                          ? 'Riconnetti'
-                          : 'Connetti'}
+                      Connetti
                     </button>
+                    {youtubeConnected || youtubeConnecting ? (
+                      <button
+                        className="button danger"
+                        disabled={youtubeBusy}
+                        onClick={() => void disconnectYouTubeAccount()}
+                      >
+                        Scollega
+                      </button>
+                    ) : null}
                   </div>
-                  <p className="setting-note">
-                    Con <code>@nomecanale</code> l’app collega <strong>tutte le dirette attive</strong>{' '}
-                    del canale, fino a {MAX_YOUTUBE_SOURCES}. In alternativa puoi incollare uno o
-                    più link (uno per riga). Premi <strong>Ctrl+Invio</strong> oppure Connetti.
-                    {youtubeDirty ? ' Premi Connetti per applicare la modifica.' : ''}
-                  </p>
                 </div>
 
                 {youtube?.message ? <p className="panel-note">{youtube.message}</p> : null}
-
-                {youtubeConnected || youtubeConnecting ? (
-                  <div className="button-row">
-                    <button
-                      className="button"
-                      disabled={youtubeBusy}
-                      onClick={() => void disconnectYouTubeAccount()}
-                    >
-                      Scollega YouTube
-                    </button>
-                  </div>
-                ) : null}
 
                 <details className="help-details">
                   <summary>Come funziona</summary>
@@ -999,15 +984,7 @@ export function SettingsApp(): React.JSX.Element {
                   </div>
                   <StatusPill state={tiktokState} text={tiktokStatusText} />
                 </div>
-                <p className="panel-note">
-                  Scrivi lo username TikTok e premi Connetti. Nessun login: l’app legge la chat
-                  pubblica della diretta in sola lettura.
-                </p>
-
                 <div className="field">
-                  <label className="field-label" htmlFor="tiktok-username">
-                    Username TikTok
-                  </label>
                   <div className="input-row">
                     <input
                       id="tiktok-username"
@@ -1015,6 +992,7 @@ export function SettingsApp(): React.JSX.Element {
                       type="text"
                       value={tiktokDraft}
                       placeholder="@iltuocanale"
+                      aria-label="Username TikTok"
                       spellCheck={false}
                       autoComplete="off"
                       disabled={tiktokBusy}
@@ -1033,33 +1011,21 @@ export function SettingsApp(): React.JSX.Element {
                       disabled={!canConnectTikTok || !tiktokValid || tiktokBusy}
                       onClick={() => void connectTikTokAccount()}
                     >
-                      {tiktokError
-                        ? 'Riprova'
-                        : tiktokConnected || tiktokConnecting
-                          ? 'Riconnetti'
-                          : 'Connetti'}
+                      Connetti
                     </button>
+                    {tiktokConnected || tiktokConnecting ? (
+                      <button
+                        className="button danger"
+                        disabled={tiktokBusy}
+                        onClick={() => void disconnectTikTokAccount()}
+                      >
+                        Scollega
+                      </button>
+                    ) : null}
                   </div>
-                  <p className="setting-note">
-                    Puoi scrivere <code>@nomeutente</code>, il nome semplice oppure incollare
-                    l’indirizzo completo del profilo.
-                    {tiktokDirty ? ' Premi Connetti per applicare la modifica.' : ''}
-                  </p>
                 </div>
 
                 {tiktok?.message ? <p className="panel-note">{tiktok.message}</p> : null}
-
-                {tiktokConnected || tiktokConnecting ? (
-                  <div className="button-row">
-                    <button
-                      className="button"
-                      disabled={tiktokBusy}
-                      onClick={() => void disconnectTikTokAccount()}
-                    >
-                      Scollega TikTok
-                    </button>
-                  </div>
-                ) : null}
 
                 <details className="help-details">
                   <summary>Come funziona</summary>
@@ -1080,27 +1046,6 @@ export function SettingsApp(): React.JSX.Element {
                     <li>L’app è solo in lettura: non può inviare messaggi.</li>
                   </ul>
                 </details>
-              </section>
-
-              <section className="panel">
-                <div className="panel-head">
-                  <div className="panel-title">
-                    <LinkIcon />
-                    <h2>Icona del canale nella chat condivisa</h2>
-                  </div>
-                  <Toggle
-                    checked={settings.twitchSharedChatIcons}
-                    disabled={busy}
-                    label="Icona del canale nella chat condivisa"
-                    onChange={(checked) => {
-                      void updateSettings(() => window.api.setTwitchSharedChatIcons(checked))
-                    }}
-                  />
-                </div>
-                <p className="panel-note">
-                  Nella chat condivisa di Twitch mostra accanto a ogni messaggio la foto del canale
-                  da cui è stato scritto. Fuori dalla chat condivisa l’icona non compare.
-                </p>
               </section>
             </>
           ) : null}
@@ -1136,6 +1081,29 @@ export function SettingsApp(): React.JSX.Element {
                   {(['twitch', 'youtube', 'tiktok'] as Platform[]).map((platform) =>
                     assignmentField(platform)
                   )}
+                </div>
+              </section>
+
+              <section className="panel">
+                <h2>Chat condivisa di Twitch</h2>
+                <div className="setting-list">
+                  <div className="setting-row">
+                    <div className="setting-row-text">
+                      <div className="setting-title">Icona del canale di origine</div>
+                      <p className="setting-note">
+                        Nella chat condivisa mostra accanto a ogni messaggio la foto del canale da
+                        cui è stato scritto. Fuori dalla chat condivisa l’icona non compare.
+                      </p>
+                    </div>
+                    <Toggle
+                      checked={settings.twitchSharedChatIcons}
+                      disabled={busy}
+                      label="Icona del canale di origine"
+                      onChange={(checked) => {
+                        void updateSettings(() => window.api.setTwitchSharedChatIcons(checked))
+                      }}
+                    />
+                  </div>
                 </div>
               </section>
 
@@ -1235,7 +1203,7 @@ export function SettingsApp(): React.JSX.Element {
 
                 <p className="hint-line">
                   <EditIcon />
-                  <kbd>Ctrl + Alt + E</kbd> cambia modalità a tutti;{' '}
+                  <kbd>Ctrl + Alt + E</kbd> cambia modalità alle chat e al feed attività;{' '}
                   <kbd>Ctrl + Alt + 1</kbd>, <kbd>2</kbd> e <kbd>3</kbd> mostrano o nascondono un
                   singolo overlay.
                 </p>
@@ -1415,12 +1383,12 @@ export function SettingsApp(): React.JSX.Element {
               <div className="panel-head">
                 <div className="panel-title">
                   <ActivityIcon />
-                  <h2>Activity feed</h2>
+                  <h2>Feed attività</h2>
                 </div>
                 <Toggle
                   checked={settings.activity.enabled}
                   disabled={busy}
-                  label="Activity feed"
+                  label="Feed attività"
                   onChange={(checked) => {
                     void setActivityEnabled(checked)
                   }}
@@ -1466,7 +1434,7 @@ export function SettingsApp(): React.JSX.Element {
                     <Toggle
                       checked={settings.activity.mode === 'window'}
                       disabled={busy}
-                      label="Finestra nera activity feed"
+                      label="Finestra nera feed attività"
                       onChange={(checked) => {
                         void changeActivityMode(checked)
                       }}
@@ -1480,7 +1448,7 @@ export function SettingsApp(): React.JSX.Element {
                       onClick={() => void toggleActivityVisible()}
                     >
                       {activityVisible ? <EyeOffIcon /> : <EyeIcon />}
-                      {activityVisible ? 'Nascondi activity feed' : 'Mostra activity feed'}
+                      {activityVisible ? 'Nascondi feed attività' : 'Mostra feed attività'}
                     </button>
                     <button
                       className="button"
@@ -1553,12 +1521,12 @@ export function SettingsApp(): React.JSX.Element {
 
                   <p className="hint-line">
                     <ActivityIcon />
-                    <kbd>Ctrl + Alt + A</kbd> mostra o nasconde l’activity feed.
+                    <kbd>Ctrl + Alt + A</kbd> mostra o nasconde il feed attività.
                   </p>
                 </>
               ) : (
                 <p className="empty-state">
-                  L’activity feed è spento. Attiva l’interruttore qui sopra per creare la finestra
+                  Il feed attività è spento. Attiva l’interruttore qui sopra per creare la finestra
                   con gli eventi di Twitch.
                 </p>
               )}
@@ -1659,9 +1627,35 @@ export function SettingsApp(): React.JSX.Element {
                 </div>
                 <p className="panel-note">
                   Mostra messaggi finti di Twitch, YouTube e TikTok, con badge, orario ed eventi
-                  dell’activity feed. Serve per provare l’overlay senza collegare un canale. Con la
+                  del feed attività. Serve per provare l’overlay senza collegare un canale. Con la
                   demo attiva le connessioni vere restano in pausa.
                 </p>
+              </section>
+
+              <section className="panel">
+                <h2>Lingua</h2>
+                <div className="setting-list">
+                  <div className="setting-row">
+                    <div className="setting-row-text">
+                      <div className="setting-title">Lingua dell’interfaccia</div>
+                      <p className="setting-note">
+                        Per ora l’app è solo in italiano. Le altre lingue arriveranno in una
+                        versione futura.
+                      </p>
+                    </div>
+                    <select
+                      className="select-input"
+                      aria-label="Lingua dell’interfaccia"
+                      value={settings.language}
+                      disabled={busy}
+                      onChange={(event) => {
+                        void changeLanguage(event.target.value as AppLanguage)
+                      }}
+                    >
+                      <option value="it">Italiano</option>
+                    </select>
+                  </div>
+                </div>
               </section>
             </>
           ) : null}

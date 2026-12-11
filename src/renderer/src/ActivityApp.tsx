@@ -12,7 +12,6 @@ import { APP_NAME } from '../../shared/constants'
 import { IconButton } from './components/IconButton'
 import {
   BitsIcon,
-  CheckIcon,
   CloseIcon,
   EditIcon,
   EyeOffIcon,
@@ -151,7 +150,7 @@ export function ActivityApp(): React.JSX.Element {
   })
 
   useEffect(() => {
-    document.title = `${APP_NAME} - Activity`
+    document.title = `${APP_NAME} - Feed attività`
   }, [])
 
   useEffect(() => {
@@ -348,7 +347,7 @@ export function ActivityApp(): React.JSX.Element {
             <span className="activity-title-icon">
               <StarIcon />
             </span>
-            Activity feed
+            Feed attività
           </div>
           <div className="header-actions">
             <span className="overlay-status">{demoMode ? 'Demo' : 'Twitch'}</span>
@@ -356,7 +355,7 @@ export function ActivityApp(): React.JSX.Element {
               <>
                 <IconButton
                   label="Rendi trasparente"
-                  title="Rendi trasparente (come gli overlay)"
+                  title="Rendi trasparente (Ctrl+Alt+E)"
                   onClick={() => void makeTransparent()}
                 >
                   <EyeOffIcon />
@@ -370,8 +369,8 @@ export function ActivityApp(): React.JSX.Element {
                   <SettingsIcon />
                 </IconButton>
                 <IconButton
-                  label="Chiudi activity feed"
-                  title="Chiudi l’activity feed (l’app resta nella tray)"
+                  label="Chiudi feed attività"
+                  title="Chiudi il feed attività (l’app resta nella tray)"
                   onClick={() => {
                     void window.api.toggleActivity()
                   }}
@@ -401,13 +400,6 @@ export function ActivityApp(): React.JSX.Element {
             <span className="edit-size">
               {bounds ? `${Math.round(bounds.width)}×${Math.round(bounds.height)}` : '—'}
             </span>
-            <IconButton
-              label="Torna trasparente"
-              className="edit-done"
-              onClick={() => void makeTransparent()}
-            >
-              <CheckIcon />
-            </IconButton>
           </div>
         ) : null}
 

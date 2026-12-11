@@ -12,7 +12,7 @@ import type {
 } from '../../shared/types'
 import { APP_NAME } from '../../shared/constants'
 import { IconButton } from './components/IconButton'
-import { CheckIcon, CloseIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
+import { CloseIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
 import { MessageItem } from './components/MessageItem'
 
 const MAX_RENDERED = 100
@@ -482,13 +482,6 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
             {shortcuts && !shortcuts.editMode.registered ? (
               <span className="edit-warning">Ctrl+Alt+E non disponibile</span>
             ) : null}
-            <IconButton
-              label="Torna trasparente"
-              className="edit-done"
-              onClick={() => void makeTransparent()}
-            >
-              <CheckIcon />
-            </IconButton>
           </div>
         ) : null}
 

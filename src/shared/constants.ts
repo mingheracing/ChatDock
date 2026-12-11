@@ -65,6 +65,7 @@ export const IPC = {
   setStartWithWindows: 'settings:set-start-with-windows',
   setExcludeFromCapture: 'settings:set-exclude-from-capture',
   setTheme: 'settings:set-theme',
+  setLanguage: 'settings:set-language',
   setTwitchSharedChatIcons: 'settings:set-twitch-shared-chat-icons',
   setPlatformOverlay: 'settings:set-platform-overlay',
   updateAppearance: 'settings:update-appearance',

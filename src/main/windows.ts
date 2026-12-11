@@ -141,8 +141,8 @@ export class WindowManager {
   private createActivityWindow(): void {
     const settings = this.config.get().activity
     const win = this.createOverlayLikeWindow({
-      label: 'Activity feed',
-      title: `${APP_NAME} - Activity`,
+      label: 'Feed attività',
+      title: `${APP_NAME} - Feed attività`,
       bounds: this.resolveActivityBounds(settings.bounds),
       windowType: 'activity',
       onMoved: () => this.scheduleActivityBoundsSave(),
@@ -392,9 +392,10 @@ export class WindowManager {
     if (id !== undefined) {
       return this.config.getOverlay(id)?.mode ?? 'transparent'
     }
-    const anyWindow = this.config
-      .get()
-      .overlays.some((slot) => slot.platforms.length > 0 && slot.mode === 'window')
+    const current = this.config.get()
+    const anyWindow =
+      current.overlays.some((slot) => slot.platforms.length > 0 && slot.mode === 'window') ||
+      (current.activity.enabled && current.activity.mode === 'window')
     return anyWindow ? 'window' : 'transparent'
   }
 
@@ -415,7 +416,7 @@ export class WindowManager {
   }
 
   setAllOverlayModes(mode: OverlayMode): AppSettings {
-    const settings = this.config.setAllOverlayModes(mode)
+    this.config.setAllOverlayModes(mode)
     this.syncOverlays()
     for (const [id, win] of this.overlays) {
       if (win.isDestroyed()) {
@@ -429,7 +430,8 @@ export class WindowManager {
         win.showInactive()
       }
     }
-    return settings
+    this.setActivityMode(mode)
+    return this.config.get()
   }
 
   toggleAllOverlayModes(): OverlayMode {
