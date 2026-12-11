@@ -8,6 +8,7 @@ import type {
   OverlayAppearance,
   OverlayBounds
 } from '../../shared/types'
+import { APP_NAME } from '../../shared/constants'
 import { IconButton } from './components/IconButton'
 import {
   BitsIcon,
@@ -150,7 +151,7 @@ export function ActivityApp(): React.JSX.Element {
   })
 
   useEffect(() => {
-    document.title = 'Chat Unificata — Activity'
+    document.title = `${APP_NAME} - Activity`
   }, [])
 
   useEffect(() => {

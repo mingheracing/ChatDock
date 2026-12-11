@@ -1,13 +1,16 @@
-# Chat Unificata
+<img src="resources/logo.png" width="88" alt="Logo ChatDock">
 
-App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di **Twitch**, **YouTube** e **TikTok**.
+# ChatDock
+
+**ChatDock - MultiChat Overlay**: app per Windows 11 che unisce in una sola finestra sovrapposta le chat live di **Twitch**, **YouTube** e **TikTok**.
 
 ## Stato
 
-**Ondata 2.2 completata (versione 0.9.0).** Le chat possono stare **tutte insieme** oppure essere **divise in 2 o 3 overlay indipendenti**: ogni finestra ha posizione, dimensione, modalità e aspetto propri, ricordati al riavvio. C’è anche un **activity feed separato** con abbonamenti, rinnovi, regali, raid e bit di Twitch. L’overlay può essere **trasparente** oppure una **finestra nera** con bordi, pulsanti e maniglie. Il testo arriva fino a **56 px**. Nella **chat condivisa** di Twitch l’app mostra la **foto del canale di origine**. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login. Twitch mostra anche le **emote di 7TV, BetterTTV e FrankerFaceZ**.
+**Ondata 3.1 completata (versione 0.10.0).** L’app si chiama **ChatDock** e ha un logo e un’icona propri, in tutte le dimensioni (barra delle icone, finestra, installer, tray). I dati della vecchia “Chat Unificata” vengono importati al primo avvio. Restano tutte le funzioni dell’Ondata 2.2: le chat possono stare **tutte insieme** oppure essere **divise in 2 o 3 overlay indipendenti**: ogni finestra ha posizione, dimensione, modalità e aspetto propri, ricordati al riavvio. C’è anche un **activity feed separato** con abbonamenti, rinnovi, regali, raid e bit di Twitch. L’overlay può essere **trasparente** oppure una **finestra nera** con bordi, pulsanti e maniglie. Il testo arriva fino a **56 px**. Nella **chat condivisa** di Twitch l’app mostra la **foto del canale di origine**. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login. Twitch mostra anche le **emote di 7TV, BetterTTV e FrankerFaceZ**.
 
 ## Cosa c'è in questa versione
 
+- **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
 - **Chat separate in più overlay:** con i menu **Mostra in** puoi assegnare Twitch, YouTube e TikTok a **Overlay 1, 2 o 3**. Ogni overlay è una finestra indipendente con la sua posizione, la sua dimensione, la sua modalità e il suo aspetto; le finestre senza chat non vengono create.
 - **Activity feed separato (Twitch):** una finestra propria, fuori dagli overlay delle chat, con **nuovi abbonamenti, rinnovi, abbonamenti regalati, raid e bit**. Si attiva nelle impostazioni, ha durata, massimo eventi a schermo e aspetto propri, e si apre/chiude con `Ctrl+Alt+A`.
 - Overlay in due modalità:
@@ -60,15 +63,17 @@ App per Windows 11 che unisce in una sola finestra sovrapposta le chat live di *
 
 ## Installazione
 
-L’ultima versione installabile è la **0.9.0**, con l’activity feed di Twitch, le chat separabili in 2 o 3 overlay indipendenti, overlay trasparente o finestra nera, testo fino a 56 px, icone della chat condivisa Twitch e chat unificata con emote di 7TV/BetterTTV/FrankerFaceZ.
+L’ultima versione installabile è la **0.10.0**: è la 0.9.0 con il nuovo nome **ChatDock** e il nuovo logo, più tutte le funzioni già presenti (activity feed di Twitch, chat separabili in 2 o 3 overlay indipendenti, overlay trasparente o finestra nera, testo fino a 56 px, icone della chat condivisa Twitch, chat unificata con emote di 7TV/BetterTTV/FrankerFaceZ).
 
 1. Aprire la cartella `release`.
-2. Fare doppio clic su `StreamChat-Overlay-0.9.0-Setup.exe`.
+2. Fare doppio clic su `ChatDock-0.10.0-Setup.exe`.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
 5. Al termine l'overlay appare in alto a destra e l'icona compare nella tray.
 
 L'installazione è solo per l'utente corrente e non richiede la password di amministratore.
+
+**Se avevi la vecchia “StreamChat Overlay”:** il nome è cambiato, quindi la nuova versione si installa a parte. Disinstalla prima la vecchia da **Impostazioni → App → StreamChat Overlay → Disinstalla**, poi installa ChatDock. Canali, posizioni e aspetto non si perdono: al primo avvio ChatDock copia la configurazione dalla vecchia cartella dati.
 
 ## Uso quotidiano
 
@@ -77,7 +82,7 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 - **Vedere e gestire gli overlay:** **Impostazioni → Finestre della chat**: ogni riga mostra le chat assegnate, l’interruttore **Finestra nera** e i pulsanti **Mostra/Nascondi** e **Ripristina posizione**.
 - **Passare alla finestra nera:** `Ctrl+Alt+E` (tutti), l’**occhio barrato** di un overlay, la tray → **Finestra nera (tutti)** oppure l’interruttore nelle impostazioni.
 - **Tornare trasparente:** `Ctrl+Alt+E`, l’occhio barrato (che ora significa “Rendi trasparente”), la spunta nella toolbar o l’interruttore nelle impostazioni.
-- **Spostare:** in modalità finestra, trascinare l'intestazione "Chat Unificata".
+- **Spostare:** in modalità finestra, trascinare l'intestazione "ChatDock" (o "ChatDock 2", "ChatDock 3" con più overlay).
 - **Ridimensionare:** in modalità finestra, trascinare un bordo o un angolo.
 - **Chiudere un overlay:** la **X** in alto a destra in modalità finestra. L’app resta nella tray.
 - **Nascondere/riaprire:** `Ctrl+Alt+H` per tutti, `Ctrl+Alt+1/2/3` per uno solo, oppure clic sull'icona della tray.
@@ -148,6 +153,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 2.2 — `Ctrl+Alt+A`: nasconde e riapre l’activity feed; spegnendo il feed la finestra viene chiusa.
 - Ondata 2.2 — scheda impostazioni **Activity feed** presente con interruttori, cursori e testi; screenshot `%TEMP%\streamchat-smoke-activity.png`.
 - Ondata 2.2 — installer 0.9.0 installato: smoke test `ok: true`, activity feed, filtro, modalità finestra e `Ctrl+Alt+A` verificati; avvio con Windows attivato e ripristinato.
+- Ondata 3.1 — nome e logo: test automatico `ok: true` con nome **ChatDock**, icona della finestra 512×512, icona della tray 32×32, titolo dell’overlay e nome esteso **ChatDock - MultiChat Overlay** nelle impostazioni; logo controllato a 512, 32 e 16 px; installer `ChatDock-0.10.0-Setup.exe` creato.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -179,7 +185,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1 e Ondata 2.2 completate e approvate.
+**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1 e Ondata 2.2 completate e approvate. **Ondata 3.1:** installer creato, in attesa di installazione e prova.
 
 Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
@@ -217,8 +223,9 @@ Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-S
 - `docs/ONDATA-1-MODIFICHE.md` — overlay trasparente/finestra nera, testo 56 px, icone della chat condivisa Twitch.
 - `docs/ONDATA-2-1-CHAT-SEPARATE.md` — chat separate in 2 o 3 overlay indipendenti.
 - `docs/ONDATA-2-2-ACTIVITY-FEED.md` — activity feed Twitch con sub, rinnovi, regali, raid e bit.
+- `docs/ONDATA-3-IDENTITA-GRAFICA.md` — Ondata 3: nome, logo, grafica a barra laterale, onboarding, aggiornamenti.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
 ## Prossimo passo
 
-**Ondata 2.2 completata e approvata.** Prossimo passo: **Ondata 3** di `MODIFICHE.md` (identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet), quindi il collaudo finale, il README definitivo e il tag v1.0.0.
+**Ondata 3.1 completata** (nome **ChatDock**, logo “Fessura di luce”, icone, installer 0.10.0). Prossimo passo: **Ondata 3.2** (grafica delle impostazioni con barra laterale), poi **3.3** onboarding, **3.4** aggiornamenti da Internet, quindi il collaudo finale, il README definitivo e il tag v1.0.0.

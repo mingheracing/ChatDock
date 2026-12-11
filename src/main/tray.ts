@@ -1,6 +1,6 @@
 import { Menu, Tray, nativeImage } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
-import { PLATFORM_META } from '../shared/constants'
+import { APP_FULL_NAME, PLATFORM_META } from '../shared/constants'
 import type { Platform } from '../shared/types'
 import { resourcePath } from './paths'
 
@@ -39,7 +39,7 @@ export class TrayController {
     }
 
     this.tray = new Tray(image)
-    this.tray.setToolTip('Chat Unificata — StreamChat Overlay')
+    this.tray.setToolTip(APP_FULL_NAME)
     this.tray.setIgnoreDoubleClickEvents(true)
     this.tray.on('click', () => this.actions.toggleOverlay())
     this.refresh()

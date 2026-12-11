@@ -1,6 +1,6 @@
 import { app, BrowserWindow, screen } from 'electron'
 import { join } from 'node:path'
-import { IPC } from '../shared/constants'
+import { APP_NAME, IPC } from '../shared/constants'
 import type {
   AppSettings,
   OverlayBounds,
@@ -122,7 +122,7 @@ export class WindowManager {
 
     const win = this.createOverlayLikeWindow({
       label: `Overlay ${id}`,
-      title: `Chat Unificata ${id}`,
+      title: `${APP_NAME} ${id}`,
       bounds: this.resolveOverlayBounds(slot),
       windowType: 'overlay',
       overlayId: id,
@@ -142,7 +142,7 @@ export class WindowManager {
     const settings = this.config.get().activity
     const win = this.createOverlayLikeWindow({
       label: 'Activity feed',
-      title: 'Chat Unificata — Activity',
+      title: `${APP_NAME} - Activity`,
       bounds: this.resolveActivityBounds(settings.bounds),
       windowType: 'activity',
       onMoved: () => this.scheduleActivityBoundsSave(),
@@ -268,7 +268,7 @@ export class WindowManager {
       height: 760,
       minWidth: 680,
       minHeight: 560,
-      title: 'Impostazioni — Chat Unificata',
+      title: `Impostazioni - ${APP_NAME}`,
       icon: resourcePath('icon.png'),
       backgroundColor: '#0d0d14',
       autoHideMenuBar: true,

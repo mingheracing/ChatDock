@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>ChatDock</title>
+  <defs>
+    <linearGradient id="luce" x1="108.9" y1="403.1" x2="403.1" y2="108.9" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#BE7A33" stop-opacity="0"/>
+      <stop offset="0.3" stop-color="#BE7A33"/>
+      <stop offset="0.7" stop-color="#F4CD89"/>
+      <stop offset="1" stop-color="#F4CD89" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="filo" x1="108.9" y1="403.1" x2="403.1" y2="108.9" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFE9CC" stop-opacity="0"/>
+      <stop offset="0.3" stop-color="#FFE9CC"/>
+      <stop offset="0.7" stop-color="#FFE9CC"/>
+      <stop offset="1" stop-color="#FFE9CC" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="area">
+      <rect x="12" y="12" width="488" height="488" rx="116"/>
+    </clipPath>
+  </defs>
+  <rect x="12" y="12" width="488" height="488" rx="116" fill="#0B0B0C" stroke="#232326" stroke-width="4"/>
+  <g clip-path="url(#area)">
+    <line x1="108.9" y1="403.1" x2="403.1" y2="108.9" stroke="url(#luce)" stroke-width="26" stroke-linecap="butt"/>
+    <line x1="108.9" y1="403.1" x2="403.1" y2="108.9" stroke="url(#filo)" stroke-width="9" stroke-linecap="butt"/>
+  </g>
+</svg>

@@ -1,5 +1,5 @@
 appId: com.streamchat.overlay
-productName: StreamChat Overlay
+productName: ChatDock
 copyright: Copyright © 2026 Progetto Chat
 
 directories:
@@ -21,7 +21,7 @@ win:
       arch:
         - x64
   icon: build/icon.ico
-  artifactName: StreamChat-Overlay-${version}-Setup.${ext}
+  artifactName: ChatDock-${version}-Setup.${ext}
 
 nsis:
   oneClick: false
@@ -29,5 +29,5 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: StreamChat Overlay
+  shortcutName: ChatDock
   deleteAppDataOnUninstall: false

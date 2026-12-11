@@ -10,6 +10,7 @@ import type {
   TwitchStatus,
   YouTubeStatus
 } from '../../shared/types'
+import { APP_NAME } from '../../shared/constants'
 import { IconButton } from './components/IconButton'
 import { CheckIcon, CloseIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
 import { MessageItem } from './components/MessageItem'
@@ -103,7 +104,7 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
   const platformsKey = platformList.join(',')
   const editMode = slot?.mode === 'window'
   const activeOverlays = settings?.overlays.filter((item) => item.platforms.length > 0) ?? []
-  const windowTitle = activeOverlays.length > 1 ? `Chat Unificata ${overlayId}` : 'Chat Unificata'
+  const windowTitle = activeOverlays.length > 1 ? `${APP_NAME} ${overlayId}` : APP_NAME
 
   useEffect(() => {
     platformsRef.current = platformsKey

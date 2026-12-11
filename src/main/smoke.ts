@@ -1,8 +1,10 @@
-import { app } from 'electron'
+import { app, nativeImage } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { execFileSync } from 'node:child_process'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { APP_FULL_NAME, APP_NAME } from '../shared/constants'
+import { resourcePath } from './paths'
 import type { ShortcutManager } from './shortcuts'
 import { mapIrcActivity } from './twitch/activity'
 import { applyThirdPartyEmotes, mapIrcMessage } from './twitch/mapper'
@@ -590,6 +592,21 @@ export async function runSmokeTest(
     const settingsImage = await settings.webContents.capturePage()
     writeFileSync(settingsImagePath, settingsImage.toPNG())
 
+    // Identità dell'app: nome, icona principale, icona della tray e titoli.
+    const brandName = app.getName()
+    const appIconSize = nativeImage.createFromPath(resourcePath('icon.png')).getSize()
+    const trayIconSize = nativeImage.createFromPath(resourcePath('tray.png')).getSize()
+    const overlayTitle = overlay.getTitle()
+    const identityOk =
+      brandName === APP_NAME &&
+      appIconSize.width === 512 &&
+      appIconSize.height === 512 &&
+      trayIconSize.width === 32 &&
+      trayIconSize.height === 32 &&
+      overlayTitle.includes(APP_NAME) &&
+      typeof settingsText === 'string' &&
+      settingsText.toUpperCase().includes(APP_FULL_NAME.toUpperCase())
+
     // Prova dell'interfaccia con due overlay: righe, linguette dell'aspetto,
     // interruttore della finestra nera e dimensione testo indipendente.
     await overlay.webContents.executeJavaScript("window.api.setPlatformOverlay('tiktok', 2)")
@@ -980,7 +997,8 @@ export async function runSmokeTest(
     const result = {
       ok:
         typeof overlayText === 'string' &&
-        overlayText.includes('Chat Unificata') &&
+        overlayText.includes(APP_NAME) &&
+        identityOk &&
         platformLogos.includes('twitch') &&
         platformLogos.includes('youtube') &&
         platformLogos.includes('tiktok') &&
@@ -1080,6 +1098,13 @@ export async function runSmokeTest(
         (app.isPackaged ? loginItemEnabled && loginItemRestored : true),
       overlayText,
       settingsText,
+      identity: {
+        brandName,
+        appIconSize,
+        trayIconSize,
+        overlayTitle
+      },
+      identityOk,
       apiType,
       platformLogos,
       demoSharedIcons,

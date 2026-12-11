@@ -1,7 +1,7 @@
 import { app, Menu } from 'electron'
-import { rmSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { APP_ID, APP_NAME, IPC } from '../shared/constants'
+import { APP_ID, APP_NAME, IPC, LEGACY_APP_NAMES } from '../shared/constants'
 import type {
   ActivityEvent,
   ActivitySettingsPatch,
@@ -45,6 +45,40 @@ if (process.env.SMOKE_TEST === '1') {
     console.warn('Impossibile pulire la cartella dati del test.', error)
   }
   app.setPath('userData', smokeUserData)
+}
+
+/**
+ * Cambiando nome all'app cambia anche la cartella dati. Al primo avvio con il
+ * nuovo nome copiamo la configurazione della vecchia cartella, così canali,
+ * posizioni e aspetto restano come li aveva lasciati l'utente.
+ */
+function migrateLegacyUserData(): void {
+  const target = app.getPath('userData')
+  const targetConfig = join(target, 'config.json')
+  if (existsSync(targetConfig)) {
+    return
+  }
+
+  for (const legacyName of LEGACY_APP_NAMES) {
+    const legacyConfig = join(app.getPath('appData'), legacyName, 'config.json')
+    if (!existsSync(legacyConfig)) {
+      continue
+    }
+    try {
+      mkdirSync(target, { recursive: true })
+      cpSync(legacyConfig, targetConfig)
+      console.log(`Configurazione importata da ${legacyConfig}`)
+    } catch (error) {
+      console.warn('Impossibile importare la configurazione precedente.', error)
+    }
+    return
+  }
+}
+
+// Con il test automatico non importiamo nulla: deve partire dai valori
+// predefiniti, altrimenti misura la configurazione reale dell'utente.
+if (process.env.SMOKE_TEST !== '1') {
+  migrateLegacyUserData()
 }
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock()

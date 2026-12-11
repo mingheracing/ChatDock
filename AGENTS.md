@@ -1,4 +1,4 @@
-# AGENTS.md — Progetto Chat Unificata
+# AGENTS.md — Progetto ChatDock
 
 ## Obiettivo
 
@@ -16,7 +16,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 1 delle modifiche: completata e approvata** (overlay trasparente o finestra nera ricordata al riavvio, occhio e X separati, testo fino a 56 px, icona del canale nella chat condivisa Twitch). Installer 0.7.1 creato e installato; demo della chat condivisa resa ricorrente dopo la prova dell'utente.
 - **Ondata 2.1 delle modifiche: completata e approvata** (chat separate in 2 o 3 overlay indipendenti, ciascuno con posizione, dimensione, modalità e aspetto propri). Smoke test `ok: true`; installer 0.8.0.
 - **Ondata 2.2 delle modifiche: completata e approvata** (activity feed Twitch separato con sub, rinnovi, regali, raid e bit; finestra propria trasparente/finestra nera, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici). Smoke test `ok: true`; installer 0.9.0 creato, installato e verificato.
-- Versione attuale: **0.9.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2).
+- **Ondata 3.1 delle modifiche: completata** (nome **ChatDock**, logo “Fessura di luce”, icone 16–512 px e tray, installer `ChatDock-0.10.0-Setup.exe`, migrazione della cartella dati). Smoke test `ok: true` con `identityOk`; in attesa di installazione e prova dell'utente.
+- Versione attuale: **0.10.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -41,7 +42,9 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Eventi Twitch:** gli `USERNOTICE` arrivano davvero anche con l'utente anonimo `justinfan` (sub, resub, subgift, submysterygift, raid); i bit arrivano nei `PRIVMSG` con il tag `bits`. Gli eventi sono rari: i test automatici usano righe IRC di esempio.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
-- **Nome:** "StreamChat Overlay" per file/installer; "Chat Unificata" nell'interfaccia.
+- **Nome:** **ChatDock** per file/installer/titoli, nome esteso **ChatDock - MultiChat Overlay** nell'interfaccia. La vecchia dicitura "Chat Unificata" resta solo in `LEGACY_APP_NAMES` per importare la configurazione.
+- **Nome, rischio accettato:** la ricerca online ha mostrato che **chatdock.app** è un multichat per streamer quasi identico all'app (oltre a chatdock.io, chatdock.online e chatdock.0n3sec.com come chatbot). L'utente è stato avvisato ed ha scelto comunque **ChatDock**. Il nome è centralizzato in `src/shared/constants.ts`, quindi si può cambiare con una sola modifica.
+- **Logo:** direzione **“Fessura di luce”**, scelta dall'utente. Quadrato nero `#0B0B0C`, bordo `#232326`, fessura diagonale ambra `#BE7A33` → `#F4CD89` con filo `#FFE9CC`, luce che si dissolve alle estremità, stile piatto. Colore d'accento UI derivato: `#E3A857`. Nomi/direzioni scartati: Spiraglio, ControLuce, Feritoia; “due fumetti” e “dock a tre tacche”.
 
 ## Implementazione Fase 2
 
@@ -181,6 +184,17 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Documentazione:** `docs/ONDATA-2-2-ACTIVITY-FEED.md`.
 - **Installer 0.9.0:** `release/StreamChat-Overlay-0.9.0-Setup.exe`.
 
+## Implementazione Ondata 3.1 (versione 0.10.0)
+
+- **Nomi e direzioni:** tre nomi (Spiraglio, ControLuce, Feritoia) e tre direzioni di logo proposti; l'utente ha scelto **ChatDock** e **“Fessura di luce”** dopo la verifica online (vedi Decisioni).
+- **Costanti:** `src/shared/constants.ts` con `APP_NAME = 'ChatDock'`, `APP_FULL_NAME = 'ChatDock - MultiChat Overlay'`, `APP_VERSION = '0.10.0'`, `APP_ID = 'com.streamchat.overlay'` invariato e `LEGACY_APP_NAMES = ['Chat Unificata']`.
+- **Generatore icone:** `scripts/generate-icon.ps1` riscritto: disegna il logo a ogni dimensione (16, 24, 32, 48, 64, 128, 256, 512), produce `build/icon.ico`, `build/icon-*.png`, `build/icon.png`, `resources/icon.png`, `resources/tray.png` (32 px), `resources/logo.png` e `resources/logo.svg`.
+- **Nome applicato:** `src/main/index.ts` (`app.setName`), `src/main/windows.ts` (titoli e icone), `src/main/tray.ts` (tooltip), `src/main/twitch/emotes.ts` (User-Agent `ChatDock/0.10.0`), `src/renderer/index.html`, `OverlayApp.tsx`, `ActivityApp.tsx`, `SettingsApp.tsx`, `package.json`, `package-lock.json`, `electron-builder.yml` (`productName`, `artifactName`, `shortcutName`).
+- **Migrazione dati:** `migrateLegacyUserData()` copia `%APPDATA%\Chat Unificata\config.json` in `%APPDATA%\ChatDock\config.json` al primo avvio, solo se la destinazione è vuota; saltata con `SMOKE_TEST=1`.
+- **Test automatico:** nuovo controllo `identityOk` (nome, icona finestra 512×512, icona tray 32×32, titolo overlay, nome esteso nelle impostazioni in maiuscolo). `npm.cmd run smoke` → `ok: true`.
+- **Installer:** `release/ChatDock-0.10.0-Setup.exe`; cartella e collegamento cambiano nome, quindi la vecchia installazione “StreamChat Overlay” va disinstallata a mano (i dati vengono importati).
+- **Documentazione:** `docs/ONDATA-3-IDENTITA-GRAFICA.md`.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -210,7 +224,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 8. **Ondata 1 delle modifiche** — completata e approvata: overlay trasparente/finestra nera ricordata, occhio e X, testo fino a 56 px, icona del canale nella chat condivisa Twitch.
 9. **Ondata 2.1 delle modifiche** — completata e approvata: chat separate in 2 o 3 overlay indipendenti, con menu "Mostra in", `Ctrl+Alt+1/2/3`, impostazioni e aspetto per overlay, migrazione automatica.
 10. **Ondata 2.2 delle modifiche (activity feed)** — completata e approvata: finestra separata con sub, rinnovi, regali, raid e bit Twitch, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici.
-11. **Ondata 3 di MODIFICHE.md** — da fare adesso: identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet.
+11. **Ondata 3 di MODIFICHE.md** — in corso: 3.1 nome/logo completata; 3.2 grafica con barra laterale, 3.3 onboarding e 3.4 aggiornamenti da Internet da fare.
 12. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
@@ -235,7 +249,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/StreamChat-Overlay-0.9.0-Setup.exe`.
+- `dist`: crea `release/ChatDock-0.10.0-Setup.exe`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -255,8 +269,10 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Prova dell'Ondata 2.2 completata e approvata; commit dell'Ondata 2.2.**
+**Ondata 3.1 completata; installer 0.10.0 creato, in attesa di installazione e prova dell'utente.**
 
-**Prossimo:** Ondata 3 di `MODIFICHE.md` — identità/logo, grafica con barra laterale, onboarding, aggiornamenti da Internet.
+**Prossimo:** **Ondata 3.2** di `MODIFICHE.md` — ricerca sui tratti delle UI “fatte dall'IA” e buone pratiche desktop, poi riprogettazione delle impostazioni con barra laterale (**Collegamenti**, **Chat**, **Aspetto**, **Activity feed**, **Scorciatoie**, **Generali**, **Informazioni**), icone di un solo set, un carattere, anteprima dal vivo.
+
+**Poi:** **3.3** onboarding (guida al primo avvio, permessi, Google Cloud per YouTube) e **3.4** aggiornamenti da Internet (GitHub Releases pubblico + `electron-updater`), con la spiegazione della firma del codice. Scelta già presa dall'utente per la 3.4: **GitHub Releases pubblico**.
 
 **Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.

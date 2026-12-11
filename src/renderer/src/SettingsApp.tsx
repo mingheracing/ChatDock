@@ -22,7 +22,7 @@ import {
 } from './components/Icons'
 import { MAX_YOUTUBE_SOURCES, youtubeChannelLabel } from '../../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../../shared/tiktok-username'
-import { ACTIVITY_KIND_META, PLATFORM_META } from '../../shared/constants'
+import { ACTIVITY_KIND_META, APP_FULL_NAME, APP_NAME, PLATFORM_META } from '../../shared/constants'
 import { PlatformIcon } from './components/PlatformIcon'
 import { Toggle } from './components/Toggle'
 
@@ -124,7 +124,7 @@ export function SettingsApp(): React.JSX.Element {
   const activityAppearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    document.title = 'Impostazioni — Chat Unificata'
+    document.title = `Impostazioni - ${APP_NAME}`
     let mounted = true
 
     void (async () => {
@@ -597,7 +597,7 @@ export function SettingsApp(): React.JSX.Element {
     <div className="settings-shell">
       <header className="settings-header">
         <div>
-          <div className="eyebrow">StreamChat Overlay</div>
+          <div className="eyebrow">{APP_FULL_NAME}</div>
           <h1>Impostazioni</h1>
           <p>Chat separate, overlay, scorciatoie e personalizzazione.</p>
         </div>
