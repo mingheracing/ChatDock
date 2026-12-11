@@ -22,7 +22,8 @@ export interface TrayActions {
   setDemoMode: (enabled: boolean) => void
   isExcludeFromCapture: () => boolean
   setExcludeFromCapture: (enabled: boolean) => void
-  openSettings: () => void
+  openSettings: (section?: string) => void
+  pendingUpdateVersion: () => string | null
   quit: () => void
 }
 
@@ -62,11 +63,27 @@ export class TrayController {
         click: () => this.actions.toggleOverlay(overlay.id)
       }))
 
+    const pendingUpdate = this.actions.pendingUpdateVersion()
+    this.tray.setToolTip(
+      pendingUpdate
+        ? `${APP_FULL_NAME} — aggiornamento ${pendingUpdate} pronto`
+        : APP_FULL_NAME
+    )
+
     const menu = Menu.buildFromTemplate([
       {
         label: 'Mostra/Nascondi tutti gli overlay  (Ctrl+Alt+H)',
         click: () => this.actions.toggleOverlay()
       },
+      ...(pendingUpdate
+        ? [
+            { type: 'separator' } as MenuItemConstructorOptions,
+            {
+              label: `Aggiornamento ${pendingUpdate} pronto · Installa…`,
+              click: () => this.actions.openSettings('about')
+            }
+          ]
+        : []),
       ...(overlayItems.length > 0
         ? [{ type: 'separator' } as MenuItemConstructorOptions, ...overlayItems]
         : []),

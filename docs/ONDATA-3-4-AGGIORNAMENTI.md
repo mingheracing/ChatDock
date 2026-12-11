@@ -20,7 +20,9 @@ L’onboarding (3.3) resta rimandato a dopo.
 | Avvio dell’app installata | Dopo 15 secondi parte il primo controllo, in sottofondo |
 | App aperta a lungo | Controllo ogni **4 ore** |
 | Nuova versione trovata | Il download parte da solo e la finestra **Informazioni** mostra l’avanzamento |
-| Download finito | Compare **Riavvia e installa** con **Più tardi** |
+| Download finito | Compare **Riavvia e installa** con **Più tardi** e appare un **avviso di Windows**: “ChatDock: aggiornamento pronto” |
+| Clic sull’avviso | Si aprono le impostazioni direttamente su **Informazioni**, con il pulsante **Riavvia e installa** |
+| Menu della tray | Finché l’aggiornamento è pronto c’è la voce **Aggiornamento X pronto · Installa…** (apre le impostazioni) |
 | **Riavvia e installa** | L’app si chiude, l’installer si apre e ChatDock riparte aggiornata |
 | **Più tardi** | Non installa nulla: chiudere l’app non installa niente; il pulsante **Installa ora** resta disponibile |
 | Controllo manuale | **Impostazioni → Informazioni → Aggiornamenti → Cerca aggiornamenti** |
@@ -30,6 +32,18 @@ L’onboarding (3.3) resta rimandato a dopo.
 Gli stati mostrati nel riquadro **Aggiornamenti** sono: **Pronto**, **Controllo…**, **Download…**,
 **percentuale**, **Da installare**, **Aggiornato**, **Non riuscito**, **Non attivi**. In caso di
 errore l’app continua a funzionare normalmente e riprova al controllo successivo.
+
+### L’avviso “aggiornamento pronto”
+
+Quando il download finisce l’app mostra **un avviso di Windows** (una sola volta per versione) con
+il testo “La versione X è stata scaricata. Clicca qui per riavviare e installarla”. Cliccando
+l’avviso si aprono le impostazioni direttamente su **Informazioni**, dove c’è il pulsante
+**Riavvia e installa**. Lo stesso promemoria resta nel **menu della tray** (“Aggiornamento X pronto
+· Installa…”) e nel suggerimento dell’icona, finché non si installa o si sceglie **Più tardi**.
+
+L’avviso non interrompe le chat e non chiude nulla: l’app continua a funzionare. Se le notifiche di
+Windows sono disattivate per ChatDock, l’app funziona ugualmente: il promemoria resta nella tray e
+in **Informazioni**. In sviluppo e durante i test automatici l’avviso non viene mostrato.
 
 Il download è **completo**, non differenziale: questa scelta evita l’identificativo casuale di
 staging usato da `electron-updater` per i download parziali, quindi al server arrivano solo due
@@ -161,6 +175,10 @@ programma** e quanto è facile distribuirlo ad altre persone.
   `update-downloaded 99.0.0`. Il server ha ricevuto solo `latest.yml` e il file dell’installer: con
   il download differenziale disattivato **non** vengono chieste le `.blockmap` e **non** viene
   generato l’identificativo di staging.
+- **Avviso e collegamento alla sezione giusta:** lo smoke test riapre le impostazioni con
+  `openSettings('about')` e verifica che la voce attiva sia **Informazioni** (`updateSectionOk`).
+- **Avviso di Windows:** da verificare alla prima release reale, insieme al riavvio con
+  **Riavvia e installa**.
 - Compilazione dell’installer: `release/ChatDock-0.11.0-Setup.exe` (124.298.732 byte) con
   `release/latest.yml` corretto (versione, dimensione e SHA-512) e
   `app-update.yml` con `provider: github`.
@@ -192,7 +210,9 @@ programma** e quanto è facile distribuirlo ad altre persone.
 | File | Cosa contiene |
 | --- | --- |
 | `src/main/updater.ts` | `UpdateManager`: controllo all’avvio e ogni 4 ore, eventi, download, installazione, stati |
-| `src/main/index.ts` | creazione dell’updater, invio degli stati alle finestre, `stop()` all’uscita |
+| `src/main/windows.ts` | apertura delle impostazioni su una sezione precisa (`openSettings('about')`) |
+| `src/main/tray.ts` | voce **Aggiornamento X pronto · Installa…** e suggerimento dell’icona |
+| `src/main/index.ts` | creazione dell’updater, invio degli stati alle finestre, **avviso di Windows** cliccabile, `stop()` all’uscita |
 | `src/main/ipc.ts` | `updates:get-state`, `updates:check`, `updates:install` con controllo del mittente |
 | `src/preload/index.ts` | `getUpdateState`, `checkForUpdates`, `installUpdate`, `onUpdateState` |
 | `src/shared/types.ts` | `UpdatePhase`, `UpdateState`, metodi di `ChatApi` |

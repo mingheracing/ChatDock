@@ -1,4 +1,4 @@
-import { app, Menu } from 'electron'
+import { app, Menu, nativeImage, Notification } from 'electron'
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_ID, APP_NAME, IPC, LEGACY_APP_NAMES } from '../shared/constants'
@@ -12,6 +12,7 @@ import type {
   SettingsChangedPayload,
   TikTokStatus,
   TwitchStatus,
+  UpdateState,
   YouTubeStatus
 } from '../shared/types'
 import { ActivityStore } from './activity-store'
@@ -19,6 +20,7 @@ import { ChatStore } from './chat-store'
 import { ConfigStore } from './config'
 import { DemoService } from './demo'
 import { registerIpc } from './ipc'
+import { resourcePath } from './paths'
 import { applySecurityPolicies, hardenWebContents } from './security'
 import { emptyShortcutsStatus, ShortcutManager } from './shortcuts'
 import { runSmokeTest } from './smoke'
@@ -95,6 +97,8 @@ if (!gotSingleInstanceLock) {
   let shortcuts: ShortcutManager
   let tray: TrayController
   let updater: UpdateManager
+  let notifiedUpdateVersion: string | null = null
+  let lastUpdateKey = ''
   let twitch: TwitchService | null = null
   let youtube: YouTubeService | null = null
   let tiktok: TikTokService | null = null
@@ -135,6 +139,30 @@ if (!gotSingleInstanceLock) {
       tiktok: tiktok?.getStatus() ?? fallbackTikTokStatus()
     }
     windows.sendToAll(IPC.settingsChanged, payload)
+  }
+
+  /**
+   * Avviso di Windows quando un aggiornamento è pronto: cliccandolo si aprono
+   * le impostazioni sulla sezione Informazioni, dove c'è il pulsante che
+   * riavvia l'app e installa la nuova versione.
+   */
+  const showUpdateReadyNotification = (state: UpdateState): void => {
+    if (!app.isPackaged || process.env.SMOKE_TEST === '1') {
+      return
+    }
+    if (!Notification.isSupported()) {
+      return
+    }
+    const version = state.version ?? 'nuova'
+    const notification = new Notification({
+      title: 'ChatDock: aggiornamento pronto',
+      body: `La versione ${version} è stata scaricata. Clicca qui per riavviare e installarla.`,
+      icon: nativeImage.createFromPath(resourcePath('icon.png'))
+    })
+    notification.on('click', () => {
+      windows.openSettings('about')
+    })
+    notification.show()
   }
 
   const handleActivity = (event: ActivityEvent): void => {
@@ -476,6 +504,19 @@ if (!gotSingleInstanceLock) {
       windows = new WindowManager(config, () => notifySettingsChanged())
       updater = new UpdateManager((state) => {
         windows.sendToAll(IPC.updateState, state)
+        const key = `${state.phase}:${state.version ?? ''}`
+        if (key !== lastUpdateKey) {
+          lastUpdateKey = key
+          tray?.refresh()
+        }
+        if (
+          state.phase === 'downloaded' &&
+          state.version &&
+          state.version !== notifiedUpdateVersion
+        ) {
+          notifiedUpdateVersion = state.version
+          showUpdateReadyNotification(state)
+        }
       })
       demo = new DemoService(
         (message) => {
@@ -626,8 +667,12 @@ if (!gotSingleInstanceLock) {
         setExcludeFromCapture: (enabled) => {
           setExcludeFromCapture(enabled)
         },
-        openSettings: () => {
-          windows.openSettings()
+        openSettings: (section) => {
+          windows.openSettings(section)
+        },
+        pendingUpdateVersion: () => {
+          const state = updater?.getState()
+          return state && state.phase === 'downloaded' ? state.version : null
         },
         quit
       })

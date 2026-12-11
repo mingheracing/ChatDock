@@ -156,6 +156,13 @@ function formatAccelerator(accelerator: string): string {
   return accelerator.replace('Control', 'Ctrl').split('+').join(' + ')
 }
 
+/** Sezione iniziale: di solito Collegamenti, ma un avviso può chiedere Informazioni. */
+function initialSection(): SectionId {
+  const requested = new URLSearchParams(window.location.search).get('section')
+  const found = SECTIONS.find((item) => item.id === requested)
+  return found ? found.id : 'links'
+}
+
 interface RangeFieldProps {
   label: string
   value: number
@@ -235,7 +242,7 @@ export function SettingsApp(): React.JSX.Element {
   const [overlayStates, setOverlayStates] = useState<OverlayRuntimeState[]>([])
   const [activityVisible, setActivityVisible] = useState(false)
   const [appearanceOverlayId, setAppearanceOverlayId] = useState(1)
-  const [activeSection, setActiveSection] = useState<SectionId>('links')
+  const [activeSection, setActiveSection] = useState<SectionId>(() => initialSection())
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
   const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
   const [twitchBusy, setTwitchBusy] = useState(false)

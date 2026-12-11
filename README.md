@@ -11,7 +11,7 @@
 ## Cosa c'è in questa versione
 
 - **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
-- **Aggiornamenti automatici:** l’app installata controlla all’avvio e ogni 4 ore se c’è una versione nuova su GitHub Releases, la scarica in sottofondo e mostra **Riavvia e installa** (oppure **Più tardi**) in **Impostazioni → Informazioni → Aggiornamenti**. Nessun dato personale, nessuna telemetria: solo il controllo della versione.
+- **Aggiornamenti automatici:** l’app installata controlla all’avvio e ogni 4 ore se c’è una versione nuova su GitHub Releases, la scarica in sottofondo e mostra **Riavvia e installa** (oppure **Più tardi**) in **Impostazioni → Informazioni → Aggiornamenti**. Quando è pronta compare anche **un avviso di Windows**: cliccandolo si aprono le impostazioni sul pulsante giusto; lo stesso promemoria resta nella tray. Nessun dato personale, nessuna telemetria: solo il controllo della versione.
 - **Impostazioni ridisegnate:** barra laterale a gruppi — **Area operativa** (Collegamenti, Chat, Feed attività), **Personalizzazione** (Aspetto, Scorciatoie), **Sistema** (Generali, Informazioni) — con un solo set di icone, un solo carattere, niente viola e niente card annidate.
 - **Tema chiaro o scuro:** **Scuro**, **Chiaro** oppure **Come Windows**. L’overlay resta sempre scuro per non coprire il gioco.
 - **Anteprima dal vivo:** nella sezione **Aspetto** la chat di esempio cambia subito quando muovi opacità, dimensione del testo e durata.
@@ -119,7 +119,7 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
   4. se il canale è offline, l’app attende e si collega quando parte la diretta.
 - **Scollegare TikTok:** **Impostazioni → Collegamenti → Scollega** (rosso, accanto a Connetti). Lo username resta salvato.
 - **Modalità demo:** **Impostazioni → Generali → Modalità demo**. Mostra messaggi finti, badge ed eventi senza collegare nessun canale.
-- **Aggiornamenti:** **Impostazioni → Informazioni → Aggiornamenti**. L’app controlla da sola all’avvio e ogni 4 ore; **Cerca aggiornamenti** forza il controllo. Quando una versione è pronta compaiono **Riavvia e installa** e **Più tardi**; con **Più tardi** non si installa nulla e si può premere **Installa ora** in seguito. Finché il repository GitHub non è configurato la sezione scrive che gli aggiornamenti non sono attivi. La guida completa è in `docs/ONDATA-3-4-AGGIORNAMENTI.md`.
+- **Aggiornamenti:** **Impostazioni → Informazioni → Aggiornamenti**. L’app controlla da sola all’avvio e ogni 4 ore; **Cerca aggiornamenti** forza il controllo. Quando una versione è pronta compare un **avviso di Windows** e la voce **Aggiornamento X pronto · Installa…** nella tray; entrambi portano al pulsante **Riavvia e installa**. Con **Più tardi** non si installa nulla e si può premere **Installa ora** in seguito. Finché il repository GitHub non è configurato la sezione scrive che gli aggiornamenti non sono attivi. La guida completa è in `docs/ONDATA-3-4-AGGIORNAMENTI.md`.
 - **Lingua:** **Impostazioni → Generali → Lingua dell’interfaccia**. Per ora è disponibile solo l’italiano.
 - **Nascondere l’overlay da registrazioni e condivisioni:** **Impostazioni → Generali → Nascondi dalla cattura schermo**.
 - **Uscire dall'app:** tasto destro sull'icona della tray → **Esci**. Chiudere le finestre non chiude l'app.

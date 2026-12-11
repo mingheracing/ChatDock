@@ -256,8 +256,11 @@ export class WindowManager {
     return win
   }
 
-  createSettings(): BrowserWindow {
+  createSettings(section?: string): BrowserWindow {
     if (this.settingsWindow && !this.settingsWindow.isDestroyed()) {
+      if (section) {
+        this.loadWindow(this.settingsWindow, 'settings', undefined, section)
+      }
       this.settingsWindow.show()
       this.settingsWindow.focus()
       return this.settingsWindow
@@ -324,7 +327,7 @@ export class WindowManager {
       console.error('Impostazioni: errore nel preload.', preloadPath, error)
     })
 
-    this.loadWindow(win, 'settings')
+    this.loadWindow(win, 'settings', undefined, section)
     return win
   }
 
@@ -626,8 +629,8 @@ export class WindowManager {
     return { x, y, width, height }
   }
 
-  openSettings(): BrowserWindow {
-    const win = this.createSettings()
+  openSettings(section?: string): BrowserWindow {
+    const win = this.createSettings(section)
     win.show()
     win.focus()
     return win
@@ -769,7 +772,12 @@ export class WindowManager {
     win.setContentProtection(this.config.get().excludeFromCapture)
   }
 
-  private loadWindow(win: BrowserWindow, type: WindowType, overlayId?: number): void {
+  private loadWindow(
+    win: BrowserWindow,
+    type: WindowType,
+    overlayId?: number,
+    section?: string
+  ): void {
     const devUrl = process.env['ELECTRON_RENDERER_URL']
     if (devUrl) {
       const url = new URL(devUrl)
@@ -777,13 +785,17 @@ export class WindowManager {
       if (overlayId !== undefined) {
         url.searchParams.set('overlay', String(overlayId))
       }
+      if (section) {
+        url.searchParams.set('section', section)
+      }
       void win.loadURL(url.toString())
       return
     }
     void win.loadFile(join(__dirname, '../renderer/index.html'), {
       query: {
         window: type,
-        ...(overlayId !== undefined ? { overlay: String(overlayId) } : {})
+        ...(overlayId !== undefined ? { overlay: String(overlayId) } : {}),
+        ...(section ? { section } : {})
       }
     })
   }

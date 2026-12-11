@@ -646,6 +646,16 @@ export async function runSmokeTest(
       settingsSectionShots[slug] = sectionPath
     }
 
+    // L'avviso di aggiornamento apre le impostazioni sulla sezione Informazioni:
+    // verifica che la sezione richiesta nell'indirizzo venga davvero mostrata.
+    windows.openSettings('about')
+    await waitForLoad(settings)
+    await delay(450)
+    const aboutActive = (await settings.webContents.executeJavaScript(
+      'document.querySelector(".nav-item.is-active")?.textContent?.trim() ?? ""'
+    )) as string
+    const updateSectionOk = aboutActive === 'Informazioni'
+
     // Identità dell'app: nome, icona principale, icona della tray e titoli.
     const brandName = app.getName()
     const appIconSize = nativeImage.createFromPath(resourcePath('icon.png')).getSize()
@@ -1217,6 +1227,7 @@ export async function runSmokeTest(
         settingsMultiOk &&
         settingsUiOk &&
         updateOk &&
+        updateSectionOk &&
         activityParserOk &&
         activityWindowCreated &&
         activityItems > 0 &&
@@ -1277,6 +1288,7 @@ export async function runSmokeTest(
       settingsUiOk,
       settingsNavCount,
       updateOk,
+      updateSectionOk,
       updateState,
       settingsTheme,
       settingsPreview: settingsPerOverlayAppearance,
