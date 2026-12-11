@@ -6,11 +6,14 @@
 
 ## Stato
 
-**Ondata 3.1 completata (versione 0.10.0).** L’app si chiama **ChatDock** e ha un logo e un’icona propri, in tutte le dimensioni (barra delle icone, finestra, installer, tray). I dati della vecchia “Chat Unificata” vengono importati al primo avvio. Restano tutte le funzioni dell’Ondata 2.2: le chat possono stare **tutte insieme** oppure essere **divise in 2 o 3 overlay indipendenti**: ogni finestra ha posizione, dimensione, modalità e aspetto propri, ricordati al riavvio. C’è anche un **activity feed separato** con abbonamenti, rinnovi, regali, raid e bit di Twitch. L’overlay può essere **trasparente** oppure una **finestra nera** con bordi, pulsanti e maniglie. Il testo arriva fino a **56 px**. Nella **chat condivisa** di Twitch l’app mostra la **foto del canale di origine**. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login. Twitch mostra anche le **emote di 7TV, BetterTTV e FrankerFaceZ**.
+**Ondata 3.1 e 3.2 completate (versione 0.10.0).** L’app si chiama **ChatDock** e ha un logo e un’icona propri, in tutte le dimensioni (barra delle icone, finestra, installer, tray). Le impostazioni hanno una **barra laterale** con sette sezioni, un **tema chiaro o scuro** e un’**anteprima dal vivo** dell’overlay. I dati della vecchia “Chat Unificata” vengono importati al primo avvio. Restano tutte le funzioni dell’Ondata 2.2: le chat possono stare **tutte insieme** oppure essere **divise in 2 o 3 overlay indipendenti**: ogni finestra ha posizione, dimensione, modalità e aspetto propri, ricordati al riavvio. C’è anche un **activity feed separato** con abbonamenti, rinnovi, regali, raid e bit di Twitch. L’overlay può essere **trasparente** oppure una **finestra nera** con bordi, pulsanti e maniglie. Il testo arriva fino a **56 px**. Nella **chat condivisa** di Twitch l’app mostra la **foto del canale di origine**. Twitch, YouTube e TikTok si collegano con il **solo nome del canale o username**, senza login. Twitch mostra anche le **emote di 7TV, BetterTTV e FrankerFaceZ**.
 
 ## Cosa c'è in questa versione
 
 - **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
+- **Impostazioni ridisegnate:** barra laterale con **Collegamenti**, **Chat**, **Aspetto**, **Activity feed**, **Scorciatoie**, **Generali** e **Informazioni**; un solo set di icone, un solo carattere, niente viola e niente card annidate.
+- **Tema chiaro o scuro:** **Scuro**, **Chiaro** oppure **Come Windows**. L’overlay resta sempre scuro per non coprire il gioco.
+- **Anteprima dal vivo:** nella sezione **Aspetto** la chat di esempio cambia subito quando muovi opacità, dimensione del testo e durata.
 - **Chat separate in più overlay:** con i menu **Mostra in** puoi assegnare Twitch, YouTube e TikTok a **Overlay 1, 2 o 3**. Ogni overlay è una finestra indipendente con la sua posizione, la sua dimensione, la sua modalità e il suo aspetto; le finestre senza chat non vengono create.
 - **Activity feed separato (Twitch):** una finestra propria, fuori dagli overlay delle chat, con **nuovi abbonamenti, rinnovi, abbonamenti regalati, raid e bit**. Si attiva nelle impostazioni, ha durata, massimo eventi a schermo e aspetto propri, e si apre/chiude con `Ctrl+Alt+A`.
 - Overlay in due modalità:
@@ -78,8 +81,10 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 ## Uso quotidiano
 
 - **Clic attraverso l'overlay:** è il comportamento della modalità **trasparente**; non serve fare nulla.
-- **Chat separate:** **Impostazioni → Twitch / YouTube / TikTok → Mostra in** e scegli **Overlay 1**, **2** o **3**. La finestra dell’overlay scelto compare subito; se togli tutte le chat da un overlay, quella finestra si chiude.
-- **Vedere e gestire gli overlay:** **Impostazioni → Finestre della chat**: ogni riga mostra le chat assegnate, l’interruttore **Finestra nera** e i pulsanti **Mostra/Nascondi** e **Ripristina posizione**.
+- **Impostazioni:** la finestra ha una **barra laterale** con sette sezioni: **Collegamenti**, **Chat**, **Aspetto**, **Activity feed**, **Scorciatoie**, **Generali**, **Informazioni**.
+- **Chat separate:** **Impostazioni → Chat → Mostra in** e scegli **Overlay 1**, **2** o **3**. La finestra dell’overlay scelto compare subito; se togli tutte le chat da un overlay, quella finestra si chiude.
+- **Vedere e gestire gli overlay:** **Impostazioni → Chat → Finestre della chat**: ogni riga mostra le chat assegnate, l’interruttore **Finestra nera** e i pulsanti **Mostra/Nascondi** e **Ripristina posizione**.
+- **Tema chiaro o scuro:** **Impostazioni → Aspetto → Tema dell’app**, scegli **Scuro**, **Chiaro** oppure **Come Windows**. Vale solo per le finestre dell’app: l’overlay resta sempre scuro.
 - **Passare alla finestra nera:** `Ctrl+Alt+E` (tutti), l’**occhio barrato** di un overlay, la tray → **Finestra nera (tutti)** oppure l’interruttore nelle impostazioni.
 - **Tornare trasparente:** `Ctrl+Alt+E`, l’occhio barrato (che ora significa “Rendi trasparente”), la spunta nella toolbar o l’interruttore nelle impostazioni.
 - **Spostare:** in modalità finestra, trascinare l'intestazione "ChatDock" (o "ChatDock 2", "ChatDock 3" con più overlay).
@@ -87,31 +92,33 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 - **Chiudere un overlay:** la **X** in alto a destra in modalità finestra. L’app resta nella tray.
 - **Nascondere/riaprire:** `Ctrl+Alt+H` per tutti, `Ctrl+Alt+1/2/3` per uno solo, oppure clic sull'icona della tray.
 - **Impostazioni:** `Ctrl+Alt+S`, ingranaggio nell'overlay in modalità finestra, oppure tray → **Impostazioni…**.
-- **Testo più grande:** **Impostazioni → Aspetto**, scegli l’overlay con le linguette in alto e regola **Dimensione del testo**, da 12 a 56 px.
-- **Icona del canale nella chat condivisa Twitch:** **Impostazioni → Twitch → Icona del canale** (attiva per predefinito). In demo, i messaggi "Ciao dalla chat condivisa!" e "Anche la mia community è qui!" hanno una piccola icona tonda dopo il logo Twitch; altri esempi arrivano ogni tanto.
+- **Testo più grande:** **Impostazioni → Aspetto**, scegli l’overlay con le linguette sopra i cursori e regola **Dimensione del testo**, da 12 a 56 px. L’anteprima in alto mostra subito il risultato.
+- **Icona del canale nella chat condivisa Twitch:** **Impostazioni → Collegamenti → Icona del canale** (attiva per predefinito). In demo, i messaggi "Ciao dalla chat condivisa!" e "Anche la mia community è qui!" hanno una piccola icona tonda dopo il logo Twitch; altri esempi arrivano ogni tanto.
 - **Activity feed:**
   1. aprire **Impostazioni → Activity feed** e attivare l’interruttore;
   2. scegliere i tipi di evento, il massimo di eventi a schermo, l’opacità, il testo e la durata;
   3. con **Finestra nera** si può trascinare e ridimensionare come gli overlay; in trasparente i clic passano alle app sotto;
   4. `Ctrl+Alt+A` oppure la tray mostrano/nascondono il feed. Con la demo attiva compaiono subito tre eventi finti.
 - **Collegare Twitch:**
-  1. aprire **Impostazioni → Twitch**;
+  1. aprire **Impostazioni → Collegamenti**;
   2. scrivere il **nome del canale** (per esempio `iltuocanale`) o incollare l’indirizzo completo;
   3. premere **Connetti**: la chat pubblica compare nell’overlay, anche se il canale non è tuo.
-- **Scollegare Twitch:** **Impostazioni → Twitch → Scollega Twitch**. Il canale resta salvato per la prossima volta.
+- **Scollegare Twitch:** **Impostazioni → Collegamenti → Scollega Twitch**. Il canale resta salvato per la prossima volta.
 - **Collegare YouTube:**
-  1. aprire **Impostazioni → YouTube**;
+  1. aprire **Impostazioni → Collegamenti**;
   2. scrivere `@iltuocanale`, il nome semplice oppure incollare l’indirizzo del canale;
   3. premere **Connetti**: l’app trova **tutte le dirette attive** del canale (fino a 4) e ne mostra le chat. Se il canale ha una diretta orizzontale e una verticale, arrivano entrambe;
   4. in alternativa puoi incollare uno o più **link di dirette**, uno per riga (max 4 fonti);
   5. se il canale è offline, l’app attende e si collega quando parte una diretta.
-- **Scollegare YouTube:** **Impostazioni → YouTube → Scollega YouTube**. I canali e i link restano salvati.
+- **Scollegare YouTube:** **Impostazioni → Collegamenti → Scollega YouTube**. I canali e i link restano salvati.
 - **Collegare TikTok:**
-  1. aprire **Impostazioni → TikTok**;
+  1. aprire **Impostazioni → Collegamenti**;
   2. scrivere `@nomeutente`, il nome semplice oppure incollare l’indirizzo completo del profilo;
   3. premere **Connetti**: se il canale è in diretta, la chat pubblica compare nell’overlay;
   4. se il canale è offline, l’app attende e si collega quando parte la diretta.
-- **Scollegare TikTok:** **Impostazioni → TikTok → Scollega TikTok**. Lo username resta salvato.
+- **Scollegare TikTok:** **Impostazioni → Collegamenti → Scollega TikTok**. Lo username resta salvato.
+- **Modalità demo:** **Impostazioni → Generali → Modalità demo**. Mostra messaggi finti, badge ed eventi senza collegare nessun canale.
+- **Nascondere l’overlay da registrazioni e condivisioni:** **Impostazioni → Generali → Nascondi dalla cattura schermo**.
 - **Uscire dall'app:** tasto destro sull'icona della tray → **Esci**. Chiudere le finestre non chiude l'app.
 
 ## Comandi per lo sviluppo
@@ -154,6 +161,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 2.2 — scheda impostazioni **Activity feed** presente con interruttori, cursori e testi; screenshot `%TEMP%\streamchat-smoke-activity.png`.
 - Ondata 2.2 — installer 0.9.0 installato: smoke test `ok: true`, activity feed, filtro, modalità finestra e `Ctrl+Alt+A` verificati; avvio con Windows attivato e ripristinato.
 - Ondata 3.1 — nome e logo: test automatico `ok: true` con nome **ChatDock**, icona della finestra 512×512, icona della tray 32×32, titolo dell’overlay e nome esteso **ChatDock - MultiChat Overlay** nelle impostazioni; logo controllato a 512, 32 e 16 px; installer `ChatDock-0.10.0-Setup.exe` creato.
+- Ondata 3.2 — impostazioni ridisegnate: test automatico `ok: true` con sette voci nella barra laterale nell’ordine previsto, passaggio **scuro → chiaro → scuro** con colore di sfondo diverso, anteprima dal vivo a 40 px su Overlay 2 mentre Overlay 1 resta a 16 px; screenshot di tutte le sezioni e del tema chiaro in `%TEMP%\streamchat-smoke-settings*.png`.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -228,4 +236,4 @@ Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-S
 
 ## Prossimo passo
 
-**Ondata 3.1 completata** (nome **ChatDock**, logo “Fessura di luce”, icone, installer 0.10.0). Prossimo passo: **Ondata 3.2** (grafica delle impostazioni con barra laterale), poi **3.3** onboarding, **3.4** aggiornamenti da Internet, quindi il collaudo finale, il README definitivo e il tag v1.0.0.
+**Ondata 3.1 e 3.2 completate** (nome **ChatDock**, logo “Fessura di luce”, icone, impostazioni con barra laterale, tema chiaro/scuro, anteprima dal vivo). Prossimo passo: **Ondata 3.3** (guida al primo avvio), poi **3.4** aggiornamenti da Internet, quindi il collaudo finale, il README definitivo e il tag v1.0.0.

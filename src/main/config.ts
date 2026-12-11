@@ -6,6 +6,7 @@ import type {
   ActivitySettings,
   ActivitySettingsPatch,
   AppSettings,
+  AppTheme,
   OverlayAppearance,
   OverlayBounds,
   OverlayMode,
@@ -103,6 +104,10 @@ function sanitizeOverlayMode(value: unknown): OverlayMode {
   return value === 'window' ? 'window' : 'transparent'
 }
 
+function sanitizeTheme(value: unknown): AppTheme {
+  return value === 'light' || value === 'system' ? value : 'dark'
+}
+
 function sanitizeActivity(value: unknown): ActivitySettings {
   const raw = (value ?? {}) as Partial<ActivitySettings>
   const rawEvents = (raw.events ?? {}) as Partial<Record<ActivityKind, unknown>>
@@ -194,6 +199,7 @@ function defaultSettings(): AppSettings {
     demoMode: true,
     startWithWindows: false,
     excludeFromCapture: false,
+    theme: 'dark',
     twitchSharedChatIcons: true,
     overlays: defaultOverlays(),
     activity: sanitizeActivity(DEFAULT_ACTIVITY),
@@ -352,6 +358,7 @@ export class ConfigStore {
           typeof parsed.excludeFromCapture === 'boolean'
             ? parsed.excludeFromCapture
             : defaults.excludeFromCapture,
+        theme: sanitizeTheme(parsed.theme),
         twitchSharedChatIcons:
           typeof parsed.twitchSharedChatIcons === 'boolean'
             ? parsed.twitchSharedChatIcons

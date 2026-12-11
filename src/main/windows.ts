@@ -1,4 +1,4 @@
-import { app, BrowserWindow, screen } from 'electron'
+import { app, BrowserWindow, nativeTheme, screen } from 'electron'
 import { join } from 'node:path'
 import { APP_NAME, IPC } from '../shared/constants'
 import type {
@@ -263,14 +263,17 @@ export class WindowManager {
       return this.settingsWindow
     }
 
+    const theme = this.config.get().theme
+    const light =
+      theme === 'light' || (theme === 'system' && !nativeTheme.shouldUseDarkColors)
     const win = new BrowserWindow({
-      width: 780,
-      height: 760,
-      minWidth: 680,
+      width: 900,
+      height: 780,
+      minWidth: 720,
       minHeight: 560,
       title: `Impostazioni - ${APP_NAME}`,
       icon: resourcePath('icon.png'),
-      backgroundColor: '#0d0d14',
+      backgroundColor: light ? '#f5f4f1' : '#0b0b0c',
       autoHideMenuBar: true,
       show: false,
       webPreferences: {

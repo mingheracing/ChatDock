@@ -179,3 +179,88 @@ export function ActivityIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element 
     </svg>
   )
 }
+
+export function LinkIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 15 15 9" />
+      <path d="M11 6.5 12.6 5a4 4 0 0 1 5.6 5.6L16.6 12" />
+      <path d="M13 17.5 11.4 19A4 4 0 0 1 5.8 13.4L7.4 12" />
+    </svg>
+  )
+}
+
+export function ChatIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12Z" />
+      <path d="M8.5 12h7" />
+    </svg>
+  )
+}
+
+export function PaletteIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3a9 9 0 1 0 0 18h1.2a1.8 1.8 0 0 0 1.3-3l-.5-.5a1.8 1.8 0 0 1 1.3-3h2.4A3.3 3.3 0 0 0 21 11.2 9 9 0 0 0 12 3Z" />
+      <circle cx="8" cy="10" r="1" />
+      <circle cx="12" cy="7.5" r="1" />
+      <circle cx="16" cy="10" r="1" />
+    </svg>
+  )
+}
+
+export function KeyboardIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <rect x="2" y="6" width="20" height="12" rx="2" />
+      <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8" />
+    </svg>
+  )
+}
+
+export function SlidersIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M4 7h9M17 7h3M4 17h3M11 17h9" />
+      <circle cx="15" cy="7" r="2" />
+      <circle cx="9" cy="17" r="2" />
+    </svg>
+  )
+}
+
+export function InfoIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 7.5h.01" />
+    </svg>
+  )
+}
+
+export function SunIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </svg>
+  )
+}
+
+export function MoonIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" />
+    </svg>
+  )
+}
+
+export function MonitorIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <rect x="2" y="4" width="20" height="13" rx="2" />
+      <path d="M8 21h8M12 17v4" />
+    </svg>
+  )
+}

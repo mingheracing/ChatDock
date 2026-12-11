@@ -3,6 +3,9 @@ export type Platform = 'twitch' | 'youtube' | 'tiktok'
 /** Modalità dell'overlay: trasparente sopra le app oppure finestra nera con bordi. */
 export type OverlayMode = 'transparent' | 'window'
 
+/** Tema delle finestre dell'app (l'overlay resta sempre scuro). */
+export type AppTheme = 'dark' | 'light' | 'system'
+
 export type BadgeType = 'moderator' | 'subscriber' | 'owner' | 'verified' | 'vip'
 
 export interface AuthorBadge {
@@ -123,6 +126,8 @@ export interface AppSettings {
   demoMode: boolean
   startWithWindows: boolean
   excludeFromCapture: boolean
+  /** Tema delle finestre dell'app: scuro, chiaro o come Windows. */
+  theme: AppTheme
   /** Mostra la foto del canale di origine nei messaggi della chat condivisa Twitch. */
   twitchSharedChatIcons: boolean
   /** Le tre finestre disponibili; quelle senza piattaforme non vengono create. */
@@ -210,6 +215,7 @@ export interface ChatApi {
   setStartWithWindows: (enabled: boolean) => Promise<AppSettings>
   setExcludeFromCapture: (enabled: boolean) => Promise<AppSettings>
   setTwitchSharedChatIcons: (enabled: boolean) => Promise<AppSettings>
+  setTheme: (theme: AppTheme) => Promise<AppSettings>
   /** Sposta una piattaforma in un altro overlay (1, 2 o 3). */
   setPlatformOverlay: (platform: Platform, overlayId: number) => Promise<AppSettings>
   updateAppearance: (overlayId: number, patch: Partial<OverlayAppearance>) => Promise<AppSettings>

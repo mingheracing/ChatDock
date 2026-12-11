@@ -30,6 +30,7 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.setExcludeFromCapture, enabled) as Promise<AppSettings>,
   setTwitchSharedChatIcons: (enabled) =>
     ipcRenderer.invoke(IPC.setTwitchSharedChatIcons, enabled) as Promise<AppSettings>,
+  setTheme: (theme) => ipcRenderer.invoke(IPC.setTheme, theme) as Promise<AppSettings>,
   setPlatformOverlay: (platform, overlayId) =>
     ipcRenderer.invoke(IPC.setPlatformOverlay, platform, overlayId) as Promise<AppSettings>,
   updateAppearance: (overlayId, patch) =>

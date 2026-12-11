@@ -589,8 +589,49 @@ export async function runSmokeTest(
     const settingsText = (await settings.webContents.executeJavaScript(
       'document.body.innerText'
     )) as string
+
+    // Barra laterale: visita tutte le sezioni e raccoglie i testi, così i
+    // controlli restano indipendenti da quale sezione è aperta.
+    const settingsSections = (await settings.webContents.executeJavaScript(
+      `(async () => {
+        const result = {}
+        for (const button of Array.from(document.querySelectorAll('.nav-item'))) {
+          button.click()
+          await new Promise((resolve) => setTimeout(resolve, 160))
+          result[button.textContent.trim()] = document.body.innerText
+        }
+        return result
+      })()`
+    )) as Record<string, string>
+    const settingsNavCount = (await settings.webContents.executeJavaScript(
+      'document.querySelectorAll(".nav-item").length'
+    )) as number
+    const settingsAllText = Object.values(settingsSections).join('\n')
+
+    const openSection = async (label: string): Promise<void> => {
+      await settings.webContents.executeJavaScript(
+        `Array.from(document.querySelectorAll('.nav-item')).find((button) => button.textContent.trim() === ${JSON.stringify(label)})?.click()`
+      )
+      await delay(350)
+    }
+
+    await openSection('Collegamenti')
     const settingsImage = await settings.webContents.capturePage()
     writeFileSync(settingsImagePath, settingsImage.toPNG())
+    const settingsSectionShots: Record<string, string> = { collegamenti: settingsImagePath }
+    for (const [label, slug] of [
+      ['Chat', 'chat'],
+      ['Aspetto', 'aspetto'],
+      ['Activity feed', 'activity'],
+      ['Scorciatoie', 'scorciatoie'],
+      ['Generali', 'generali']
+    ] as [string, string][]) {
+      await openSection(label)
+      const sectionPath = join(app.getPath('temp'), `streamchat-smoke-settings-${slug}.png`)
+      const image = await settings.webContents.capturePage()
+      writeFileSync(sectionPath, image.toPNG())
+      settingsSectionShots[slug] = sectionPath
+    }
 
     // Identità dell'app: nome, icona principale, icona della tray e titoli.
     const brandName = app.getName()
@@ -604,39 +645,45 @@ export async function runSmokeTest(
       trayIconSize.width === 32 &&
       trayIconSize.height === 32 &&
       overlayTitle.includes(APP_NAME) &&
-      typeof settingsText === 'string' &&
-      settingsText.toUpperCase().includes(APP_FULL_NAME.toUpperCase())
+      typeof settingsAllText === 'string' &&
+      settingsAllText.toUpperCase().includes(APP_FULL_NAME.toUpperCase())
 
     // Prova dell'interfaccia con due overlay: righe, linguette dell'aspetto,
     // interruttore della finestra nera e dimensione testo indipendente.
     await overlay.webContents.executeJavaScript("window.api.setPlatformOverlay('tiktok', 2)")
     await delay(1400)
+
+    await openSection('Chat')
     const settingsOverlayRows = (await settings.webContents.executeJavaScript(
       'document.querySelectorAll(".overlay-row").length'
     )) as number
+    const settingsModeToggle = (await settings.webContents.executeJavaScript(
+      `(async () => {
+        const button = document.querySelector('button[aria-label="Finestra nera Overlay 2"]')
+        if (!button) return null
+        const read = () => window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 2).mode)
+        const before = await read()
+        button.click()
+        await new Promise((resolve) => setTimeout(resolve, 700))
+        const first = await read()
+        button.click()
+        await new Promise((resolve) => setTimeout(resolve, 700))
+        const second = await read()
+        return { before, first, second }
+      })()`
+    )) as { before: string; first: string; second: string } | null
+
+    await openSection('Aspetto')
     const settingsAppearanceTabs = (await settings.webContents.executeJavaScript(
-      'document.querySelectorAll(".appearance-tab").length'
+      'document.querySelectorAll(".segment[role=\\"tab\\"]").length'
     )) as number
     await settings.webContents.executeJavaScript(
-      'document.querySelectorAll(".appearance-tab")[1]?.click()'
+      'document.querySelectorAll(".segment[role=\\"tab\\"]")[1]?.click()'
     )
     await delay(350)
     const settingsSecondTabActive = (await settings.webContents.executeJavaScript(
       'document.body.innerText.includes("Stai modificando Overlay 2")'
     )) as boolean
-    const settingsModeToggle = (await settings.webContents.executeJavaScript(
-      `(async () => {
-        const button = document.querySelector('button[aria-label="Finestra nera Overlay 2"]')
-        if (!button) return null
-        button.click()
-        await new Promise((resolve) => setTimeout(resolve, 700))
-        const first = await window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 2).mode)
-        button.click()
-        await new Promise((resolve) => setTimeout(resolve, 700))
-        const second = await window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 2).mode)
-        return { first, second }
-      })()`
-    )) as { first: string; second: string } | null
     const settingsPerOverlayAppearance = (await settings.webContents.executeJavaScript(
       `(async () => {
         const input = document.querySelectorAll('.range-field input[type="range"]')[1]
@@ -646,12 +693,67 @@ export async function runSmokeTest(
         input.dispatchEvent(new Event('input', { bubbles: true }))
         await new Promise((resolve) => setTimeout(resolve, 800))
         const current = await window.api.getSettings()
+        const preview = document.querySelector('.preview-chat')
         return {
           overlay2: current.overlays.find((slot) => slot.id === 2).appearance.fontSize,
-          overlay1: current.overlays.find((slot) => slot.id === 1).appearance.fontSize
+          overlay1: current.overlays.find((slot) => slot.id === 1).appearance.fontSize,
+          previewFont: preview ? getComputedStyle(preview).fontSize : null,
+          previewText: preview ? preview.innerText : null
         }
       })()`
-    )) as { overlay2: number; overlay1: number } | null
+    )) as {
+      overlay2: number
+      overlay1: number
+      previewFont: string | null
+      previewText: string | null
+    } | null
+
+    // Tema chiaro/scuro: cambia davvero i colori della finestra e torna scuro.
+    const settingsTheme = (await settings.webContents.executeJavaScript(
+      `(async () => {
+        const findSegment = (label) =>
+          Array.from(document.querySelectorAll('.segment')).find((button) => button.textContent.trim() === label)
+        const initial = document.documentElement.dataset.theme
+        findSegment('Chiaro')?.click()
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        const light = document.documentElement.dataset.theme
+        const lightBackground = getComputedStyle(document.body).backgroundColor
+        findSegment('Scuro')?.click()
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        const dark = document.documentElement.dataset.theme
+        const darkBackground = getComputedStyle(document.body).backgroundColor
+        return { initial, light, lightBackground, dark, darkBackground }
+      })()`
+    )) as {
+      initial: string
+      light: string
+      lightBackground: string
+      dark: string
+      darkBackground: string
+    }
+
+    // Istantanea del tema chiaro, poi ritorno allo scuro.
+    await settings.webContents.executeJavaScript(
+      `Array.from(document.querySelectorAll('.segment')).find((button) => button.textContent.trim() === 'Chiaro')?.click()`
+    )
+    await delay(500)
+    const lightSettingsImagePath = join(app.getPath('temp'), 'streamchat-smoke-settings-light.png')
+    writeFileSync(lightSettingsImagePath, (await settings.webContents.capturePage()).toPNG())
+    await settings.webContents.executeJavaScript(
+      `Array.from(document.querySelectorAll('.segment')).find((button) => button.textContent.trim() === 'Scuro')?.click()`
+    )
+    await delay(400)
+
+    const settingsUiOk =
+      settingsNavCount === 7 &&
+      Object.keys(settingsSections).join(',') ===
+        'Collegamenti,Chat,Aspetto,Activity feed,Scorciatoie,Generali,Informazioni' &&
+      settingsTheme.initial === 'dark' &&
+      settingsTheme.light === 'light' &&
+      settingsTheme.lightBackground !== settingsTheme.darkBackground &&
+      settingsTheme.dark === 'dark' &&
+      settingsPerOverlayAppearance?.previewFont === '40px' &&
+      (settingsPerOverlayAppearance?.previewText ?? '').includes('anteprima della chat')
 
     const splitSettingsImage = await settings.webContents.capturePage()
     writeFileSync(splitSettingsImagePath, splitSettingsImage.toPNG())
@@ -660,8 +762,9 @@ export async function runSmokeTest(
       settingsOverlayRows === 3 &&
       settingsAppearanceTabs === 2 &&
       settingsSecondTabActive &&
-      settingsModeToggle?.first === 'window' &&
-      settingsModeToggle?.second === 'transparent' &&
+      settingsModeToggle !== null &&
+      settingsModeToggle.first !== settingsModeToggle.before &&
+      settingsModeToggle.second === settingsModeToggle.before &&
       settingsPerOverlayAppearance?.overlay2 === 40 &&
       settingsPerOverlayAppearance?.overlay1 === 16
 
@@ -701,6 +804,20 @@ export async function runSmokeTest(
       activityText = (await activityWindow.webContents.executeJavaScript(
         'document.body.innerText'
       )) as string
+      // Il testo può arrivare un istante dopo gli elementi: riprova finché
+      // compare almeno un tipo di evento (la demo li alterna).
+      const activityTextDeadline = Date.now() + 6000
+      while (
+        !['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit'].some((label) =>
+          activityText.includes(label)
+        ) &&
+        Date.now() < activityTextDeadline
+      ) {
+        await delay(400)
+        activityText = (await activityWindow.webContents.executeJavaScript(
+          'document.body.innerText'
+        )) as string
+      }
 
       // Filtro: spegnendo i nuovi abbonamenti deve sparire solo quel tipo.
       await overlay.webContents.executeJavaScript(
@@ -1054,11 +1171,14 @@ export async function runSmokeTest(
         multiWindowRemoved &&
         multiRestoredOk &&
         settingsMultiOk &&
+        settingsUiOk &&
         activityParserOk &&
         activityWindowCreated &&
         activityItems > 0 &&
         activityText.includes('Activity feed') &&
-        activityText.includes('Abbonamento') &&
+        ['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit'].some((label) =>
+          activityText.includes(label)
+        ) &&
         activityFilterOk &&
         activityMaxOk &&
         activityWindowModeOk &&
@@ -1066,21 +1186,21 @@ export async function runSmokeTest(
         activityHiddenByShortcut === true &&
         activityShownByShortcut === true &&
         activityWindowRemoved &&
-        typeof settingsText === 'string' &&
-        settingsText.includes('Aspetto') &&
-        settingsText.includes('Finestre della chat') &&
-        settingsText.includes('Activity feed') &&
-        settingsText.includes('Mostra in') &&
-        settingsText.includes('Finestra nera') &&
-        settingsText.includes('Scorciatoie globali') &&
-        settingsText.includes('Nascondi dalla cattura schermo') &&
-        settingsText.includes('Twitch') &&
-        settingsText.includes('Canale Twitch') &&
-        settingsText.includes('Icona del canale') &&
-        settingsText.includes('YouTube') &&
-        settingsText.includes('Canale o link YouTube') &&
-        settingsText.includes('TikTok') &&
-        settingsText.includes('Username TikTok') &&
+        typeof settingsAllText === 'string' &&
+        settingsAllText.includes('Aspetto') &&
+        settingsAllText.includes('Finestre della chat') &&
+        settingsAllText.includes('Activity feed') &&
+        settingsAllText.includes('Mostra in') &&
+        settingsAllText.includes('Finestra nera') &&
+        settingsAllText.includes('Scorciatoie globali') &&
+        settingsAllText.includes('Nascondi dalla cattura schermo') &&
+        settingsAllText.includes('Twitch') &&
+        settingsAllText.includes('Canale Twitch') &&
+        settingsAllText.includes('Icona del canale') &&
+        settingsAllText.includes('YouTube') &&
+        settingsAllText.includes('Canale o link YouTube') &&
+        settingsAllText.includes('TikTok') &&
+        settingsAllText.includes('Username TikTok') &&
         twitchStatus.state === 'disconnected' &&
         twitchInvalidRejected &&
         youtubeStatus.state === 'disconnected' &&
@@ -1105,6 +1225,12 @@ export async function runSmokeTest(
         overlayTitle
       },
       identityOk,
+      settingsUiOk,
+      settingsNavCount,
+      settingsTheme,
+      settingsPreview: settingsPerOverlayAppearance,
+      settingsSectionShots,
+      lightSettingsImagePath,
       apiType,
       platformLogos,
       demoSharedIcons,
@@ -1194,6 +1320,7 @@ export async function runSmokeTest(
       settingsMultiOk,
       activityWindowCreated,
       activityItems,
+      activityText,
       activityFilterOk,
       activityMaxOk,
       activityWindowModeOk,

@@ -90,3 +90,99 @@ File prodotti:
 - Poiché cambia il nome del prodotto, la nuova versione si installa in una cartella diversa dalla
   0.9.0: la vecchia **StreamChat Overlay** va disinstallata a mano dalle impostazioni di Windows.
   I dati non si perdono: al primo avvio la configurazione viene copiata nella nuova cartella.
+
+## 3.2 Grafica e sezioni delle impostazioni
+
+### Ricerca: cosa rende un’interfaccia “fatta dall’IA”
+
+Prima di toccare il codice sono state lette indicazioni pubbliche sui difetti tipici delle
+interfacce generate automaticamente e sulle buone pratiche delle app desktop:
+
+| Fonte | Cosa dice | Come è stata applicata |
+| --- | --- | --- |
+| Microsoft Learn, *Guidelines for app settings* | Le impostazioni vanno raggruppate per argomento, con etichette brevi, spiegazioni sotto il controllo e nessuna opzione rara in primo piano. | Ogni controllo ha titolo e nota; le opzioni rare stanno sotto “Come funziona”; 7 sezioni con barra laterale. |
+| Microsoft Learn, *NavigationView* | In una finestra desktop la navigazione principale sta a sinistra, con voce selezionata evidente e contenuto in una sola area che scorre. | Barra laterale fissa da 232 px, voce attiva con fondo e icona d’accento, contenuto centrato e scorrevole. |
+| Nielsen Norman Group, articoli su *settings* e *information architecture* | Troppe schermate annidate confondono: meglio poche sezioni, una sola colonna di contenuti, testi che spiegano il perché. | Sette sezioni piatte, nessuna scheda dentro una scheda, note in italiano semplice. |
+| Paralect, *Signs of AI slop* (2025) | I segni tipici sono: gradiente viola/blu, testi generici, card dentro card, emoji come icone, spaziature casuali, ombre ovunque, troppe cose che brillano. | Eliminati viola, gradienti, ombre e card annidate; un solo set di icone a tratto; scala di spaziature fissa. |
+| Tech Arion, riassunto delle linee guida Anthropic sul design | Contrasto leggibile, gerarchia chiara, superfici piatte, un solo accento, tipografia sobria. | Un solo carattere (Segoe UI Variable), un solo accento ambra, contrasto verificato in entrambi i temi. |
+
+Riassunto operativo: **poche sezioni, una sola colonna, un solo accento, un solo carattere, un solo
+set di icone, spaziature regolari, testi concreti in italiano, stati vuoti che spiegano il passo
+successivo.**
+
+### Tabella “prima / dopo”
+
+| Prima (0.10.0) | Dopo (3.2) |
+| --- | --- |
+| Scheda unica con linguette in alto per piattaforma, aspetto e activity feed | Barra laterale con **Collegamenti**, **Chat**, **Aspetto**, **Activity feed**, **Scorciatoie**, **Generali**, **Informazioni** |
+| Accento viola di Twitch usato per tutta l’interfaccia | Accento ambra `#E3A857` derivato dal logo; i colori delle piattaforme restano solo sui loro loghi |
+| Card dentro card, con bordi e sfondi ripetuti | Un solo livello di pannelli, righe separate da una linea sottile |
+| Icone miste (glifi Unicode, emoji, SVG diversi) | Un solo set di icone a tratto in `components/Icons.tsx` |
+| Scorciatoie in una tabella con etichette lunghe | Elenco a tre colonne: azione, tasti, stato |
+| Nessuna anteprima dell’aspetto | Anteprima dal vivo della chat mentre si muovono i cursori |
+| Solo tema scuro | Tema **Scuro / Chiaro / Come Windows**, predefinito scuro |
+
+### Struttura delle sezioni
+
+- **Collegamenti** — Twitch, YouTube e TikTok: nome del canale, stato, Connetti/Riconnetti,
+  Scollega, “Come funziona”. L’interruttore dell’icona del canale nella chat condivisa resta qui,
+  perché riguarda Twitch.
+- **Chat** — disposizione rapida (*Tutte insieme* / *Una per finestra*), riga **Mostra in** per ogni
+  piattaforma e riquadro **Finestre della chat** con modalità, mostra/nascondi e ripristina posizione.
+- **Aspetto** — anteprima dal vivo, tema dell’app, aspetto della chat per l’overlay scelto (opacità,
+  testo 12–56 px, durata) e ripristino.
+- **Activity feed** — interruttore generale, cinque tipi di evento, finestra nera, mostra/nascondi,
+  posizione, massimo eventi, opacità, testo, durata.
+- **Scorciatoie** — elenco delle scorciatoie globali con stato reale di registrazione.
+- **Generali** — avvio con Windows, nascondi dalla cattura schermo, modalità demo.
+- **Informazioni** — nome esteso, versione, Electron/Chrome/Node, cartella dati, privacy, esci.
+
+Correzioni richieste e applicate dopo la proposta iniziale: **Mostra in** sta in *Chat* (non in
+*Collegamenti*), **modalità demo** e **esclusione dalla cattura** stanno in *Generali* (non in
+*Aspetto*).
+
+### Tema chiaro e scuro
+
+- `AppTheme = 'dark' | 'light' | 'system'` salvato in `config.json` come `theme`, predefinito
+  `dark`; il valore passa da `settings:set-theme` a `ConfigStore.setTheme` con validazione.
+- Il renderer applica `document.documentElement.dataset.theme`; con *Come Windows* segue
+  `prefers-color-scheme` e si aggiorna al volo se Windows cambia tema.
+- `:root` contiene i colori scuri; `:root[data-theme="light"]` li ridefinisce con lo stesso nome
+  semantico (`--bg`, `--surface`, `--text`, `--muted`, `--border`, `--accent`…), quindi non serve
+  duplicare nessun componente.
+- La finestra delle impostazioni nasce già con il colore di sfondo giusto (`nativeTheme` +
+  configurazione), così non lampeggia bianca o nera all’apertura.
+- **L’overlay e l’activity feed restano sempre scuri:** non devono schiarirsi sopra il gioco.
+
+### Interfaccia
+
+- Griglia `232 px | resto`: barra laterale con marchio, sette voci e versione in basso; contenuto
+  largo al massimo 760 px, centrato.
+- `.panel` unico livello, senza card annidate; `.setting-row` allinea titolo, nota e controllo.
+- `.status-pill` con pallino per *Connesso*, *Connessione…*, *Errore*: lo stato si legge anche senza
+  leggere il testo.
+- `.segmented` per scelte esclusive (tema, disposizione, overlay da modificare).
+- `.preview-*` per l’anteprima: uno sfondo a scacchi simula il desktop, la bolla usa opacità e
+  dimensione testo reali e tre messaggi mostrano logo, autore, badge e testo.
+- Testi vuoti in italiano: per esempio, se non c’è nessuna chat assegnata, la sezione *Chat* spiega
+  di usare **Mostra in**.
+- Icone aggiunte al set unico: collegamento, chat, tavolozza, tastiera, cursori, informazioni, sole,
+  luna, monitor.
+- Finestra impostazioni più comoda: 900×780 px, minimo 720×560.
+
+### Test eseguiti
+
+- `npm.cmd run typecheck` e `npm.cmd run smoke`: superati, **`ok: true`**.
+- Nuovi controlli dello smoke test:
+  - `settingsNavCount = 7` e le sette voci nell’ordine previsto;
+  - `settingsUiOk` con tema iniziale `dark`, passaggio a `light` (sfondo `rgb(245, 244, 241)`),
+    ritorno a `dark` (sfondo `rgb(11, 11, 12)`);
+  - anteprima dal vivo: portando Overlay 2 a 40 px il testo dell’anteprima diventa `40px`, mentre
+    Overlay 1 resta a 16 px;
+  - raccolta del testo di tutte le sezioni (`settingsAllText`) per verificare che i contenuti
+    principali siano presenti in qualunque sezione sia aperta.
+- Screenshot salvati in `%TEMP%`: `streamchat-smoke-settings.png` (Collegamenti),
+  `-chat.png`, `-aspetto.png`, `-activity.png`, `-scorciatoie.png`, `-generali.png`,
+  `-light.png` (tema chiaro) e `-split.png` (due overlay).
+- Controllo visivo: leggibilità dei testi secondari in entrambi i temi, allineamento delle righe,
+  nessun viola residuo, icone coerenti.

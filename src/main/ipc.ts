@@ -9,6 +9,7 @@ import type {
   ActivitySettingsPatch,
   AppInfo,
   AppSettings,
+  AppTheme,
   ChatMessage,
   OverlayAppearance,
   OverlayBounds,
@@ -68,6 +69,13 @@ function requireBoolean(value: unknown): boolean {
     throw new Error('Valore non valido.')
   }
   return value
+}
+
+function requireTheme(value: unknown): AppTheme {
+  if (value === 'dark' || value === 'light' || value === 'system') {
+    return value
+  }
+  throw new Error('Tema non valido.')
 }
 
 function parseTwitchChannel(value: unknown): string {
@@ -316,6 +324,13 @@ export function registerIpc(dependencies: IpcDependencies): void {
   handle(IPC.setTwitchSharedChatIcons, (enabled): AppSettings =>
     dependencies.setTwitchSharedChatIcons(requireBoolean(enabled))
   )
+
+  handle(IPC.setTheme, (theme): AppSettings => {
+    const value = requireTheme(theme)
+    dependencies.config.update({ theme: value })
+    dependencies.notifySettingsChanged()
+    return dependencies.config.get()
+  })
 
   handle(IPC.setPlatformOverlay, (platform, overlayId): AppSettings =>
     dependencies.setPlatformOverlay(parsePlatform(platform), parseOverlayId(overlayId))
