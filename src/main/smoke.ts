@@ -636,7 +636,8 @@ export async function runSmokeTest(
       ['Aspetto', 'aspetto'],
       ['Feed attività', 'activity'],
       ['Scorciatoie', 'scorciatoie'],
-      ['Generali', 'generali']
+      ['Generali', 'generali'],
+      ['Informazioni', 'informazioni']
     ] as [string, string][]) {
       await openSection(label)
       const sectionPath = join(app.getPath('temp'), `streamchat-smoke-settings-${slug}.png`)
@@ -1243,7 +1244,7 @@ export async function runSmokeTest(
         settingsAllText.includes('Lingua dell’interfaccia') &&
         settingsAllText.includes('Italiano') &&
         settingsAllText.includes('Aggiornamenti') &&
-        settingsAllText.includes('Versione installata') &&
+        settingsAllText.includes('Stato degli aggiornamenti') &&
         settingsAllText.includes('Cerca aggiornamenti') &&
         settingsAllText.includes('Twitch') &&
         settingsAllText.includes('Icona del canale di origine') &&

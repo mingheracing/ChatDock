@@ -1758,7 +1758,7 @@ export function SettingsApp(): React.JSX.Element {
                 <div className="setting-list">
                   <div className="setting-row">
                     <div className="setting-row-text">
-                      <div className="setting-title">Versione installata</div>
+                      <div className="setting-title">Stato degli aggiornamenti</div>
                       <p className="setting-note">
                         {update?.message ?? `Versione ${info.version}.`}
                         {update?.lastCheck
@@ -1810,9 +1810,9 @@ export function SettingsApp(): React.JSX.Element {
                   </p>
                 ) : null}
                 <p className="panel-note">
-                  L’app controlla gli aggiornamenti all’avvio e ogni 4 ore, solo sul repository
-                  GitHub pubblico. Nessun dato personale viene inviato: chiede soltanto qual è
-                  l’ultima versione disponibile.
+                  Quando è attiva, l’app controlla gli aggiornamenti all’avvio e ogni 4 ore, solo sul
+                  repository GitHub pubblico. Nessun dato personale viene inviato: chiede soltanto
+                  qual è l’ultima versione disponibile.
                 </p>
                 {update?.phase === 'error' ? (
                   <p className="panel-note">
