@@ -92,6 +92,7 @@ const api: ChatApi = {
   getUpdateState: () => ipcRenderer.invoke(IPC.getUpdateState) as Promise<UpdateState>,
   checkForUpdates: () => ipcRenderer.invoke(IPC.checkForUpdates) as Promise<UpdateState>,
   installUpdate: () => ipcRenderer.invoke(IPC.installUpdate) as Promise<void>,
+  hideUpdatePrompt: () => ipcRenderer.invoke(IPC.hideUpdatePrompt) as Promise<void>,
   onMessage: (callback) => {
     const listener = (_event: Electron.IpcRendererEvent, message: ChatMessage): void => {
       callback(message)

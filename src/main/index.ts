@@ -516,6 +516,7 @@ if (!gotSingleInstanceLock) {
         ) {
           notifiedUpdateVersion = state.version
           showUpdateReadyNotification(state)
+          windows.showUpdatePrompt()
         }
       })
       demo = new DemoService(
@@ -710,6 +711,7 @@ if (!gotSingleInstanceLock) {
         getUpdateState: () => updater.getState(),
         checkForUpdates: () => updater.check(),
         installUpdate: () => updater.install(),
+        hideUpdatePrompt: () => windows.hideUpdatePrompt(),
         notifySettingsChanged,
         quit
       })

@@ -65,6 +65,7 @@ export interface IpcDependencies {
   getUpdateState: () => UpdateState
   checkForUpdates: () => Promise<UpdateState>
   installUpdate: () => void
+  hideUpdatePrompt: () => void
   notifySettingsChanged: () => void
   quit: () => void
 }
@@ -478,6 +479,10 @@ export function registerIpc(dependencies: IpcDependencies): void {
 
   handle(IPC.installUpdate, (): void => {
     dependencies.installUpdate()
+  })
+
+  handle(IPC.hideUpdatePrompt, (): void => {
+    dependencies.hideUpdatePrompt()
   })
 
   handle(IPC.quit, (): void => {

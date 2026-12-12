@@ -18,8 +18,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 2.2 delle modifiche: completata e approvata** (activity feed Twitch separato con sub, rinnovi, regali, raid e bit; finestra propria trasparente/finestra nera, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici). Smoke test `ok: true`; installer 0.9.0 creato, installato e verificato.
 - **Ondata 3.1 delle modifiche: completata** (nome **ChatDock**, logo "Fessura di luce", icone 16-512 px e tray, installer `ChatDock-0.10.0-Setup.exe`, migrazione della cartella dati). Smoke test `ok: true` con `identityOk`.
 - **Ondata 3.2 delle modifiche: completata e approvata** (impostazioni con barra laterale in 7 sezioni a gruppi, tema scuro/chiaro/come Windows, anteprima dal vivo, lingua, un set di icone, niente viola; modalità finestra ripulita dal viola, `Ctrl+Alt+E` esteso al feed attività, sezione **Feed attività**, **Connetti**/**Scollega** rosso, icona della chat condivisa in *Chat*). Smoke test `ok: true` con `settingsUiOk`, `activityEditOnOk` e `activityEditOffOk`. Rifinitura 3.2.1 completata, installata e approvata.
-- **Ondata 3.4 delle modifiche: completata** (aggiornamenti automatici da GitHub Releases con `electron-updater` 6.8.11; controllo all'avvio e ogni 4 ore, download in sottofondo senza dati personali, **Riavvia e installa**/**Più tardi** in *Informazioni*, guida passo passo e spiegazione della firma del codice). Smoke test `ok: true` con `updateOk`; prova completa con finto server locale; in attesa della prima release GitHub reale.
-- Versione attuale: **0.11.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4).
+- **Ondata 3.4 delle modifiche: completata** (aggiornamenti automatici da GitHub Releases con `electron-updater` 6.8.11; repository pubblico `mingheracing/ChatDock`; controllo all'avvio e ogni 4 ore, download in sottofondo senza dati personali, **finestra "Aggiornamento pronto"** con **Riavvia e installa**/**Più tardi**, notifica di Windows in più, installazione silenziosa, pulizia della cache, guida passo passo e spiegazione della firma del codice). Smoke test `ok: true` con `updateOk`; **aggiornamento reale provato tre volte** da GitHub fino alla 0.11.7.
+- Versione attuale: **0.11.7** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -224,18 +224,23 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Test sull'app installata:** corretto lo smoke test che nell'app confezionata cercava l'interruttore **Avvia con Windows** senza aprire *Generali* (la sezione attiva poteva essere un'altra). Ora apre *Generali*, verifica che il pulsante esista e attiva/ripristina l'avvio con Windows. Sull'app installata `ok: true` con `loginItemEnabled` e `loginItemRestored` veri.
 - **Installer:** `release/ChatDock-0.10.0-Setup.exe` ricreato e installato; l'app installata usa la nuova interfaccia e i dati esistenti.
 
-## Implementazione Ondata 3.4 (versione 0.11.0)
+## Implementazione Ondata 3.4 (versione 0.11.7)
 
-- **Scelta:** GitHub Releases pubblico + `electron-updater` 6.8.11 (dipendenza di produzione), zero costi. Il repository si crea dal browser; non serve installare nulla e non serve dare la password.
-- **Modulo `src/main/updater.ts`:** `UpdateManager` con stati `disabled`, `idle`, `checking`, `available`, `downloading`, `downloaded`, `up-to-date`, `error`; primo controllo dopo 15 s, poi ogni 4 ore; `autoDownload = true`, `autoInstallOnAppQuit = false` (chiudere l'app non installa), `allowDowngrade = false`; `install()` chiama `quitAndInstall(false, true)`.
+- **Scelta:** GitHub Releases pubblico + `electron-updater` 6.8.11 (dipendenza di produzione), zero costi. Repository **`https://github.com/mingheracing/ChatDock`**, creato dal browser e poi con GitHub CLI 2.106.1 (`gh release create`); le release future si pubblicano da qui, senza passaggi manuali dell'utente.
+- **Modulo `src/main/updater.ts`:** `UpdateManager` con stati `disabled`, `idle`, `checking`, `available`, `downloading`, `downloaded`, `up-to-date`, `error`; primo controllo dopo 15 s, poi ogni 4 ore; `autoDownload = true`, `autoInstallOnAppQuit = false` (chiudere l'app non installa), `allowDowngrade = false`; `install()` chiama `quitAndInstall(true, true)`, cioè **installazione silenziosa** senza finestre e riapertura automatica (con `false` l'installer apriva la sua finestra e aspettava un clic: corretto dopo la prova reale).
 - **Privacy:** `autoUpdater.disableDifferentialDownload = true`. Così non vengono chieste le `.blockmap` e non viene creato né inviato l'identificativo casuale di staging; le uniche richieste sono `latest.yml` e l'installer completo. Nessun dato personale, nessuna telemetria, configurazione non toccata.
 - **Sicurezza:** `checkForUpdates()` verifica l'impronta SHA-512 di `latest.yml`; `latest.yml` e installer devono venire dalla stessa compilazione.
-- **Attivazione:** `UPDATE_REPO` in `src/shared/constants.ts` e `publish.owner` in `electron-builder.yml`. Finché `owner` vale `YOUR-GITHUB-NAME` lo stato resta `disabled` e **non parte nessuna richiesta**; in sviluppo (`app.isPackaged` falso) e con `SMOKE_TEST=1` è sempre spento.
-- **IPC e tipi:** `IPC.getUpdateState`/`checkForUpdates`/`installUpdate`/`updateState`, `UpdatePhase`/`UpdateState`, metodi in `ChatApi`, `onUpdateState` nel preload, handler con controllo del mittente.
+- **Attivazione:** `UPDATE_REPO` in `src/shared/constants.ts` e `publish.owner` in `electron-builder.yml` valgono `mingheracing` / `ChatDock`. `isRepoConfigured()` confronta il proprietario con `UPDATE_REPO_PLACEHOLDER_OWNER` passando da `string` (altrimenti TypeScript segnala che i due valori letterali non si sovrappongono). In sviluppo (`app.isPackaged` falso) e con `SMOKE_TEST=1` è sempre spento.
+- **Pulizia cache:** `cleanOldDownloads()` all'avvio di `start()` toglie `%LOCALAPPDATA%\chatdock-updater\installer.exe` e, in `pending`, gli installer e `update-info.json` delle versioni **minori o uguali** a `APP_VERSION` (`UPDATER_CACHE_DIR` in `constants.ts`). Senza questa pulizia restavano circa 119 MB per ogni aggiornamento.
+- **IPC e tipi:** `IPC.getUpdateState`/`checkForUpdates`/`installUpdate`/`hideUpdatePrompt`/`updateState`, `UpdatePhase`/`UpdateState`, metodi in `ChatApi`, `onUpdateState` nel preload, handler con controllo del mittente.
 - **Interfaccia:** riquadro **Aggiornamenti** in **Informazioni** con stato, versione installata, ultimo controllo, barra di avanzamento, **Cerca aggiornamenti**, **Riavvia e installa**, **Più tardi** (diventa **Installa ora**), nota sulla privacy e suggerimento in caso di errore.
-- **Avviso di aggiornamento:** quando il download finisce, `showUpdateReadyNotification` mostra una notifica di Windows (una volta per versione, solo nell'app installata e fuori dallo smoke test) “ChatDock: aggiornamento pronto”; il clic apre le impostazioni su **Informazioni** (`openSettings('about')`, letto dal renderer con `?section=`). Il menu della tray mostra **Aggiornamento X pronto · Installa…** e il tooltip cambia finché è pronto.
-- **Test:** typecheck e build superati; smoke dev `ok: true` con `updateOk` e `updateSectionOk` (le impostazioni si aprono sulla voce **Informazioni**); **prova end-to-end con finto server locale** (`latest.yml` 99.0.0): `checking-for-update` → `update-available` → `download-progress 100` → `update-downloaded`; il server riceve solo `latest.yml` e l'installer. App installata 0.11.0: smoke `ok: true`, `updateOk`, stato `disabled` con messaggio chiaro, avvio con Windows attivato e ripristinato.
-- **Non ancora provato:** release GitHub reale, avviso di Windows visibile e `quitAndInstall`.
+- **Avviso di aggiornamento (finestra dell'app):** quando il download finisce `windows.showUpdatePrompt()` apre una finestra senza bordo di 460×272 px in basso a destra, sempre sopra le altre, con `?window=update` → `UpdatePromptApp.tsx`: titolo **Aggiornamento pronto**, testo “ChatDock X è pronta.”, **Riavvia e installa** (`installUpdate`) e **Più tardi**/**Esc** (`hideUpdatePrompt`). Compare una volta per versione a ogni avvio. È la soluzione al fatto che sul PC di prova le notifiche di Windows sono **disattivate** (`HKCU\...\PushNotifications\ToastEnabled = 0`): la notifica da sola non si vedeva.
+- **Notifica di Windows (in più):** `showUpdateReadyNotification` mostra “ChatDock: aggiornamento pronto” (una volta per versione, solo nell'app installata e fuori dallo smoke test); il clic apre le impostazioni su **Informazioni** (`openSettings('about')`, letto dal renderer con `?section=`). Il menu della tray mostra **Aggiornamento X pronto · Installa…** e il tooltip cambia finché è pronto.
+- **Test:** typecheck e build superati; smoke dev `ok: true` con `updateOk` e `updateSectionOk`; **prova end-to-end con finto server locale** (`latest.yml` 99.0.0): `checking-for-update` → `update-available` → `download-progress 100` → `update-downloaded`; il server riceve solo `latest.yml` e l'installer.
+- **Release reali pubblicate:** 0.11.0 (prima), poi 0.11.1–0.11.6 usate per le prove, infine **0.11.7** definitiva; le release di prova sono state **cancellate** (con i tag) e resta solo la 0.11.7, con installer (124.300.932 byte) e `latest.yml`; SHA-512 su GitHub identico a quello locale.
+- **Aggiornamento reale provato tre volte** (0.11.2 → 0.11.3, 0.11.4 → 0.11.6, 0.11.6 → 0.11.7) con il debugger di Chromium (`--remote-debugging-port=9222`, script in `%TEMP%\opencode`): stati `idle` → `checking` → `available` → `downloading` (percentuali reali) → `downloaded`; clic su **Riavvia e installa** → app chiusa, installer silenzioso, ChatDock riaperta con la versione nuova, cache vuota.
+- **Finestra di avviso verificata:** tra le finestre dell'app compare `index.html?window=update`; screenshot `%TEMP%\opencode\update-prompt.png` con “ChatDock 0.11.7 è pronta.”, **Più tardi** e **Riavvia e installa**.
+- **Configurazione conservata:** dopo gli aggiornamenti `%APPDATA%\ChatDock\config.json` non è stato toccato (stessa data di modifica, overlay e assegnazioni presenti).
 - **Documentazione:** `docs/ONDATA-3-4-AGGIORNAMENTI.md` con attivazione passo passo, privacy, firma del codice (opzioni gratuite e a pagamento, conseguenze, nessuna scelta imposta) e limiti.
 
 ## Revisione grafica 0.2.1
@@ -292,7 +297,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/ChatDock-0.11.0-Setup.exe` e `release/latest.yml`.
+- `dist`: crea `release/ChatDock-0.11.7-Setup.exe` e `release/latest.yml`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -309,14 +314,17 @@ npm.cmd run dist
 - **Feed attività:** solo Twitch; YouTube e TikTok non espongono sub, regali, raid e bit con il solo nome del canale e i follow non arrivano via IRC. Gli eventi restano solo in memoria e il feed è una finestra separata, non uno slot delle chat.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
 - **Aggiornamenti:** solo nell'app installata, con repository GitHub pubblico e versione crescente; download completo (~119 MB); senza Internet il controllo fallisce senza bloccare l'app.
-- **Aggiornamenti:** finché `UPDATE_REPO` contiene il nome di esempio restano spenti; la prima release reale va ancora provata.
+- **Aggiornamenti:** le notifiche di Windows possono essere disattivate sul PC; per questo l'avviso principale è la finestra dell'app **Aggiornamento pronto**, che si vede sempre.
+- **Aggiornamenti:** le release si pubblicano a mano (o con GitHub CLI) da questo PC; non c'è una pipeline automatica su GitHub Actions.
 - **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso. Le opzioni di firma (gratuite e a pagamento) sono spiegate in `docs/ONDATA-3-4-AGGIORNAMENTI.md`; la scelta resta all'utente.
 
 ## Prossimo passo
 
-**Ondata 3.4 completata; smoke test `ok: true` in sviluppo e sull'app installata 0.11.0. Prova completa del meccanismo con un finto server locale.**
+**Ondata 3.4 completata e provata sul campo: repository pubblico `https://github.com/mingheracing/ChatDock`, release `v0.11.7` pubblicata, aggiornamento reale 0.11.6 → 0.11.7 scaricato, avvisato e installato senza finestre; smoke test `ok: true` anche sull'app installata.**
 
-**Subito:** creare il repository GitHub pubblico `ChatDock` dal browser, indicare allo sviluppatore **solo il nome utente**, ricompilare con `owner` corretto, pubblicare la release `v0.11.0` con `ChatDock-0.11.0-Setup.exe` e `latest.yml`, poi provare un aggiornamento reale.
+**Subito:** l'utente prova l'app installata 0.11.7 e approva l'Ondata 3.4.
+
+**Poi le release future:** per ogni nuova versione basta aumentare `version` in `package.json` e `APP_VERSION` in `src/shared/constants.ts`, `npm.cmd run dist`, poi `gh release create v<versione> release\ChatDock-<versione>-Setup.exe release\latest.yml --repo mingheracing/ChatDock`. L'app installata se ne accorge da sola e mostra **Aggiornamento pronto**.
 
 **Poi:** **3.3** onboarding — guida al primo avvio in pochi passaggi (benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie), ogni passaggio saltabile e ripetibile dalle impostazioni, spiegazione dei permessi e di cosa l'app non fa, guida al progetto Google Cloud per YouTube e ai suoi limiti.
 

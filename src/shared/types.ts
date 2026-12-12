@@ -290,6 +290,7 @@ export interface ChatApi {
   getUpdateState: () => Promise<UpdateState>
   checkForUpdates: () => Promise<UpdateState>
   installUpdate: () => Promise<void>
+  hideUpdatePrompt: () => Promise<void>
   onUpdateState: (callback: (state: UpdateState) => void) => () => void
   onMessage: (callback: (message: ChatMessage) => void) => () => void
   onMessageUpdated: (callback: (message: ChatMessage) => void) => () => void

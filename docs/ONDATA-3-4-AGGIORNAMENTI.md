@@ -1,4 +1,4 @@
-# Ondata 3.4 — Aggiornamenti da Internet e firma del codice (versione 0.11.0)
+# Ondata 3.4 - Aggiornamenti da Internet e firma del codice (versione 0.11.7)
 
 L’Ondata 3.4 aggiunge gli **aggiornamenti automatici** e spiega il tema della **firma del codice**.
 L’onboarding (3.3) resta rimandato a dopo.
@@ -20,8 +20,8 @@ L’onboarding (3.3) resta rimandato a dopo.
 | Avvio dell’app installata | Dopo 15 secondi parte il primo controllo, in sottofondo |
 | App aperta a lungo | Controllo ogni **4 ore** |
 | Nuova versione trovata | Il download parte da solo e la finestra **Informazioni** mostra l’avanzamento |
-| Download finito | Compare **Riavvia e installa** con **Più tardi** e appare un **avviso di Windows**: “ChatDock: aggiornamento pronto” |
-| Clic sull’avviso | Si aprono le impostazioni direttamente su **Informazioni**, con il pulsante **Riavvia e installa** |
+| Download finito | Compare una **piccola finestra “Aggiornamento pronto”** con **Riavvia e installa** e **Più tardi**; in più, se le notifiche di Windows sono attive, arriva anche l’avviso “ChatDock: aggiornamento pronto” |
+| Clic sull’avviso di Windows | Si aprono le impostazioni direttamente su **Informazioni**, con il pulsante **Riavvia e installa** |
 | Menu della tray | Finché l’aggiornamento è pronto c’è la voce **Aggiornamento X pronto · Installa…** (apre le impostazioni) |
 | **Riavvia e installa** | L’app si chiude, l’installer lavora **senza finestre** e ChatDock riparte aggiornata |
 | **Più tardi** | Non installa nulla: chiudere l’app non installa niente; il pulsante **Installa ora** resta disponibile |
@@ -35,20 +35,40 @@ errore l’app continua a funzionare normalmente e riprova al controllo successi
 
 ### L’avviso “aggiornamento pronto”
 
-Quando il download finisce l’app mostra **un avviso di Windows** (una sola volta per versione) con
-il testo “La versione X è stata scaricata. Clicca qui per riavviare e installarla”. Cliccando
-l’avviso si aprono le impostazioni direttamente su **Informazioni**, dove c’è il pulsante
-**Riavvia e installa**. Lo stesso promemoria resta nel **menu della tray** (“Aggiornamento X pronto
-· Installa…”) e nel suggerimento dell’icona, finché non si installa o si sceglie **Più tardi**.
+Quando il download finisce l’app apre **una piccola finestra dell’app** in basso a destra
+(460 × 272 px, sempre sopra le altre) con il titolo **Aggiornamento pronto**, la versione scaricata
+e due pulsanti:
 
-L’avviso non interrompe le chat e non chiude nulla: l’app continua a funzionare. Se le notifiche di
-Windows sono disattivate per ChatDock, l’app funziona ugualmente: il promemoria resta nella tray e
-in **Informazioni**. In sviluppo e durante i test automatici l’avviso non viene mostrato.
+- **Riavvia e installa**: l’app si chiude, l’installer lavora senza finestre e ChatDock riparte
+  aggiornata;
+- **Più tardi**: la finestra si chiude e non installa nulla (`Esc` fa la stessa cosa).
+
+La finestra compare **una sola volta per versione** a ogni avvio dell’app e non interrompe le chat:
+gli overlay continuano a funzionare. Le impostazioni e i canali collegati restano.
+
+Perché una finestra dell’app e non solo una notifica di Windows: le notifiche possono essere
+**disattivate** a livello di sistema o per singola app, e in quel caso l’avviso non si vedrebbe mai.
+Sul PC di prova le notifiche di Windows risultano infatti disattivate
+(`HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications` → `ToastEnabled = 0`): la
+finestra dell’app funziona comunque.
+
+In più, quando le notifiche di Windows sono attive, arriva anche l’avviso **“ChatDock: aggiornamento
+pronto”** (una sola volta per versione); cliccandolo si aprono le impostazioni su **Informazioni**.
+Lo stesso promemoria resta nel **menu della tray** (“Aggiornamento X pronto · Installa…”) e nel
+suggerimento dell’icona, finché non si installa o si sceglie **Più tardi**. In sviluppo e durante i
+test automatici né la finestra né la notifica vengono mostrate.
 
 Il download è **completo**, non differenziale: questa scelta evita l’identificativo casuale di
 staging usato da `electron-updater` per i download parziali, quindi al server arrivano solo due
 richieste: il file della versione (`latest.yml`) e l’installer. Il prezzo è scaricare ogni volta
 circa 119 MB invece di pochi megabyte.
+
+### Pulizia della cache
+
+Ogni download lascia l’installer in `%LOCALAPPDATA%\chatdock-updater`. All’avvio l’app cancella gli
+installer delle versioni **già installate** (confronto dei numeri di versione nel nome del file):
+in questo modo non restano circa 119 MB per ogni aggiornamento. Se un file è ancora in uso, viene
+rimosso al riavvio successivo.
 
 ## Privacy
 
@@ -66,6 +86,10 @@ circa 119 MB invece di pochi megabyte.
 ## Attivazione passo passo (solo browser)
 
 Serve un account GitHub gratuito e un repository **pubblico**. Non si installa nulla sul PC.
+
+> **Stato attuale: già fatto.** Il repository `https://github.com/mingheracing/ChatDock` esiste ed è
+> pubblico, e la release **0.11.7** è pubblicata con installer e `latest.yml`. I passaggi seguenti
+> restano scritti per memoria, nel caso si debba rifare tutto da zero o cambiare account.
 
 ### 1. Creare l’account e il repository
 
@@ -180,16 +204,25 @@ programma** e quanto è facile distribuirlo ad altre persone.
   generato l’identificativo di staging.
 - **Avviso e collegamento alla sezione giusta:** lo smoke test riapre le impostazioni con
   `openSettings('about')` e verifica che la voce attiva sia **Informazioni** (`updateSectionOk`).
-- **Avviso di Windows:** da verificare alla prima release reale, insieme al riavvio con
-  **Riavvia e installa**.
-- Compilazione dell’installer: `release/ChatDock-0.11.0-Setup.exe` (124.298.732 byte) con
-  `release/latest.yml` corretto (versione, dimensione e SHA-512) e
-  `app-update.yml` con `provider: github`.
-- **App installata 0.11.0**: smoke test `ok: true`, con `updateOk` vero, stato **disabled** e
-  messaggio “Gli aggiornamenti non sono ancora attivi: manca il repository GitHub pubblico”; avvio
-  con Windows attivato e ripristinato.
-- **Non ancora provato:** una release GitHub reale e il riavvio con `quitAndInstall`, perché il
-  repository non è ancora configurato. Andranno verificati alla prima release vera.
+- **Release reale su GitHub:** repository pubblico `https://github.com/mingheracing/ChatDock`, creato
+  con GitHub CLI. È stata pubblicata la versione **0.11.7** con `ChatDock-0.11.7-Setup.exe`
+  (124.300.932 byte) e `latest.yml`; l’impronta SHA-512 scaricata da GitHub è **identica** a quella
+  locale.
+- **Aggiornamento reale provato tre volte** (0.11.2 → 0.11.3, 0.11.4 → 0.11.6, 0.11.6 → 0.11.7):
+  stati osservati `idle` → `checking` → `available` → `downloading` (con percentuali reali) →
+  `downloaded`. Con la 0.11.7 il clic su **Riavvia e installa** ha chiuso l’app, installato la nuova
+  versione **senza finestre** e riaperto ChatDock: la versione installata è passata a 0.11.7 e la
+  cache `%LOCALAPPDATA%\chatdock-updater` è rimasta vuota.
+- **Finestra “Aggiornamento pronto” verificata** con il debugger di Chromium
+  (`--remote-debugging-port`): tra le finestre dell’app compare
+  `index.html?window=update`; lo screenshot mostra il riquadro in basso a destra con il testo
+  “ChatDock 0.11.7 è pronta.” e i pulsanti **Più tardi** e **Riavvia e installa**.
+- **Notifiche di Windows:** sul PC di prova risultano disattivate a livello di sistema, quindi la
+  notifica di Windows non è stata vista; per questo l’avviso principale è la finestra dell’app.
+- **Configurazione conservata:** dopo gli aggiornamenti `%APPDATA%\ChatDock\config.json` è intatto
+  (data di modifica invariata, overlay e assegnazioni delle chat presenti).
+- **App installata 0.11.7**: smoke test `ok: true` con `updateOk`, `updateSectionOk` e `identityOk`
+  veri.
 
 ## Limiti
 
@@ -207,19 +240,24 @@ programma** e quanto è facile distribuirlo ad altre persone.
 - Se il repository viene rinominato o spostato, vanno aggiornati `UPDATE_REPO` e
   `electron-builder.yml` e serve una nuova build.
 - L’installer resta **non firmato**: SmartScreen avvisa. Vedi la sezione sulla firma.
+- L’avviso è una **finestra dell’app**: se l’utente la chiude con **Più tardi**, resta comunque la
+  voce della tray e il pulsante in **Informazioni**.
+- Se le notifiche di Windows sono disattivate, arriva solo la finestra dell’app: è voluto, così
+  l’avviso non si perde.
 
 ## File toccati
 
 | File | Cosa contiene |
 | --- | --- |
-| `src/main/updater.ts` | `UpdateManager`: controllo all’avvio e ogni 4 ore, eventi, download, installazione, stati |
-| `src/main/windows.ts` | apertura delle impostazioni su una sezione precisa (`openSettings('about')`) |
+| `src/main/updater.ts` | `UpdateManager`: controllo all’avvio e ogni 4 ore, eventi, download, installazione, stati, pulizia della cache |
+| `src/main/windows.ts` | apertura delle impostazioni su una sezione precisa (`openSettings('about')`) e **finestra “Aggiornamento pronto”** |
 | `src/main/tray.ts` | voce **Aggiornamento X pronto · Installa…** e suggerimento dell’icona |
-| `src/main/index.ts` | creazione dell’updater, invio degli stati alle finestre, **avviso di Windows** cliccabile, `stop()` all’uscita |
-| `src/main/ipc.ts` | `updates:get-state`, `updates:check`, `updates:install` con controllo del mittente |
-| `src/preload/index.ts` | `getUpdateState`, `checkForUpdates`, `installUpdate`, `onUpdateState` |
+| `src/main/index.ts` | creazione dell’updater, invio degli stati alle finestre, **avviso di Windows** cliccabile, apertura della finestra di aggiornamento, `stop()` all’uscita |
+| `src/main/ipc.ts` | `updates:get-state`, `updates:check`, `updates:install`, `updates:hide-prompt` con controllo del mittente |
+| `src/preload/index.ts` | `getUpdateState`, `checkForUpdates`, `installUpdate`, `hideUpdatePrompt`, `onUpdateState` |
 | `src/shared/types.ts` | `UpdatePhase`, `UpdateState`, metodi di `ChatApi` |
-| `src/shared/constants.ts` | `APP_VERSION` 0.11.0, `IPC.getUpdateState`/`checkForUpdates`/`installUpdate`/`updateState`, `UPDATE_REPO` |
+| `src/shared/constants.ts` | `APP_VERSION` 0.11.7, `UPDATER_CACHE_DIR`, `IPC.getUpdateState`/`checkForUpdates`/`installUpdate`/`hideUpdatePrompt`/`updateState`, `UPDATE_REPO` |
+| `src/renderer/src/UpdatePromptApp.tsx` | finestra **Aggiornamento pronto** con i pulsanti **Riavvia e installa** e **Più tardi** |
 | `src/renderer/src/SettingsApp.tsx` | riquadro **Aggiornamenti** in **Informazioni**: stato, versione, avanzamento, pulsanti |
 | `src/renderer/src/styles.css` | barra di avanzamento del download |
 | `electron-builder.yml` | `publish` GitHub, `artifactName`, generazione di `latest.yml` |

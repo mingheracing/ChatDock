@@ -11,7 +11,7 @@ import type {
 import type { ConfigStore } from './config'
 import { resourcePath } from './paths'
 
-type WindowType = 'overlay' | 'settings' | 'activity'
+type WindowType = 'overlay' | 'settings' | 'activity' | 'update'
 
 const DEFAULT_WIDTH = 420
 const DEFAULT_HEIGHT = 600
@@ -42,6 +42,7 @@ export class WindowManager {
   private activityWindow: BrowserWindow | null = null
   private activityMoveTimer: ReturnType<typeof setTimeout> | null = null
   private settingsWindow: BrowserWindow | null = null
+  private updatePromptWindow: BrowserWindow | null = null
   private quitting = false
 
   constructor(
@@ -329,6 +330,102 @@ export class WindowManager {
 
     this.loadWindow(win, 'settings', undefined, section)
     return win
+  }
+
+  /**
+   * Avviso "aggiornamento pronto": una piccola finestra dell'app, non una
+   * notifica di Windows. Così il messaggio si vede e si installa con un clic
+   * anche sui PC con le notifiche di Windows disattivate.
+   */
+  showUpdatePrompt(): void {
+    if (this.quitting) {
+      return
+    }
+    const existing = this.updatePromptWindow
+    if (existing && !existing.isDestroyed()) {
+      existing.show()
+      existing.focus()
+      return
+    }
+
+    const { workArea } = screen.getPrimaryDisplay()
+    const width = 460
+    const height = 272
+    const win = new BrowserWindow({
+      width,
+      height,
+      x: Math.round(workArea.x + workArea.width - width - 24),
+      y: Math.round(workArea.y + workArea.height - height - 24),
+      title: `Aggiornamento - ${APP_NAME}`,
+      icon: resourcePath('icon.png'),
+      frame: false,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      skipTaskbar: false,
+      alwaysOnTop: true,
+      show: false,
+      backgroundColor: '#0b0b0c',
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
+        webviewTag: false,
+        navigateOnDragDrop: false,
+        spellcheck: false,
+        devTools: true
+      }
+    })
+
+    this.updatePromptWindow = win
+    win.setMenuBarVisibility(false)
+    win.setAlwaysOnTop(true, 'floating')
+    win.setSkipTaskbar(false)
+
+    win.once('ready-to-show', () => {
+      if (!this.quitting && !win.isDestroyed()) {
+        win.show()
+        win.focus()
+      }
+    })
+
+    win.on('closed', () => {
+      if (this.updatePromptWindow === win) {
+        this.updatePromptWindow = null
+      }
+    })
+
+    win.webContents.on('did-fail-load', (_event, code, description, url) => {
+      console.error(`Aggiornamento: caricamento fallito (${code}) ${description} — ${url}`)
+    })
+
+    win.webContents.on('render-process-gone', (_event, details) => {
+      console.error('Aggiornamento: processo di rendering terminato.', details)
+    })
+
+    win.webContents.on('preload-error', (_event, preloadPath, error) => {
+      console.error('Aggiornamento: errore nel preload.', preloadPath, error)
+    })
+
+    this.loadWindow(win, 'update')
+  }
+
+  /** Chiude la finestra dell'avviso senza installare nulla. */
+  hideUpdatePrompt(): void {
+    const win = this.updatePromptWindow
+    this.updatePromptWindow = null
+    if (win && !win.isDestroyed()) {
+      win.close()
+    }
+  }
+
+  hasUpdatePrompt(): boolean {
+    const win = this.updatePromptWindow
+    return win !== null && !win.isDestroyed()
   }
 
   /** Mostra uno specifico overlay oppure tutti quelli attivi. */
@@ -673,6 +770,9 @@ export class WindowManager {
     if (this.settingsWindow && !this.settingsWindow.isDestroyed()) {
       this.settingsWindow.webContents.send(channel, payload)
     }
+    if (this.updatePromptWindow && !this.updatePromptWindow.isDestroyed()) {
+      this.updatePromptWindow.webContents.send(channel, payload)
+    }
   }
 
   sendClear(): void {
@@ -683,7 +783,8 @@ export class WindowManager {
     const windows: Array<BrowserWindow | null> = [
       ...this.overlays.values(),
       this.settingsWindow,
-      this.activityWindow
+      this.activityWindow,
+      this.updatePromptWindow
     ]
     return windows.some(
       (win) => win !== null && !win.isDestroyed() && win.webContents.id === webContentsId

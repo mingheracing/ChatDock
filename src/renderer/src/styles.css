@@ -77,6 +77,72 @@ body.settings-window {
   user-select: text;
 }
 
+body.update-window {
+  background: #0b0b0c;
+  overflow: hidden;
+  user-select: none;
+}
+
+.update-prompt {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid var(--border-strong);
+  background: #0b0b0c;
+}
+
+.update-prompt-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  -webkit-app-region: drag;
+}
+
+.update-prompt-mark {
+  width: 3px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.update-prompt-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.update-prompt-body {
+  flex: 1;
+  padding: 16px 18px 4px;
+}
+
+.update-prompt-lead {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.update-prompt-text {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.update-prompt-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.update-prompt-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 18px 16px;
+}
+
 button {
   font: inherit;
 }
