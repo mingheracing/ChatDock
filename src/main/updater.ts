@@ -10,8 +10,8 @@ import {
 } from '../shared/constants'
 import type { UpdateState } from '../shared/types'
 
-/** Primo controllo poco dopo l'avvio: non rallenta l'apertura dell'app. */
-const STARTUP_DELAY_MS = 15_000
+/** Primo controllo subito dopo l'avvio: appena l'app è pronta. */
+const STARTUP_DELAY_MS = 3_000
 /** Controllo periodico mentre l'app resta aperta nella tray (4 ore). */
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
 
@@ -41,12 +41,34 @@ function versionInFileName(fileName: string): string | null {
 }
 
 /**
- * Controlla e scarica gli aggiornamenti da GitHub Releases.
+ * Testo delle novità scritto nella release di GitHub, senza tag HTML.
+ * Serve a mostrare nell'avviso che cosa cambia nella nuova versione.
+ */
+function normalizeNotes(info: UpdateInfo): string | null {
+  const raw = info.releaseNotes
+  if (!raw) {
+    return null
+  }
+  const text = Array.isArray(raw)
+    ? raw.map((entry) => entry.note ?? '').join('\n')
+    : String(raw)
+  const clean = text
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\r/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+  return clean.length > 0 ? clean.slice(0, 700) : null
+}
+
+/**
+ * Controlla gli aggiornamenti da GitHub Releases.
  *
  * Regole:
+ * - controllo a ogni apertura dell'app (dopo 3 secondi) e ogni 4 ore;
+ * - **niente download automatico**: quando c'è una versione nuova l'app chiede
+ *   se installarla; solo dopo un "sì" scarica e installa;
  * - nessun dato personale: solo una richiesta HTTPS al repository pubblico;
- * - il download parte da solo, ma l'installazione avviene solo se l'utente
- *   preme "Riavvia e installa" (chiudere l'app non installa nulla);
  * - in sviluppo e finché il repository non è configurato non parte nessuna
  *   richiesta e lo stato resta "non disponibile".
  */
@@ -78,8 +100,10 @@ export class UpdateManager {
       version: null,
       percent: 0,
       message,
+      notes: null,
       lastCheck: null,
       canCheck: configured,
+      canDownload: false,
       canInstall: false
     }
   }
@@ -97,7 +121,7 @@ export class UpdateManager {
 
     this.cleanOldDownloads()
 
-    autoUpdater.autoDownload = true
+    autoUpdater.autoDownload = false
     autoUpdater.autoInstallOnAppQuit = false
     autoUpdater.allowDowngrade = false
     // Niente download differenziale: evita l'identificativo casuale di staging
@@ -109,18 +133,22 @@ export class UpdateManager {
         phase: 'checking',
         message: 'Controllo degli aggiornamenti…',
         canCheck: false,
+        canDownload: false,
         canInstall: false
       })
     })
 
     autoUpdater.on('update-available', (info: UpdateInfo) => {
+      const notes = normalizeNotes(info)
       this.update({
         phase: 'available',
         version: info.version,
         percent: 0,
-        message: `Nuova versione ${info.version} trovata. Download in corso…`,
+        message: `La versione ${info.version} è disponibile. Vuoi installarla?`,
+        notes,
         lastCheck: Date.now(),
         canCheck: false,
+        canDownload: true,
         canInstall: false
       })
     })
@@ -131,8 +159,10 @@ export class UpdateManager {
         version: null,
         percent: 0,
         message: 'Hai già l’ultima versione.',
+        notes: null,
         lastCheck: Date.now(),
         canCheck: true,
+        canDownload: false,
         canInstall: false
       })
     })
@@ -144,6 +174,7 @@ export class UpdateManager {
         percent,
         message: `Download dell’aggiornamento: ${percent}%.`,
         canCheck: false,
+        canDownload: false,
         canInstall: false
       })
     })
@@ -153,9 +184,10 @@ export class UpdateManager {
         phase: 'downloaded',
         version: info.version,
         percent: 100,
-        message: `La versione ${info.version} è pronta. Riavvia l’app per installarla.`,
+        message: `La versione ${info.version} è pronta: l’app si riavvia e la installa.`,
         lastCheck: Date.now(),
         canCheck: false,
+        canDownload: false,
         canInstall: true
       })
     })
@@ -246,6 +278,29 @@ export class UpdateManager {
     return this.getState()
   }
 
+  /**
+   * Scarica la nuova versione dopo che l'utente ha risposto "sì" all'avviso.
+   * Al termine l'app si riavvia da sola e installa (vedi `install()`).
+   */
+  async download(): Promise<void> {
+    if (this.state.phase !== 'available') {
+      return
+    }
+    this.update({
+      phase: 'downloading',
+      percent: 0,
+      message: 'Download dell’aggiornamento…',
+      canCheck: false,
+      canDownload: false,
+      canInstall: false
+    })
+    try {
+      await autoUpdater.downloadUpdate()
+    } catch (error) {
+      this.fail(error)
+    }
+  }
+
   install(): void {
     if (this.state.phase !== 'downloaded') {
       return
@@ -264,6 +319,7 @@ export class UpdateManager {
       phase: 'error',
       message: 'Controllo degli aggiornamenti non riuscito. Riprova più tardi.',
       canCheck: true,
+      canDownload: false,
       canInstall: false
     })
   }

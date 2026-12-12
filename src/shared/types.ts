@@ -28,9 +28,14 @@ export interface UpdateState {
   /** Avanzamento del download, da 0 a 100. */
   percent: number
   message: string | null
+  /** Cosa cambia nella nuova versione, come scritto nella release di GitHub. */
+  notes: string | null
   /** Ora dell'ultimo controllo riuscito (millisecondi). */
   lastCheck: number | null
   canCheck: boolean
+  /** C'è una versione nuova da scaricare e installare. */
+  canDownload: boolean
+  /** Il download è finito e si può installare subito. */
   canInstall: boolean
 }
 
@@ -289,6 +294,7 @@ export interface ChatApi {
   quit: () => Promise<void>
   getUpdateState: () => Promise<UpdateState>
   checkForUpdates: () => Promise<UpdateState>
+  downloadUpdate: () => Promise<void>
   installUpdate: () => Promise<void>
   hideUpdatePrompt: () => Promise<void>
   onUpdateState: (callback: (state: UpdateState) => void) => () => void

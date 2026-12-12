@@ -222,11 +222,11 @@ function updateStatusPill(state: UpdateState | null): { tone: string; text: stri
     case 'checking':
       return { tone: 'connecting', text: 'Controllo…' }
     case 'available':
-      return { tone: 'connecting', text: 'Download…' }
+      return { tone: 'connecting', text: 'Da installare' }
     case 'downloading':
       return { tone: 'connecting', text: `${state.percent}%` }
     case 'downloaded':
-      return { tone: 'connected', text: 'Da installare' }
+      return { tone: 'connected', text: 'Installazione' }
     case 'up-to-date':
       return { tone: 'connected', text: 'Aggiornato' }
     case 'error':
@@ -260,7 +260,6 @@ export function SettingsApp(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [update, setUpdate] = useState<UpdateState | null>(null)
   const [updateBusy, setUpdateBusy] = useState(false)
-  const [updateLater, setUpdateLater] = useState(false)
   const pendingAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
   const appearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingActivityAppearance = useRef<Partial<OverlayAppearance>>({})
@@ -681,6 +680,11 @@ export function SettingsApp(): React.JSX.Element {
 
   const installUpdate = (): void => {
     void window.api.installUpdate()
+  }
+
+  const downloadUpdate = (): void => {
+    setUpdateBusy(true)
+    void window.api.downloadUpdate().finally(() => setUpdateBusy(false))
   }
 
   // Due disposizioni rapide: tutte le chat insieme oppure una per finestra.
@@ -1786,18 +1790,17 @@ export function SettingsApp(): React.JSX.Element {
                         </div>
                       ) : null}
                     </div>
-                    {update?.canInstall && !updateLater ? (
-                      <div className="button-row">
-                        <button className="button primary" onClick={installUpdate}>
-                          Riavvia e installa
-                        </button>
-                        <button className="button" onClick={() => setUpdateLater(true)}>
-                          Più tardi
-                        </button>
-                      </div>
+                    {update?.canDownload ? (
+                      <button
+                        className="button primary"
+                        disabled={updateBusy}
+                        onClick={downloadUpdate}
+                      >
+                        {update.version ? `Installa ${update.version}` : 'Installa aggiornamento'}
+                      </button>
                     ) : update?.canInstall ? (
-                      <button className="button" onClick={() => setUpdateLater(false)}>
-                        Installa ora
+                      <button className="button primary" onClick={installUpdate}>
+                        Installa adesso
                       </button>
                     ) : (
                       <button
@@ -1810,10 +1813,11 @@ export function SettingsApp(): React.JSX.Element {
                     )}
                   </div>
                 </div>
-                {update?.canInstall && updateLater ? (
+                {update?.canDownload ? (
                   <p className="panel-note">
-                    Nessuna fretta: l’aggiornamento resta pronto e si installa solo quando premi
-                    «Installa ora». Chiudere l’app non installa nulla.
+                    Premi «Installa» per scaricare la nuova versione: l’app si chiude, installa e
+                    riparte da sola. Se preferisci, puoi rimandare: l’avviso ricomparirà al prossimo
+                    avvio.
                   </p>
                 ) : null}
                 <p className="panel-note">

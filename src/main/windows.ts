@@ -350,7 +350,7 @@ export class WindowManager {
 
     const { workArea } = screen.getPrimaryDisplay()
     const width = 460
-    const height = 272
+    const height = 330
     const win = new BrowserWindow({
       width,
       height,

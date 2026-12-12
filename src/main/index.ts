@@ -99,6 +99,7 @@ if (!gotSingleInstanceLock) {
   let updater: UpdateManager
   let notifiedUpdateVersion: string | null = null
   let lastUpdateKey = ''
+  let installTimer: ReturnType<typeof setTimeout> | null = null
   let twitch: TwitchService | null = null
   let youtube: YouTubeService | null = null
   let tiktok: TikTokService | null = null
@@ -155,8 +156,8 @@ if (!gotSingleInstanceLock) {
     }
     const version = state.version ?? 'nuova'
     const notification = new Notification({
-      title: 'ChatDock: aggiornamento pronto',
-      body: `La versione ${version} è stata scaricata. Clicca qui per riavviare e installarla.`,
+      title: 'ChatDock: aggiornamento disponibile',
+      body: `La versione ${version} è disponibile. Apri ChatDock e scegli se installarla.`,
       icon: nativeImage.createFromPath(resourcePath('icon.png'))
     })
     notification.on('click', () => {
@@ -510,13 +511,24 @@ if (!gotSingleInstanceLock) {
           tray?.refresh()
         }
         if (
-          state.phase === 'downloaded' &&
+          state.phase === 'available' &&
           state.version &&
           state.version !== notifiedUpdateVersion
         ) {
+          // Nuova versione trovata: si chiede se installarla, oggi stesso.
           notifiedUpdateVersion = state.version
           showUpdateReadyNotification(state)
           windows.showUpdatePrompt()
+        }
+        if (state.phase === 'downloaded' && state.canInstall) {
+          // L'utente ha già risposto "sì": il download è finito, si installa e
+          // l'app riparte aggiornata da sola.
+          if (!installTimer) {
+            installTimer = setTimeout(() => {
+              installTimer = null
+              updater?.install()
+            }, 1_200)
+          }
         }
       })
       demo = new DemoService(
@@ -671,9 +683,14 @@ if (!gotSingleInstanceLock) {
         openSettings: (section) => {
           windows.openSettings(section)
         },
+        showUpdatePrompt: () => {
+          windows.showUpdatePrompt()
+        },
         pendingUpdateVersion: () => {
           const state = updater?.getState()
-          return state && state.phase === 'downloaded' ? state.version : null
+          return state && (state.phase === 'available' || state.phase === 'downloaded')
+            ? state.version
+            : null
         },
         quit
       })
@@ -711,6 +728,7 @@ if (!gotSingleInstanceLock) {
         getUpdateState: () => updater.getState(),
         checkForUpdates: () => updater.check(),
         installUpdate: () => updater.install(),
+        downloadUpdate: () => updater.download(),
         hideUpdatePrompt: () => windows.hideUpdatePrompt(),
         notifySettingsChanged,
         quit

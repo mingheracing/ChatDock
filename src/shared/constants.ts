@@ -3,7 +3,7 @@ import type { ActivityKind, Platform } from './types'
 export const APP_NAME = 'ChatDock'
 export const APP_FULL_NAME = 'ChatDock - MultiChat Overlay'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '0.11.7'
+export const APP_VERSION = '0.11.9'
 // Repository GitHub pubblico da cui l'app scarica gli aggiornamenti.
 // Se cambia il nome utente o il nome del repository, aggiornare anche
 // publish.owner / publish.repo in electron-builder.yml.
@@ -125,6 +125,7 @@ export const IPC = {
   quit: 'app:quit',
   getUpdateState: 'updates:get-state',
   checkForUpdates: 'updates:check',
+  downloadUpdate: 'updates:download',
   installUpdate: 'updates:install',
   hideUpdatePrompt: 'updates:hide-prompt',
   updateState: 'updates:state'

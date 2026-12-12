@@ -23,6 +23,7 @@ export interface TrayActions {
   isExcludeFromCapture: () => boolean
   setExcludeFromCapture: (enabled: boolean) => void
   openSettings: (section?: string) => void
+  showUpdatePrompt: () => void
   pendingUpdateVersion: () => string | null
   quit: () => void
 }
@@ -66,7 +67,7 @@ export class TrayController {
     const pendingUpdate = this.actions.pendingUpdateVersion()
     this.tray.setToolTip(
       pendingUpdate
-        ? `${APP_FULL_NAME} — aggiornamento ${pendingUpdate} pronto`
+        ? `${APP_FULL_NAME} — aggiornamento ${pendingUpdate} disponibile`
         : APP_FULL_NAME
     )
 
@@ -79,8 +80,8 @@ export class TrayController {
         ? [
             { type: 'separator' } as MenuItemConstructorOptions,
             {
-              label: `Aggiornamento ${pendingUpdate} pronto · Installa…`,
-              click: () => this.actions.openSettings('about')
+              label: `Aggiornamento ${pendingUpdate} disponibile · Installa…`,
+              click: () => this.actions.showUpdatePrompt()
             }
           ]
         : []),
