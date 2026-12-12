@@ -1,7 +1,10 @@
 import { app } from 'electron'
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { autoUpdater, type ProgressInfo, type UpdateInfo } from 'electron-updater'
 import {
   APP_VERSION,
+  UPDATER_CACHE_DIR,
   UPDATE_REPO,
   UPDATE_REPO_PLACEHOLDER_OWNER
 } from '../shared/constants'
@@ -13,6 +16,29 @@ const STARTUP_DELAY_MS = 15_000
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
 
 type UpdateListener = (state: UpdateState) => void
+
+/**
+ * Il repository è configurato solo quando il nome utente è stato sostituito.
+ * Il confronto passa da `string` perché TypeScript conosce il valore letterale.
+ */
+const isRepoConfigured = (): boolean =>
+  (UPDATE_REPO.owner as string) !== UPDATE_REPO_PLACEHOLDER_OWNER
+
+function compareVersions(a: string, b: string): number {
+  const left = a.split('.').map((part) => Number.parseInt(part, 10) || 0)
+  const right = b.split('.').map((part) => Number.parseInt(part, 10) || 0)
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const difference = (left[index] ?? 0) - (right[index] ?? 0)
+    if (difference !== 0) {
+      return difference
+    }
+  }
+  return 0
+}
+
+function versionInFileName(fileName: string): string | null {
+  return /(\d+\.\d+\.\d+)/.exec(fileName)?.[1] ?? null
+}
 
 /**
  * Controlla e scarica gli aggiornamenti da GitHub Releases.
@@ -36,12 +62,12 @@ export class UpdateManager {
   }
 
   private buildInitialState(): UpdateState {
-    const placeholder = UPDATE_REPO.owner === UPDATE_REPO_PLACEHOLDER_OWNER
-    const configured = app.isPackaged && !placeholder
+    const configured =
+      app.isPackaged && isRepoConfigured() && process.env.SMOKE_TEST !== '1'
     let message: string | null = null
     if (!app.isPackaged) {
       message = 'Gli aggiornamenti funzionano solo nell’app installata.'
-    } else if (placeholder) {
+    } else if (!isRepoConfigured()) {
       message =
         'Gli aggiornamenti non sono ancora attivi: manca il repository GitHub pubblico da cui scaricarli.'
     }
@@ -65,10 +91,11 @@ export class UpdateManager {
     this.started = true
     this.publish()
 
-    const placeholder = UPDATE_REPO.owner === UPDATE_REPO_PLACEHOLDER_OWNER
-    if (!app.isPackaged || placeholder || process.env.SMOKE_TEST === '1') {
+    if (!app.isPackaged || !isRepoConfigured() || process.env.SMOKE_TEST === '1') {
       return
     }
+
+    this.cleanOldDownloads()
 
     autoUpdater.autoDownload = true
     autoUpdater.autoInstallOnAppQuit = false
@@ -161,6 +188,48 @@ export class UpdateManager {
     return { ...this.state }
   }
 
+  /**
+   * Toglie dalla cache gli installer delle versioni già installate: senza
+   * questa pulizia resterebbero circa 124 MB per ogni aggiornamento.
+   */
+  private cleanOldDownloads(): void {
+    const localAppData = process.env.LOCALAPPDATA
+    if (!localAppData) {
+      return
+    }
+    const root = join(localAppData, UPDATER_CACHE_DIR)
+    const pending = join(root, 'pending')
+
+    try {
+      rmSync(join(root, 'installer.exe'), { force: true })
+    } catch {
+      // File in uso: si riprova al prossimo avvio.
+    }
+    if (!existsSync(pending)) {
+      return
+    }
+
+    for (const entry of readdirSync(pending)) {
+      const path = join(pending, entry)
+      try {
+        if (entry === 'update-info.json') {
+          const info = JSON.parse(readFileSync(path, 'utf8')) as { fileName?: string }
+          const version = info.fileName ? versionInFileName(info.fileName) : null
+          if (!version || compareVersions(version, APP_VERSION) <= 0) {
+            rmSync(path, { force: true })
+          }
+          continue
+        }
+        const version = versionInFileName(entry)
+        if (version && compareVersions(version, APP_VERSION) <= 0) {
+          rmSync(path, { force: true })
+        }
+      } catch {
+        // Un file illeggibile non deve impedire l'avvio dell'app.
+      }
+    }
+  }
+
   async check(): Promise<UpdateState> {
     if (!this.state.canCheck || this.checking) {
       return this.getState()
@@ -181,9 +250,10 @@ export class UpdateManager {
     if (this.state.phase !== 'downloaded') {
       return
     }
-    // isSilent = false (si vedono i passaggi), isForceRunAfter = true (riapre ChatDock).
+    // isSilent = true: l'installer non chiede nulla e non apre finestre.
+    // isForceRunAfter = true: al termine ChatDock riparte da solo.
     setImmediate(() => {
-      autoUpdater.quitAndInstall(false, true)
+      autoUpdater.quitAndInstall(true, true)
     })
   }
 

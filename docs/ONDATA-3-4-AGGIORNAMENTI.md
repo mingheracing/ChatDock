@@ -23,7 +23,7 @@ L’onboarding (3.3) resta rimandato a dopo.
 | Download finito | Compare **Riavvia e installa** con **Più tardi** e appare un **avviso di Windows**: “ChatDock: aggiornamento pronto” |
 | Clic sull’avviso | Si aprono le impostazioni direttamente su **Informazioni**, con il pulsante **Riavvia e installa** |
 | Menu della tray | Finché l’aggiornamento è pronto c’è la voce **Aggiornamento X pronto · Installa…** (apre le impostazioni) |
-| **Riavvia e installa** | L’app si chiude, l’installer si apre e ChatDock riparte aggiornata |
+| **Riavvia e installa** | L’app si chiude, l’installer lavora **senza finestre** e ChatDock riparte aggiornata |
 | **Più tardi** | Non installa nulla: chiudere l’app non installa niente; il pulsante **Installa ora** resta disponibile |
 | Controllo manuale | **Impostazioni → Informazioni → Aggiornamenti → Cerca aggiornamenti** |
 | Sviluppo (`npm run dev`) | Aggiornamenti spenti: nessuna richiesta di rete |
@@ -85,16 +85,19 @@ Il nome del repository è già `ChatDock`; va cambiato solo il proprietario in *
   resta come promemoria, ma il confronto deve risultare falso);
 - `electron-builder.yml` → `publish.owner`.
 
-Poi si ricompila con `npm.cmd run dist`. Il file `release/latest.yml` e
-`release/win-unpacked/resources/app-update.yml` devono riportare il nome utente corretto.
+Nel progetto attuale i due valori sono già impostati su **`mingheracing`** / **`ChatDock`**
+(`https://github.com/mingheracing/ChatDock`). Poi si ricompila con `npm.cmd run dist`. Il file
+`release/latest.yml` e `release/win-unpacked/resources/app-update.yml` devono riportare il nome
+utente corretto.
 
 > Finché `owner` vale `YOUR-GITHUB-NAME` l’app **non contatta Internet** e nella sezione
 > Informazioni scrive che gli aggiornamenti non sono ancora attivi. È una protezione voluta: così
-> non si generano errori inutili prima che il repository esista.
+> non si generano errori inutili prima che il repository esista. Se in futuro cambia il nome utente
+> o il repository, si aggiornano gli stessi due punti e si ricompila.
 
 ### 3. Pubblicare la prima release
 
-1. Aprire il repository `ChatDock` su GitHub.
+1. Aprire il repository **https://github.com/mingheracing/ChatDock**.
 2. A destra scegliere **Releases** → **Draft a new release**.
 3. **Choose a tag:** scrivere `v0.11.0` e confermare **Create new tag on publish**.
 4. **Release title:** `ChatDock 0.11.0`.

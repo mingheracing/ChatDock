@@ -23,11 +23,10 @@ win:
   icon: build/icon.ico
   artifactName: ChatDock-${version}-Setup.${ext}
 
-# Aggiornamenti: repository GitHub pubblico. Cambiare owner e repo insieme a
-# UPDATE_REPO in src/shared/constants.ts quando si crea il repository.
+# Aggiornamenti: repository GitHub pubblico.
 publish:
   provider: github
-  owner: YOUR-GITHUB-NAME
+  owner: mingheracing
   repo: ChatDock
 
 nsis:
