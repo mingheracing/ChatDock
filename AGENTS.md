@@ -274,6 +274,9 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Controllo dal vivo (Chromium):** campo YouTube `INPUT`; con Twitch collegato resta solo **Scollega**, dopo lo scollegamento solo **Connetti**; l'interruttore porta la durata a `0` e nasconde il cursore.
 - **Documentazione:** `docs/ONDATA-3-5-PULIZIA.md`; README con la nuova sezione **Come funziona** (le spiegazioni tolte dall'app).
 - **Versioni:** `package.json`, `package-lock.json`, `APP_VERSION` a `0.12.1`; User-Agent delle emote ora usa `APP_VERSION`.
+- **Installer:** `release/ChatDock-0.12.1-Setup.exe` e `release/latest.yml`; installato sul PC (0.12.0 → 0.12.1) e smoke test sull'app installata `ok: true` con `neverExpires`, `identityOk`, `onboardingOk`, `guideSectionOk`, `updateOk`, `loginItemEnabled`, `loginItemRestored`.
+- **Controllo visivo sull'app installata:** screenshot `%TEMP%\opencode\final-collegamenti.png` (un solo pulsante per riga, **Scollega** dove il canale è collegato) e `%TEMP%\opencode\final-aspetto.png` (**Messaggi sempre visibili** acceso, cursore della durata sparito, anteprima “messaggi sempre visibili”). Le prove usano una cartella dati temporanea: la configurazione reale non viene toccata.
+- **Release:** `v0.12.1` pubblicata su GitHub con installer e `latest.yml`; `releases/latest/download/latest.yml` restituisce `version: 0.12.1` con la SHA-512 dell'installer locale.
 
 ## Revisione grafica 0.2.1
 

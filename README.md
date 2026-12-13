@@ -215,6 +215,8 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 3.3 — primo avvio reale: avviando l’app installata con una cartella dati nuova la guida si apre **da sola** con **Benvenuto in ChatDock** e 7 passaggi; screenshot `%TEMP%\opencode\onboarding-first-launch.png`.
 - Ondata 3.3 — release **`v0.12.0`** pubblicata su GitHub con installer e `latest.yml`; `releases/latest/download/latest.yml` restituisce `version: 0.12.0`.
 - Ondata 3.5 — pulizia delle impostazioni e messaggi sempre visibili: test automatico `ok: true` con `neverExpires` (con durata 0 il messaggio resta oltre i 12 secondi) e `settingsAllText` che contiene **Messaggi sempre visibili**. Controllo dal vivo con il debugger di Chromium: il campo YouTube è un `<input>` a una riga, con Twitch collegato resta solo **Scollega**, dopo lo scollegamento torna solo **Connetti**, l’interruttore porta la durata a 0 e fa sparire il cursore **Durata dei messaggi**.
+- Ondata 3.5 — installer `ChatDock-0.12.1-Setup.exe` installato sopra la 0.12.0: smoke test sull’app installata `ok: true` con `neverExpires`, `identityOk`, `onboardingOk`, `guideSectionOk`, `updateOk` e avvio con Windows attivato e ripristinato; screenshot `%TEMP%\opencode\final-collegamenti.png` e `%TEMP%\opencode\final-aspetto.png`.
+- Ondata 3.5 — release **`v0.12.1`** pubblicata su GitHub con installer e `latest.yml`; `releases/latest/download/latest.yml` restituisce `version: 0.12.1` con la stessa SHA-512 dell’installer locale.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
