@@ -33,6 +33,11 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value))
 }
 
+/** Con durata 0 i messaggi non scadono mai: il taglio parte dall'inizio dei tempi. */
+function cutoffFor(durationSeconds: number): number {
+  return durationSeconds > 0 ? Date.now() - durationSeconds * 1000 : 0
+}
+
 function computeResize(
   start: OverlayBounds,
   direction: ResizeDirection,
@@ -170,7 +175,7 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
         durationRef.current = duration
         platformsRef.current = platforms.join(',')
         platformsKeyRef.current = platforms.join(',')
-        const cutoff = Date.now() - duration * 1000
+        const cutoff = cutoffFor(duration)
         setSettings(loadedSettings)
         setShortcuts(loadedShortcuts)
         setTwitch(loadedTwitch)
@@ -195,7 +200,7 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
         return
       }
       setMessages((current) => {
-        const cutoff = Date.now() - durationRef.current * 1000
+        const cutoff = cutoffFor(durationRef.current)
         if (current.some((item) => item.id === message.id)) {
           return current
         }
@@ -236,7 +241,7 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
       setTikTok(payload.tiktok)
 
       if (platformsChanged) {
-        const cutoff = Date.now() - nextSlot.appearance.messageDurationSeconds * 1000
+        const cutoff = cutoffFor(nextSlot.appearance.messageDurationSeconds)
         void window.api.getRecentMessages().then((recent) => {
           setMessages((current) => {
             const byId = new Map<string, ChatMessage>()
@@ -273,6 +278,9 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
 
   useEffect(() => {
     durationRef.current = appearance.messageDurationSeconds
+    if (appearance.messageDurationSeconds <= 0) {
+      return
+    }
     const duration = appearance.messageDurationSeconds * 1000
 
     const prune = (): void => {

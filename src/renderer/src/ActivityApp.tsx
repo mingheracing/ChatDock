@@ -122,12 +122,17 @@ function formatTime(timestamp: number): string {
   })
 }
 
+/** Con durata 0 gli eventi non scadono mai: il taglio parte dall'inizio dei tempi. */
+function cutoffFor(durationSeconds: number): number {
+  return durationSeconds > 0 ? Date.now() - durationSeconds * 1000 : 0
+}
+
 /** Filtra gli eventi: tipo acceso, non scaduti, al massimo quelli scelti. */
 function visibleEvents(
   events: ActivityEvent[],
   activity: ActivitySettings
 ): ActivityEvent[] {
-  const cutoff = Date.now() - activity.appearance.messageDurationSeconds * 1000
+  const cutoff = cutoffFor(activity.appearance.messageDurationSeconds)
   return events
     .filter((event) => activity.events[event.kind] && event.timestamp >= cutoff)
     .sort((a, b) => a.timestamp - b.timestamp)
@@ -203,11 +208,15 @@ export function ActivityApp(): React.JSX.Element {
     }
   }, [])
 
-  // Rimuove gli eventi scaduti, così il feed si svuota da solo.
+  // Rimuove gli eventi scaduti, così il feed si svuota da solo (con durata 0 resta tutto).
   useEffect(() => {
     const prune = (): void => {
+      const duration = activityRef.current.appearance.messageDurationSeconds
+      if (duration <= 0) {
+        return
+      }
       setEvents((current) => {
-        const cutoff = Date.now() - activityRef.current.appearance.messageDurationSeconds * 1000
+        const cutoff = Date.now() - duration * 1000
         const next = current.filter((event) => event.timestamp >= cutoff)
         return next.length === current.length ? current : next
       })

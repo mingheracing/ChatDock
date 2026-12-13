@@ -419,10 +419,6 @@ body.onboarding-window {
   max-width: 520px;
 }
 
-.onboarding-field .text-area {
-  min-height: 74px;
-}
-
 .onboarding-status {
   margin: 10px 0 0;
   color: var(--dim);
@@ -1587,12 +1583,6 @@ body.settings-window ::-webkit-scrollbar-track {
   opacity: 0.6;
 }
 
-.text-area {
-  resize: vertical;
-  min-height: 58px;
-  line-height: 1.5;
-}
-
 .select-input {
   appearance: none;
   padding: 7px 30px 7px 10px;
@@ -2069,36 +2059,6 @@ kbd {
 
 .plain-list li + li {
   margin-top: 4px;
-}
-
-/* Aiuto e note ----------------------------------------------------- */
-
-.help-details {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-
-.help-details summary {
-  color: var(--muted);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.help-details summary:hover {
-  color: var(--text);
-}
-
-.help-details ul {
-  margin: 9px 0 0 18px;
-  padding: 0;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.6;
-}
-
-.help-details li + li {
-  margin-top: 5px;
 }
 
 /* Adattamento a finestre strette ----------------------------------- */

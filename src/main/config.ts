@@ -95,7 +95,7 @@ function sanitizeAppearance(value: unknown): OverlayAppearance {
       Math.round(
         finiteNumber(raw.messageDurationSeconds) ?? DEFAULT_APPEARANCE.messageDurationSeconds
       ),
-      10,
+      0,
       300
     )
   }

@@ -6,11 +6,13 @@
 
 ## Stato
 
-**Ondata 3.3 completata (versione 0.12.0).** Al primo avvio ChatDock apre una **guida in 7 passaggi** — benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie — con ogni passaggio saltabile e riapribile da **Impostazioni → Generali** o dalla tray. Nella guida si spiegano i permessi e ciò che l’app **non** fa, e perché per YouTube **non serve** un progetto Google Cloud. Restano gli **aggiornamenti su richiesta** dell’Ondata 3.4 (avviso **Aggiornamento disponibile** con **Installa**/**Non ora**, download solo dopo il sì), la grafica con **barra laterale** a sette sezioni, il **tema chiaro o scuro**, la **lingua** e l’**anteprima dal vivo** dell’Ondata 3.2, il nome **ChatDock** con il logo “Fessura di luce” dell’Ondata 3.1 e tutte le funzioni precedenti: chat **tutte insieme** oppure **divise in 2 o 3 overlay indipendenti**, **feed attività** Twitch con abbonamenti, rinnovi, regali, raid e bit, overlay **trasparente** o **finestra nera**, testo fino a **56 px**, **foto del canale** nella chat condivisa Twitch, chat di Twitch, YouTube e TikTok con il **solo nome del canale** (senza login) ed **emote di 7TV, BetterTTV e FrankerFaceZ** su Twitch.
+**Ondata 3.5 completata (versione 0.12.1).** Impostazioni più pulite e minimali: niente più riquadro **Come funziona** (le spiegazioni sono qui sotto, su GitHub), un solo pulsante per ogni collegamento — **Connetti** se il canale è scollegato, **Scollega** se è collegato — campo **YouTube su una riga sola** e descrizioni ridondanti rimosse. In **Aspetto** c’è ora **Messaggi sempre visibili**, così le chat possono restare piene senza far sparire i messaggi; lo stesso vale per il **feed attività**. Restano la **guida al primo avvio** in 7 passaggi (Ondata 3.3), gli **aggiornamenti su richiesta** (Ondata 3.4), la grafica con **barra laterale** a sette sezioni, il **tema chiaro o scuro**, la **lingua** e l’**anteprima dal vivo**, il nome **ChatDock** con il logo “Fessura di luce” e tutte le funzioni precedenti: chat **tutte insieme** oppure **divise in 2 o 3 overlay indipendenti**, **feed attività** Twitch con abbonamenti, rinnovi, regali, raid e bit, overlay **trasparente** o **finestra nera**, testo fino a **56 px**, **foto del canale** nella chat condivisa Twitch, chat di Twitch, YouTube e TikTok con il **solo nome del canale** (senza login) ed **emote di 7TV, BetterTTV e FrankerFaceZ** su Twitch.
 
 ## Cosa c'è in questa versione
 
 - **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
+- **Impostazioni minimali:** via il riquadro **Come funziona**, via le descrizioni ripetute; ogni collegamento ha **un solo pulsante** — **Connetti** quando il canale è scollegato, **Scollega** quando è collegato. Il campo YouTube è una **riga sola** (per più dirette separa i link con una virgola).
+- **Messaggi sempre visibili:** in **Aspetto** l’interruttore **Messaggi sempre visibili** tiene la chat piena e non fa sparire i messaggi; spento, torna la **Durata dei messaggi**. Lo stesso interruttore, come **Eventi sempre visibili**, c’è nel **Feed attività**.
 - **Guida al primo avvio:** al primo avvio si apre una finestra con sette passaggi — **Benvenuto**, **Twitch**, **YouTube**, **TikTok**, **Prova**, **Posizione**, **Fatto**. Ogni passaggio si può saltare e i campi collegano davvero i canali. Si riapre da **Impostazioni → Generali → Rivedi la guida** o dalla tray.
 - **Aggiornamenti su richiesta:** l’app installata controlla all’avvio e ogni 4 ore se c’è una versione nuova su GitHub Releases. Se c’è, compare **Aggiornamento disponibile** con **Installa** e **Non ora**: il download parte **solo dopo il sì**, poi l’app si chiude, installa in silenzio e riparte aggiornata. Le impostazioni e i canali restano. Nessun dato personale, nessuna telemetria.
 - **Impostazioni ridisegnate:** barra laterale a gruppi — **Area operativa** (Collegamenti, Chat, Feed attività), **Personalizzazione** (Aspetto, Scorciatoie), **Sistema** (Generali, Informazioni) — con un solo set di icone, un solo carattere, niente viola e niente card annidate.
@@ -66,11 +68,41 @@
   - **riconnessione automatica**.
 - **Installer** per-utente, senza richiesta di amministratore.
 
+## Come funziona
+
+Le spiegazioni che prima stavano nel riquadro **Come funziona** delle impostazioni sono qui.
+
+**Collegamenti.** In **Impostazioni → Collegamenti** basta il nome del canale: l’app legge la chat
+pubblica in modo anonimo e in sola lettura, senza account, password o token. Quando il canale è
+collegato il pulsante diventa **Scollega**; quando è scollegato resta **Connetti**. I messaggi
+restano solo in memoria: nessuno storico e nessuna telemetria.
+
+**Twitch.** Si usa `wss://irc-ws.chat.twitch.tv` con un utente anonimo `justinfan`: puoi leggere la
+chat di qualsiasi canale, anche non tuo. Arrivano badge, colore dell’autore, emote native e le emote
+di 7TV, BetterTTV e FrankerFaceZ. Lo stato Live/Offline viene controllato circa ogni minuto. Se la
+connessione cade, l’app riprova da sola con attese crescenti.
+
+**YouTube.** Non serve un progetto Google Cloud e non serve una chiave API: l’app apre la pagina
+pubblica del canale (o della diretta) e usa l’endpoint della chat che YouTube carica nella pagina.
+Con il nome del canale collega tutte le dirette attive, fino a 4; i link si possono separare con una
+virgola. È una via **non ufficiale**: se Google cambia la pagina, YouTube può smettere di funzionare
+finché non arriva una correzione. La chat esiste solo durante una diretta e alcune dirette
+richiedono un account (età, iscritti, restrizioni geografiche). Le emoji personalizzate del canale
+non sono disponibili: si vedono solo quelle Unicode.
+
+**TikTok.** TikTok non offre un modo ufficiale per leggere la chat: l’app usa la libreria
+`tiktok-live-connector` e un servizio esterno di firma (Euler Stream, piano gratuito, nessuna chiave
+nell’uso normale). Può smettere di funzionare se TikTok cambia il sistema. Si collega un canale alla
+volta e si vedono solo testo e badge, senza emote personalizzate.
+
+**Feed attività.** Sub, rinnovi, regali, raid e bit arrivano solo da Twitch: YouTube e TikTok non
+li espongono con il solo nome del canale e i follow non passano dalla connessione anonima.
+
 ## Installazione
 
-L'ultima versione installabile è la **0.12.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
+L'ultima versione installabile è la **0.12.1**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
 
-1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-0.12.0-Setup.exe` (oppure usare la copia in `release`).
+1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-0.12.1-Setup.exe` (oppure usare la copia in `release`).
 2. Fare doppio clic sull’installer.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
@@ -182,6 +214,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 3.3 — installer `ChatDock-0.12.0-Setup.exe` installato sopra la 0.11.9: smoke test sull’app installata `ok: true` con `onboardingOk`, `guideSectionOk`, `identityOk` e `updateOk`.
 - Ondata 3.3 — primo avvio reale: avviando l’app installata con una cartella dati nuova la guida si apre **da sola** con **Benvenuto in ChatDock** e 7 passaggi; screenshot `%TEMP%\opencode\onboarding-first-launch.png`.
 - Ondata 3.3 — release **`v0.12.0`** pubblicata su GitHub con installer e `latest.yml`; `releases/latest/download/latest.yml` restituisce `version: 0.12.0`.
+- Ondata 3.5 — pulizia delle impostazioni e messaggi sempre visibili: test automatico `ok: true` con `neverExpires` (con durata 0 il messaggio resta oltre i 12 secondi) e `settingsAllText` che contiene **Messaggi sempre visibili**. Controllo dal vivo con il debugger di Chromium: il campo YouTube è un `<input>` a una riga, con Twitch collegato resta solo **Scollega**, dopo lo scollegamento torna solo **Connetti**, l’interruttore porta la durata a 0 e fa sparire il cursore **Durata dei messaggi**.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -213,7 +246,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2 e Ondata 3.4 completate e approvate. Ondata 3.3 installata (0.12.0) e verificata con lo smoke test; in attesa dell’approvazione dell’utente.
+**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4 e Ondata 3.3 completate e approvate. Ondata 3.5 installata (0.12.1) e verificata con lo smoke test; in attesa dell’approvazione dell’utente.
 
 Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
@@ -257,8 +290,9 @@ Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-S
 - `docs/ONDATA-3-IDENTITA-GRAFICA.md` — Ondata 3: nome, logo, grafica a barra laterale, onboarding, aggiornamenti.
 - `docs/ONDATA-3-4-AGGIORNAMENTI.md` — aggiornamenti da GitHub Releases, guida passo passo, privacy, firma del codice.
 - `docs/ONDATA-3-3-ONBOARDING.md` — guida al primo avvio in 7 passaggi, permessi, limiti e test.
+- `docs/ONDATA-3-5-PULIZIA.md` — impostazioni minimali, un pulsante Connetti/Scollega, YouTube a una riga, messaggi sempre visibili.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
 ## Prossimo passo
 
-**Ondata 3.1, 3.2, 3.4 e 3.3 completate** (nome **ChatDock**, logo “Fessura di luce”, impostazioni con barra laterale, tema chiaro/scuro, anteprima dal vivo, aggiornamenti su richiesta da GitHub Releases, guida al primo avvio). Prossimo passo: prova dell’app installata **0.12.0** e approvazione dell’Ondata 3.3, quindi il collaudo finale, il README definitivo e il tag v1.0.0.
+**Ondata 3.1, 3.2, 3.4, 3.3 e 3.5 completate** (nome **ChatDock**, logo “Fessura di luce”, impostazioni con barra laterale, tema chiaro/scuro, anteprima dal vivo, aggiornamenti su richiesta da GitHub Releases, guida al primo avvio, impostazioni minimali con messaggi sempre visibili). Prossimo passo: prova dell’app installata **0.12.1** e approvazione dell’Ondata 3.5, quindi il collaudo finale, il README definitivo e il tag v1.0.0.

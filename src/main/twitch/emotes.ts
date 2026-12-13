@@ -6,6 +6,8 @@
  * risponde, gli altri continuano a funzionare.
  */
 
+import { APP_VERSION } from '../../shared/constants'
+
 const REQUEST_TIMEOUT_MS = 8000
 const CACHE_TTL_MS = 30 * 60 * 1000
 
@@ -42,7 +44,7 @@ async function fetchJson(url: string): Promise<unknown | null> {
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
   try {
     const response = await fetch(url, {
-      headers: { 'User-Agent': 'ChatDock/0.10.0' },
+      headers: { 'User-Agent': `ChatDock/${APP_VERSION}` },
       signal: controller.signal
     })
     if (!response.ok) {

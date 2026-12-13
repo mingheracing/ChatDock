@@ -455,6 +455,23 @@ export async function runSmokeTest(
         )) as boolean)
       : false
 
+    // Con durata 0 i messaggi non devono più scadere.
+    const pinned = (await overlay.webContents.executeJavaScript(
+      `(async () => {
+        await window.api.updateAppearance(1, { messageDurationSeconds: 0 })
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        const nodes = Array.from(document.querySelectorAll('.message'))
+        const last = nodes[nodes.length - 1]
+        return last ? last.getAttribute('data-message-id') : null
+      })()`
+    )) as string | null
+    await delay(12000)
+    const neverExpires = pinned
+      ? ((await overlay.webContents.executeJavaScript(
+          `document.querySelector('[data-message-id="${pinned}"]') !== null`
+        )) as boolean)
+      : false
+
     await overlay.webContents.executeJavaScript(
       'window.api.updateAppearance(1, { fontSize: 16, backgroundOpacity: 45, messageDurationSeconds: 60 })'
     )
@@ -1272,6 +1289,7 @@ export async function runSmokeTest(
         computed.background.includes('0.7') &&
         oldestGone &&
         expiry.allRecent &&
+        neverExpires === true &&
         largeFontOk &&
         editModeOff &&
         handlesAfter === 0 &&
@@ -1332,6 +1350,7 @@ export async function runSmokeTest(
         settingsAllText.includes('Cerca aggiornamenti') &&
         settingsAllText.includes('Twitch') &&
         settingsAllText.includes('Icona del canale di origine') &&
+        settingsAllText.includes('Messaggi sempre visibili') &&
         settingsAllText.includes('YouTube') &&
         settingsAllText.includes('TikTok') &&
         twitchStatus.state === 'disconnected' &&
@@ -1433,6 +1452,7 @@ export async function runSmokeTest(
       computed,
       oldestGone,
       expiry,
+      neverExpires,
       largeText,
       largeFontOk,
       largeImagePath,

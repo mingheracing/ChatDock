@@ -32,7 +32,7 @@ import {
   SlidersIcon,
   SunIcon
 } from './components/Icons'
-import { MAX_YOUTUBE_SOURCES, youtubeChannelLabel } from '../../shared/youtube-channel'
+import { youtubeChannelLabel } from '../../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../../shared/tiktok-username'
 import { ACTIVITY_KIND_META, APP_FULL_NAME, APP_NAME, PLATFORM_META } from '../../shared/constants'
 import { PlatformIcon } from './components/PlatformIcon'
@@ -75,7 +75,6 @@ interface SectionMeta {
   id: SectionId
   label: string
   title: string
-  description: string
   Icon: typeof LinkIcon
 }
 
@@ -84,54 +83,42 @@ const SECTIONS: SectionMeta[] = [
     id: 'links',
     label: 'Collegamenti',
     title: 'Collegamenti',
-    description:
-      'Collega Twitch, YouTube e TikTok con il solo nome del canale. Nessun login e nessuna password: l’app legge la chat pubblica in sola lettura.',
     Icon: LinkIcon
   },
   {
     id: 'chats',
     label: 'Chat',
     title: 'Chat e finestre',
-    description:
-      'Scegli se tenere le tre chat insieme in una finestra oppure dividerle. Ogni finestra ricorda posizione, dimensione e aspetto.',
     Icon: ChatIcon
   },
   {
     id: 'appearance',
     label: 'Aspetto',
     title: 'Aspetto',
-    description:
-      'Opacità, dimensione del testo e durata dei messaggi, con un’anteprima dal vivo. Le modifiche si applicano subito all’overlay.',
     Icon: PaletteIcon
   },
   {
     id: 'activity',
     label: 'Feed attività',
     title: 'Feed attività',
-    description:
-      'Una finestra separata con abbonamenti, rinnovi, regali, raid e bit di Twitch.',
     Icon: ActivityIcon
   },
   {
     id: 'shortcuts',
     label: 'Scorciatoie',
     title: 'Scorciatoie',
-    description:
-      'Funzionano anche quando l’overlay è nascosto o un’altra applicazione è in primo piano.',
     Icon: KeyboardIcon
   },
   {
     id: 'general',
     label: 'Generali',
     title: 'Generali',
-    description: 'Avvio con Windows, modalità demo, cattura schermo e preferenze dell’app.',
     Icon: SlidersIcon
   },
   {
     id: 'about',
     label: 'Informazioni',
     title: 'Informazioni',
-    description: 'Versione, dati salvati e dove trovarli.',
     Icon: InfoIcon
   }
 ]
@@ -361,7 +348,7 @@ export function SettingsApp(): React.JSX.Element {
   }, [settings?.twitchChannel, channelDirty])
   useEffect(() => {
     if (!youtubeDirty) {
-      setYoutubeDraft(settings?.youtubeChannel ?? '')
+      setYoutubeDraft((settings?.youtubeChannel ?? '').split('\n').join(', '))
     }
   }, [settings?.youtubeChannel, youtubeDirty])
 
@@ -605,7 +592,7 @@ export function SettingsApp(): React.JSX.Element {
       setYouTube(status)
       setSettings(await window.api.getSettings())
       setYoutubeDirty(false)
-      setYoutubeDraft(status.channel ?? '')
+      setYoutubeDraft((status.channel ?? '').split('\n').join(', '))
     } catch (connectError) {
       setError(connectError instanceof Error ? connectError.message : String(connectError))
     } finally {
@@ -785,9 +772,6 @@ export function SettingsApp(): React.JSX.Element {
     <div className="setting-row">
       <div className="setting-row-text">
         <div className="setting-title">{PLATFORM_META[platform].label}</div>
-        <p className="setting-note">
-          Scegli in quale finestra far comparire questa chat.
-        </p>
       </div>
       <select
         className="select-input"
@@ -864,7 +848,6 @@ export function SettingsApp(): React.JSX.Element {
         <div className="settings-page">
           <header className="page-head">
             <h1>{section.title}</h1>
-            <p>{section.description}</p>
           </header>
 
           {error ? (
@@ -905,18 +888,17 @@ export function SettingsApp(): React.JSX.Element {
                         setChannelDirty(true)
                       }}
                       onKeyDown={(event) => {
-                        if (event.key === 'Enter' && canConnectTwitch && !twitchBusy) {
+                        if (
+                          event.key === 'Enter' &&
+                          canConnectTwitch &&
+                          !twitchBusy &&
+                          !twitchConnected &&
+                          !twitchConnecting
+                        ) {
                           void connectTwitchAccount()
                         }
                       }}
                     />
-                    <button
-                      className="button primary"
-                      disabled={!canConnectTwitch || twitchBusy}
-                      onClick={() => void connectTwitchAccount()}
-                    >
-                      Connetti
-                    </button>
                     {twitchConnected || twitchConnecting ? (
                       <button
                         className="button danger"
@@ -925,27 +907,19 @@ export function SettingsApp(): React.JSX.Element {
                       >
                         Scollega
                       </button>
-                    ) : null}
+                    ) : (
+                      <button
+                        className="button primary"
+                        disabled={!canConnectTwitch || twitchBusy}
+                        onClick={() => void connectTwitchAccount()}
+                      >
+                        Connetti
+                      </button>
+                    )}
                   </div>
                 </div>
 
                 {twitch?.message ? <p className="panel-note">{twitch.message}</p> : null}
-
-                <details className="help-details">
-                  <summary>Come funziona</summary>
-                  <ul>
-                    <li>
-                      La chat di Twitch è pubblica: l’app la legge in modo anonimo, senza accedere
-                      al tuo account.
-                    </li>
-                    <li>Puoi leggere la chat di qualsiasi canale, anche se non è tuo.</li>
-                    <li>L’app è solo in lettura: non può inviare messaggi.</li>
-                    <li>Lo stato Live/Offline viene aggiornato circa ogni minuto.</li>
-                    <li>
-                      Se la connessione si interrompe, l’app riprova da sola con attese crescenti.
-                    </li>
-                  </ul>
-                </details>
               </section>
 
               <section className="panel">
@@ -963,12 +937,12 @@ export function SettingsApp(): React.JSX.Element {
                 </div>
                 <div className="field">
                   <div className="input-row">
-                    <textarea
+                    <input
                       id="youtube-channel"
-                      className="text-input text-area"
-                      rows={2}
+                      className="text-input"
+                      type="text"
                       value={youtubeDraft}
-                      placeholder={'@iltuocanale\nhttps://www.youtube.com/watch?v=…'}
+                      placeholder="@iltuocanale oppure link della diretta"
                       aria-label="Canale o link YouTube"
                       spellCheck={false}
                       autoComplete="off"
@@ -980,22 +954,16 @@ export function SettingsApp(): React.JSX.Element {
                       onKeyDown={(event) => {
                         if (
                           event.key === 'Enter' &&
-                          (event.ctrlKey || event.metaKey) &&
                           canConnectYouTube &&
-                          !youtubeBusy
+                          !youtubeBusy &&
+                          !youtubeConnected &&
+                          !youtubeConnecting
                         ) {
                           event.preventDefault()
                           void connectYouTubeAccount()
                         }
                       }}
                     />
-                    <button
-                      className="button primary"
-                      disabled={!canConnectYouTube || youtubeBusy}
-                      onClick={() => void connectYouTubeAccount()}
-                    >
-                      Connetti
-                    </button>
                     {youtubeConnected || youtubeConnecting ? (
                       <button
                         className="button danger"
@@ -1004,32 +972,19 @@ export function SettingsApp(): React.JSX.Element {
                       >
                         Scollega
                       </button>
-                    ) : null}
+                    ) : (
+                      <button
+                        className="button primary"
+                        disabled={!canConnectYouTube || youtubeBusy}
+                        onClick={() => void connectYouTubeAccount()}
+                      >
+                        Connetti
+                      </button>
+                    )}
                   </div>
                 </div>
 
                 {youtube?.message ? <p className="panel-note">{youtube.message}</p> : null}
-
-                <details className="help-details">
-                  <summary>Come funziona</summary>
-                  <ul>
-                    <li>
-                      La chat di YouTube è pubblica: l’app la legge in modo anonimo, senza accedere
-                      al tuo account Google.
-                    </li>
-                    <li>
-                      La chat esiste solo durante una diretta. Se il canale è offline, l’app attende
-                      che la diretta inizi.
-                    </li>
-                    <li>
-                      Se un canale ha <strong>più dirette contemporanee</strong>, basta il nome del
-                      canale: l’app collega tutte le dirette attive, fino a {MAX_YOUTUBE_SOURCES}{' '}
-                      insieme.
-                    </li>
-                    <li>Non serve una chiave API personale: l’app usa la pagina pubblica.</li>
-                    <li>L’app è solo in lettura: non può inviare messaggi.</li>
-                  </ul>
-                </details>
               </section>
 
               <section className="panel">
@@ -1062,18 +1017,17 @@ export function SettingsApp(): React.JSX.Element {
                         setTiktokDirty(true)
                       }}
                       onKeyDown={(event) => {
-                        if (event.key === 'Enter' && canConnectTikTok && !tiktokBusy) {
+                        if (
+                          event.key === 'Enter' &&
+                          canConnectTikTok &&
+                          !tiktokBusy &&
+                          !tiktokConnected &&
+                          !tiktokConnecting
+                        ) {
                           void connectTikTokAccount()
                         }
                       }}
                     />
-                    <button
-                      className="button primary"
-                      disabled={!canConnectTikTok || !tiktokValid || tiktokBusy}
-                      onClick={() => void connectTikTokAccount()}
-                    >
-                      Connetti
-                    </button>
                     {tiktokConnected || tiktokConnecting ? (
                       <button
                         className="button danger"
@@ -1082,31 +1036,19 @@ export function SettingsApp(): React.JSX.Element {
                       >
                         Scollega
                       </button>
-                    ) : null}
+                    ) : (
+                      <button
+                        className="button primary"
+                        disabled={!canConnectTikTok || !tiktokValid || tiktokBusy}
+                        onClick={() => void connectTikTokAccount()}
+                      >
+                        Connetti
+                      </button>
+                    )}
                   </div>
                 </div>
 
                 {tiktok?.message ? <p className="panel-note">{tiktok.message}</p> : null}
-
-                <details className="help-details">
-                  <summary>Come funziona</summary>
-                  <ul>
-                    <li>
-                      La chat di TikTok è pubblica: l’app la legge in modo anonimo, senza accedere
-                      al tuo account.
-                    </li>
-                    <li>
-                      La chat esiste solo durante una diretta. Se il canale è offline, l’app attende
-                      che la diretta inizi.
-                    </li>
-                    <li>
-                      TikTok non offre un modo ufficiale per leggere la chat: l’app usa la libreria
-                      <code> tiktok-live-connector</code> e un servizio esterno di firma (Euler
-                      Stream). Può smettere di funzionare se TikTok cambia il sistema.
-                    </li>
-                    <li>L’app è solo in lettura: non può inviare messaggi.</li>
-                  </ul>
-                </details>
               </section>
             </>
           ) : null}
@@ -1115,10 +1057,6 @@ export function SettingsApp(): React.JSX.Element {
             <>
               <section className="panel">
                 <h2>Disposizione</h2>
-                <p className="panel-note">
-                  Due modi rapidi, oppure scegli tu con <strong>Mostra in</strong>. Ogni chat può
-                  stare in una sola finestra; le finestre senza chat non vengono create.
-                </p>
                 <div className="segmented" role="group" aria-label="Disposizione delle chat">
                   <button
                     type="button"
@@ -1151,10 +1089,6 @@ export function SettingsApp(): React.JSX.Element {
                   <div className="setting-row">
                     <div className="setting-row-text">
                       <div className="setting-title">Icona del canale di origine</div>
-                      <p className="setting-note">
-                        Nella chat condivisa mostra accanto a ogni messaggio la foto del canale da
-                        cui è stato scritto. Fuori dalla chat condivisa l’icona non compare.
-                      </p>
                     </div>
                     <Toggle
                       checked={settings.twitchSharedChatIcons}
@@ -1180,10 +1114,6 @@ export function SettingsApp(): React.JSX.Element {
                       : `${activeOverlays.length} ${activeOverlays.length === 1 ? 'finestra' : 'finestre'}`}
                   </span>
                 </div>
-                <p className="panel-note">
-                  Ogni overlay è una finestra indipendente con posizione, dimensione, modalità e
-                  aspetto propri, ricordati al riavvio.
-                </p>
 
                 {activeOverlays.length === 0 ? (
                   <p className="empty-state">
@@ -1334,17 +1264,15 @@ export function SettingsApp(): React.JSX.Element {
                 </div>
                 <p className="preview-meta">
                   Opacità {appearanceSlot.appearance.backgroundOpacity}% · testo{' '}
-                  {appearanceSlot.appearance.fontSize} px · messaggi visibili per{' '}
-                  {appearanceSlot.appearance.messageDurationSeconds} s
+                  {appearanceSlot.appearance.fontSize} px ·{' '}
+                  {appearanceSlot.appearance.messageDurationSeconds > 0
+                    ? `messaggi visibili ${appearanceSlot.appearance.messageDurationSeconds} s`
+                    : 'messaggi sempre visibili'}
                 </p>
               </section>
 
               <section className="panel">
                 <h2>Tema dell’app</h2>
-                <p className="panel-note">
-                  Riguarda solo le finestre dell’app: l’overlay resta sempre scuro e trasparente per
-                  non coprire il gioco.
-                </p>
                 <div className="segmented" role="group" aria-label="Tema dell’app">
                   {THEME_OPTIONS.map(({ value, label, Icon }) => (
                     <button
@@ -1413,18 +1341,39 @@ export function SettingsApp(): React.JSX.Element {
                       changeAppearance(appearanceSlot.id, { fontSize: value })
                     }
                   />
-                  <RangeField
-                    label="Durata dei messaggi"
-                    value={appearanceSlot.appearance.messageDurationSeconds}
-                    min={10}
-                    max={300}
-                    step={5}
-                    unit=" s"
-                    onChange={(value) =>
-                      changeAppearance(appearanceSlot.id, { messageDurationSeconds: value })
-                    }
-                  />
                 </div>
+                <div className="setting-list">
+                  <div className="setting-row">
+                    <div className="setting-row-text">
+                      <div className="setting-title">Messaggi sempre visibili</div>
+                    </div>
+                    <Toggle
+                      checked={appearanceSlot.appearance.messageDurationSeconds === 0}
+                      disabled={busy}
+                      label="Messaggi sempre visibili"
+                      onChange={(checked) =>
+                        changeAppearance(appearanceSlot.id, {
+                          messageDurationSeconds: checked ? 0 : 60
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+                {appearanceSlot.appearance.messageDurationSeconds > 0 ? (
+                  <div className="range-list">
+                    <RangeField
+                      label="Durata dei messaggi"
+                      value={appearanceSlot.appearance.messageDurationSeconds}
+                      min={10}
+                      max={300}
+                      step={5}
+                      unit=" s"
+                      onChange={(value) =>
+                        changeAppearance(appearanceSlot.id, { messageDurationSeconds: value })
+                      }
+                    />
+                  </div>
+                ) : null}
                 <div className="button-row">
                   <button
                     className="button"
@@ -1455,11 +1404,6 @@ export function SettingsApp(): React.JSX.Element {
                   }}
                 />
               </div>
-              <p className="panel-note">
-                Una finestra separata con gli eventi della diretta Twitch: nuovi abbonamenti,
-                rinnovi, abbonamenti regalati, raid e bit. Non toglie spazio alle chat e ha
-                posizione, modalità e aspetto propri.
-              </p>
 
               {settings.activity.enabled ? (
                 <>
@@ -1468,9 +1412,6 @@ export function SettingsApp(): React.JSX.Element {
                       <div className="setting-row" key={kind}>
                         <div className="setting-row-text">
                           <div className="setting-title">{ACTIVITY_KIND_META[kind].label}</div>
-                          <p className="setting-note">
-                            {ACTIVITY_KIND_META[kind].description}
-                          </p>
                         </div>
                         <Toggle
                           checked={settings.activity.events[kind]}
@@ -1487,10 +1428,6 @@ export function SettingsApp(): React.JSX.Element {
                   <div className="setting-row">
                     <div className="setting-row-text">
                       <div className="setting-title">Finestra nera</div>
-                      <p className="setting-note">
-                        Con la finestra nera puoi trascinare e ridimensionare il feed dalle
-                        maniglie; nella modalità trasparente i clic passano alle app sotto.
-                      </p>
                     </div>
                     <Toggle
                       checked={settings.activity.mode === 'window'}
@@ -1499,6 +1436,22 @@ export function SettingsApp(): React.JSX.Element {
                       onChange={(checked) => {
                         void changeActivityMode(checked)
                       }}
+                    />
+                  </div>
+
+                  <div className="setting-row">
+                    <div className="setting-row-text">
+                      <div className="setting-title">Eventi sempre visibili</div>
+                    </div>
+                    <Toggle
+                      checked={settings.activity.appearance.messageDurationSeconds === 0}
+                      disabled={busy}
+                      label="Eventi sempre visibili"
+                      onChange={(checked) =>
+                        changeActivityAppearance({
+                          messageDurationSeconds: checked ? 0 : 20
+                        })
+                      }
                     />
                   </div>
 
@@ -1520,13 +1473,6 @@ export function SettingsApp(): React.JSX.Element {
                       Ripristina posizione
                     </button>
                   </div>
-                  <p className="setting-note">
-                    {settings.activity.bounds.width} × {settings.activity.bounds.height} px ·{' '}
-                    {settings.activity.mode === 'window'
-                      ? 'finestra nera con bordo e maniglie'
-                      : 'trasparente, i clic passano alle app sotto'}
-                  </p>
-
                   <div className="range-list">
                     <RangeField
                       label="Massimo eventi a schermo"
@@ -1557,18 +1503,22 @@ export function SettingsApp(): React.JSX.Element {
                       unit=" px"
                       onChange={(value) => changeActivityAppearance({ fontSize: value })}
                     />
-                    <RangeField
-                      label="Durata degli eventi"
-                      value={settings.activity.appearance.messageDurationSeconds}
-                      min={5}
-                      max={120}
-                      step={5}
-                      unit=" s"
-                      onChange={(value) =>
-                        changeActivityAppearance({ messageDurationSeconds: value })
-                      }
-                    />
                   </div>
+                  {settings.activity.appearance.messageDurationSeconds > 0 ? (
+                    <div className="range-list">
+                      <RangeField
+                        label="Durata degli eventi"
+                        value={settings.activity.appearance.messageDurationSeconds}
+                        min={5}
+                        max={120}
+                        step={5}
+                        unit=" s"
+                        onChange={(value) =>
+                          changeActivityAppearance({ messageDurationSeconds: value })
+                        }
+                      />
+                    </div>
+                  ) : null}
                   <div className="button-row">
                     <button
                       className="button"
@@ -1591,23 +1541,12 @@ export function SettingsApp(): React.JSX.Element {
                   con gli eventi di Twitch.
                 </p>
               )}
-
-              <p className="setting-note">
-                <strong>Limiti:</strong> gli eventi arrivano solo da Twitch. YouTube e TikTok non
-                espongono questi dati con il solo nome del canale, quindi il feed resta dedicato a
-                Twitch. I follow non sono disponibili.
-              </p>
             </section>
           ) : null}
 
           {activeSection === 'shortcuts' ? (
             <section className="panel">
               <h2>Scorciatoie globali</h2>
-              <p className="panel-note">
-                Funzionano anche quando l’overlay è nascosto o un’altra applicazione è in primo
-                piano. Se una scorciatoia è già usata da un altro programma, risulta non
-                disponibile.
-              </p>
               <div className="shortcut-list">
                 {(Object.keys(SHORTCUT_LABELS) as ShortcutAction[]).map((action) => {
                   const shortcut = shortcuts?.[action]
@@ -1686,34 +1625,21 @@ export function SettingsApp(): React.JSX.Element {
                     }}
                   />
                 </div>
-                <p className="panel-note">
-                  Mostra messaggi finti di Twitch, YouTube e TikTok, con badge, orario ed eventi
-                  del feed attività. Serve per provare l’overlay senza collegare un canale. Con la
-                  demo attiva le connessioni vere restano in pausa.
-                </p>
               </section>
 
               <section className="panel">
                 <h2>Guida al primo avvio</h2>
-                <p className="panel-note">
-                  La guida in pochi passaggi mostra come collegare Twitch, YouTube e TikTok, provare
-                  la demo e spostare l’overlay. Ogni passaggio si può saltare e la guida si può
-                  riaprire quando vuoi.
-                </p>
                 <button className="button" onClick={() => void window.api.openOnboarding()}>
                   Rivedi la guida
                 </button>
               </section>
 
               <section className="panel">
-                <h2>Lingua</h2>                <div className="setting-list">
+                <h2>Lingua</h2>
+                <div className="setting-list">
                   <div className="setting-row">
                     <div className="setting-row-text">
                       <div className="setting-title">Lingua dell’interfaccia</div>
-                      <p className="setting-note">
-                        Per ora l’app è solo in italiano. Le altre lingue arriveranno in una
-                        versione futura.
-                      </p>
                     </div>
                     <select
                       className="select-input"
@@ -1743,11 +1669,6 @@ export function SettingsApp(): React.JSX.Element {
                   </div>
                   <span className="version-pill">v{info.version}</span>
                 </div>
-                <p className="panel-note">
-                  Chat live di Twitch, YouTube e TikTok in una finestra sovrapposta, con il solo
-                  nome del canale e senza account. I messaggi restano solo in memoria: nessuno
-                  storico e nessuna telemetria.
-                </p>
                 <div className="info-grid">
                   <span>Nome</span>
                   <strong>{APP_FULL_NAME}</strong>
@@ -1827,15 +1748,9 @@ export function SettingsApp(): React.JSX.Element {
                 {update?.canDownload ? (
                   <p className="panel-note">
                     Premi «Installa» per scaricare la nuova versione: l’app si chiude, installa e
-                    riparte da sola. Se preferisci, puoi rimandare: l’avviso ricomparirà al prossimo
-                    avvio.
+                    riparte da sola.
                   </p>
                 ) : null}
-                <p className="panel-note">
-                  Quando è attiva, l’app controlla gli aggiornamenti all’avvio e ogni 4 ore, solo sul
-                  repository GitHub pubblico. Nessun dato personale viene inviato: chiede soltanto
-                  qual è l’ultima versione disponibile.
-                </p>
                 {update?.phase === 'error' ? (
                   <p className="panel-note">
                     Controlla la connessione a Internet e riprova. Se il problema continua, puoi

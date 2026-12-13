@@ -380,10 +380,13 @@ export function OnboardingApp(): React.JSX.Element {
               <label className="field onboarding-field">
                 <span className="field-label">Canale o link YouTube</span>
                 <div className="input-row">
-                  <textarea
-                    className="text-input text-area"
+                  <input
+                    className="text-input"
+                    type="text"
                     value={youtubeChannel}
-                    placeholder={'@nomecanale\noppure https://www.youtube.com/watch?v=…'}
+                    placeholder="@nomecanale oppure link della diretta"
+                    spellCheck={false}
+                    autoComplete="off"
                     disabled={busy !== null}
                     onChange={(event) => {
                       setYoutubeChannel(event.target.value)

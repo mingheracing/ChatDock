@@ -20,7 +20,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 3.2 delle modifiche: completata e approvata** (impostazioni con barra laterale in 7 sezioni a gruppi, tema scuro/chiaro/come Windows, anteprima dal vivo, lingua, un set di icone, niente viola; modalità finestra ripulita dal viola, `Ctrl+Alt+E` esteso al feed attività, sezione **Feed attività**, **Connetti**/**Scollega** rosso, icona della chat condivisa in *Chat*). Smoke test `ok: true` con `settingsUiOk`, `activityEditOnOk` e `activityEditOffOk`. Rifinitura 3.2.1 completata, installata e approvata.
 - **Ondata 3.4 delle modifiche: completata** (aggiornamenti automatici da GitHub Releases con `electron-updater` 6.8.11; repository pubblico `mingheracing/ChatDock`; controllo all'avvio e ogni 4 ore, download in sottofondo senza dati personali, **finestra "Aggiornamento pronto"** con **Riavvia e installa**/**Più tardi**, notifica di Windows in più, installazione silenziosa, pulizia della cache, guida passo passo e spiegazione della firma del codice). Smoke test `ok: true` con `updateOk`; **aggiornamento reale provato tre volte** da GitHub fino alla 0.11.7. Flusso finale **su richiesta**: avviso **Aggiornamento disponibile** con **Installa**/**Non ora**, download solo dopo il "sì".
 - **Ondata 3.3 delle modifiche: completata** (guida al primo avvio in 7 passaggi: benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie, riepilogo; ogni passaggio saltabile, riapertura da **Impostazioni › Generali** e dalla tray, flag `onboardingDone`). Smoke test `ok: true` con `onboardingOk` e `guideSectionOk`; screenshot `%TEMP%\streamchat-smoke-onboarding*.png`.
-- Versione attuale: **0.12.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3).
+- **Ondata 3.5 delle modifiche: completata** (impostazioni minimali: via **Come funziona** e le descrizioni ridondanti, un solo pulsante **Connetti**/**Scollega** per piattaforma, YouTube su una riga, **Messaggi sempre visibili** e **Eventi sempre visibili** con durata 0). Smoke test `ok: true` con `neverExpires`; installer `ChatDock-0.12.1-Setup.exe`.
+- Versione attuale: **0.12.1** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -261,6 +262,19 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Primo avvio reale:** avviando l'app installata con una cartella dati nuova (`--user-data-dir`) la finestra `?window=onboarding` compare da sola con **Benvenuto in ChatDock** e **7** passaggi; screenshot `%TEMP%\opencode\onboarding-first-launch.png`.
 - **Release:** `v0.12.0` pubblicata su GitHub con installer e `latest.yml`; il file `releases/latest/download/latest.yml` restituisce `version: 0.12.0` con la stessa SHA-512 dell'installer locale.
 
+## Implementazione Ondata 3.5 (versione 0.12.1)
+
+- **Richieste:** via il tasto **Come funziona** (contenuti sul README), **Connetti** e **Scollega** mai affiancati, YouTube su una riga, niente descrizioni inutili, possibilità di non far scomparire i messaggi. L'inglese è rimandato.
+- **`SettingsApp.tsx`:** `SectionMeta` perde `description` e la pagina mostra solo il titolo; rimossi i riquadri `details.help-details` di Twitch, YouTube e TikTok e i paragrafi ridondanti di Chat, Aspetto, Feed attività, Scorciatoie, Generali e Informazioni.
+- **Un solo pulsante:** ogni scheda mostra `Scollega` (classe `danger`) se `state` è `connected` o `connecting`, altrimenti `Connetti`; `Invio` collega solo quando non è già collegata.
+- **YouTube a una riga:** `textarea.text-area` sostituita da `input.text-input`; `youtubeDraft` viene inizializzato unendo le fonti con `, ` e `normalizeYouTubeSources` accetta già virgole, punti e virgola e righe nuove. Stessa modifica nel campo della guida al primo avvio.
+- **Messaggi sempre visibili:** `messageDurationSeconds = 0` significa "mai". `sanitizeAppearance` in `config.ts` accetta `0–300`; `OverlayApp.tsx` e `ActivityApp.tsx` usano `cutoffFor(duration)` (`0` = nessun taglio) e saltano la potatura quando la durata è `0`. Interruttori **Messaggi sempre visibili** (Aspetto, per overlay) ed **Eventi sempre visibili** (Feed attività); il cursore della durata sparisce quando sono accesi e tornano a 60 s / 20 s quando si spengono.
+- **Pulizia CSS:** rimossi `.help-details` e `.text-area`; l'anteprima mostra "messaggi sempre visibili" quando la durata è zero.
+- **Test automatico:** nuovo controllo `neverExpires` (durata 0, il messaggio più recente è ancora presente dopo 12 s) e `settingsAllText` con **Messaggi sempre visibili**. `npm.cmd run smoke` → `ok: true`.
+- **Controllo dal vivo (Chromium):** campo YouTube `INPUT`; con Twitch collegato resta solo **Scollega**, dopo lo scollegamento solo **Connetti**; l'interruttore porta la durata a `0` e nasconde il cursore.
+- **Documentazione:** `docs/ONDATA-3-5-PULIZIA.md`; README con la nuova sezione **Come funziona** (le spiegazioni tolte dall'app).
+- **Versioni:** `package.json`, `package-lock.json`, `APP_VERSION` a `0.12.1`; User-Agent delle emote ora usa `APP_VERSION`.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -291,7 +305,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 9. **Ondata 2.1 delle modifiche** — completata e approvata: chat separate in 2 o 3 overlay indipendenti, con menu "Mostra in", `Ctrl+Alt+1/2/3`, impostazioni e aspetto per overlay, migrazione automatica.
 10. **Ondata 2.2 delle modifiche (activity feed)** — completata e approvata: finestra separata con sub, rinnovi, regali, raid e bit Twitch, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici.
 11. **Ondata 3 di MODIFICHE.md** — completata: 3.1 nome/logo, 3.2 grafica con barra laterale (compresa la rifinitura 3.2.1), 3.4 aggiornamenti da Internet e 3.3 onboarding.
-12. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
+12. **Ondata 3.5 delle modifiche** — completata: impostazioni minimali, un pulsante per collegamento, YouTube a una riga, messaggi ed eventi che non scompaiono.
+13. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
 
@@ -315,7 +330,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/ChatDock-0.12.0-Setup.exe` e `release/latest.yml`.
+- `dist`: crea `release/ChatDock-0.12.1-Setup.exe` e `release/latest.yml`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -339,10 +354,10 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Ondata 3.3 completata: guida al primo avvio in 7 passaggi, ogni passaggio saltabile, riapertura da Impostazioni › Generali e dalla tray; smoke test `ok: true` con `onboardingOk` e `guideSectionOk`; installer 0.12.0 installato sul PC e release `v0.12.0` pubblicata su GitHub.**
+**Ondata 3.5 completata: impostazioni minimali, un solo pulsante Connetti/Scollega, YouTube su una riga e messaggi che non scompaiono; smoke test `ok: true` con `neverExpires` e controllo dal vivo del pulsante e dell'interruttore.**
 
-**Subito:** l'utente prova l'app installata 0.12.0: al primo avvio deve comparire **Benvenuto in ChatDock**, con i collegamenti Twitch/YouTube/TikTok, la demo e le scorciatoie. La configurazione reale è intatta e `onboardingDone` non è ancora salvato, quindi la guida compare davvero al primo avvio.
+**Subito:** l'utente prova l'app installata 0.12.1: **Collegamenti** deve mostrare un solo pulsante per piattaforma, **Aspetto** l'interruttore **Messaggi sempre visibili**, e **Feed attività** l'interruttore **Eventi sempre visibili**.
 
-**Poi:** l'app installata 0.11.9 (se resta su un altro PC) propone **Aggiornamento disponibile** con **Installa**/**Non ora** per la 0.12.0.
+**Poi:** l'app installata 0.12.0 propone **Aggiornamento disponibile** con **Installa**/**Non ora** per la 0.12.1.
 
 **Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
