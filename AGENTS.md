@@ -18,8 +18,9 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 2.2 delle modifiche: completata e approvata** (activity feed Twitch separato con sub, rinnovi, regali, raid e bit; finestra propria trasparente/finestra nera, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici). Smoke test `ok: true`; installer 0.9.0 creato, installato e verificato.
 - **Ondata 3.1 delle modifiche: completata** (nome **ChatDock**, logo "Fessura di luce", icone 16-512 px e tray, installer `ChatDock-0.10.0-Setup.exe`, migrazione della cartella dati). Smoke test `ok: true` con `identityOk`.
 - **Ondata 3.2 delle modifiche: completata e approvata** (impostazioni con barra laterale in 7 sezioni a gruppi, tema scuro/chiaro/come Windows, anteprima dal vivo, lingua, un set di icone, niente viola; modalità finestra ripulita dal viola, `Ctrl+Alt+E` esteso al feed attività, sezione **Feed attività**, **Connetti**/**Scollega** rosso, icona della chat condivisa in *Chat*). Smoke test `ok: true` con `settingsUiOk`, `activityEditOnOk` e `activityEditOffOk`. Rifinitura 3.2.1 completata, installata e approvata.
-- **Ondata 3.4 delle modifiche: completata** (aggiornamenti automatici da GitHub Releases con `electron-updater` 6.8.11; repository pubblico `mingheracing/ChatDock`; controllo all'avvio e ogni 4 ore, download in sottofondo senza dati personali, **finestra "Aggiornamento pronto"** con **Riavvia e installa**/**Più tardi**, notifica di Windows in più, installazione silenziosa, pulizia della cache, guida passo passo e spiegazione della firma del codice). Smoke test `ok: true` con `updateOk`; **aggiornamento reale provato tre volte** da GitHub fino alla 0.11.7.
-- Versione attuale: **0.11.7** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4).
+- **Ondata 3.4 delle modifiche: completata** (aggiornamenti automatici da GitHub Releases con `electron-updater` 6.8.11; repository pubblico `mingheracing/ChatDock`; controllo all'avvio e ogni 4 ore, download in sottofondo senza dati personali, **finestra "Aggiornamento pronto"** con **Riavvia e installa**/**Più tardi**, notifica di Windows in più, installazione silenziosa, pulizia della cache, guida passo passo e spiegazione della firma del codice). Smoke test `ok: true` con `updateOk`; **aggiornamento reale provato tre volte** da GitHub fino alla 0.11.7. Flusso finale **su richiesta**: avviso **Aggiornamento disponibile** con **Installa**/**Non ora**, download solo dopo il "sì".
+- **Ondata 3.3 delle modifiche: completata** (guida al primo avvio in 7 passaggi: benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie, riepilogo; ogni passaggio saltabile, riapertura da **Impostazioni › Generali** e dalla tray, flag `onboardingDone`). Smoke test `ok: true` con `onboardingOk` e `guideSectionOk`; screenshot `%TEMP%\streamchat-smoke-onboarding*.png`.
+- Versione attuale: **0.12.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -243,6 +244,23 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Configurazione conservata:** dopo gli aggiornamenti `%APPDATA%\ChatDock\config.json` non è stato toccato (stessa data di modifica, overlay e assegnazioni presenti).
 - **Documentazione:** `docs/ONDATA-3-4-AGGIORNAMENTI.md` con attivazione passo passo, privacy, firma del codice (opzioni gratuite e a pagamento, conseguenze, nessuna scelta imposta) e limiti.
 
+## Implementazione Ondata 3.3 (versione 0.12.0)
+
+- **Flag di primo avvio:** `AppSettings.onboardingDone: boolean` (default `false`) in `src/shared/types.ts`; in `src/main/config.ts` il caricamento tratta il valore assente come `false`, `sanitizeSettings` lo normalizza e `ConfigStore.setOnboardingDone(done)` lo salva. Riaprire la guida **non** azzera il flag.
+- **Finestra della guida:** `src/main/windows.ts` con `WindowType 'onboarding'`, `showOnboarding()`, `closeOnboarding()`, `hasOnboarding()`, `getOnboardingWindow()`. Finestra senza bordo di **820×620 px**, centrata sullo schermo principale, non ridimensionabile, sempre sopra le altre, con lo stesso preload sicuro (`contextIsolation`, `sandbox`, `nodeIntegration: false`). Compare tra le finestre fidate per l'IPC e riceve gli eventi di aggiornamento come le altre.
+- **Apertura al primo avvio:** in `src/main/index.ts`, dentro il ramo fuori dallo smoke test, dopo l'avvio di Twitch, YouTube e TikTok: se `onboardingDone` è falso, `showOnboarding()` parte dopo 1,2 s. Con `SMOKE_TEST=1` non compare.
+- **IPC:** `IPC.openOnboarding` (`app:open-onboarding`) e `IPC.completeOnboarding` (`app:complete-onboarding`); dipendenze `openOnboarding`/`completeOnboarding` in `registerIpc`, metodi in `ChatApi` e nel preload. Il completamento salva il flag, notifica le impostazioni, chiude la finestra e aggiorna la tray.
+- **Renderer:** nuovo `src/renderer/src/OnboardingApp.tsx` (caricato con `?window=onboarding` da `main.tsx`). Sette passaggi in una colonna di sinistra: **Benvenuto**, **Twitch**, **YouTube**, **TikTok**, **Prova**, **Posizione**, **Fatto**. In basso **Indietro**, **Salta il passaggio**, **Avanti** e, sull'ultimo, **Inizia a usare ChatDock**; in alto la **X**, e **Esc** chiude come **X**.
+- **Collegamenti veri:** i campi usano `setTwitchChannel`/`connectTwitch`, `setYouTubeChannel`/`connectYouTube`, `setTikTokUsername`/`connectTikTok`, quindi la guida collega davvero i canali e mostra lo stato (collegato, in attesa della diretta, errore). Il passo della demo usa `setDemoMode` e mostra l'overlay con `showOverlay`.
+- **Permessi e limiti spiegati:** il passo **Benvenuto** elenca sola lettura, nessun account/password/token, messaggi solo in memoria, nessuna telemetria e l'unico permesso di Windows (avvio automatico). Il passo **YouTube** contiene il riquadro apribile **Serve un progetto Google Cloud?** che spiega perché **non** serve e che l'endpoint pubblico può rompersi; il passo **TikTok** spiega l'API non ufficiale.
+- **Riapertura:** pannello **Guida al primo avvio** in **Impostazioni › Generali** con **Rivedi la guida** (`openOnboarding`) e voce **Guida al primo avvio…** nella tray.
+- **Stile:** classi `.onboarding-*` in `styles.css`, tema scuro fisso come overlay e avviso di aggiornamento, accento ambra `#E3A857`, loghi reali di piattaforma e icone a tratto per i passaggi completati.
+- **Smoke test aggiunti:** `onboardingOk` (finestra aperta, **7** passaggi, tutti i titoli nell'ordine previsto, **Avanti** porta al passo successivo, completamento con `onboardingDone = true` e finestra chiusa), `guideSectionOk` (**Guida al primo avvio** e **Rivedi la guida** nelle impostazioni), `onboardingSaved`, `onboardingSteps`, `onboardingTitles`. Screenshot `streamchat-smoke-onboarding.png` e `streamchat-smoke-onboarding-controls.png`.
+- **Documentazione:** `docs/ONDATA-3-3-ONBOARDING.md`.
+- **Installer:** `release/ChatDock-0.12.0-Setup.exe` e `release/latest.yml`; installer installato sul PC (`0.11.9` → `0.12.0`) e smoke test sull'app installata `ok: true` con `onboardingOk`, `guideSectionOk`, `identityOk` e `updateOk`.
+- **Primo avvio reale:** avviando l'app installata con una cartella dati nuova (`--user-data-dir`) la finestra `?window=onboarding` compare da sola con **Benvenuto in ChatDock** e **7** passaggi; screenshot `%TEMP%\opencode\onboarding-first-launch.png`.
+- **Release:** `v0.12.0` pubblicata su GitHub con installer e `latest.yml`; il file `releases/latest/download/latest.yml` restituisce `version: 0.12.0` con la stessa SHA-512 dell'installer locale.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -272,7 +290,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 8. **Ondata 1 delle modifiche** — completata e approvata: overlay trasparente/finestra nera ricordata, occhio e X, testo fino a 56 px, icona del canale nella chat condivisa Twitch.
 9. **Ondata 2.1 delle modifiche** — completata e approvata: chat separate in 2 o 3 overlay indipendenti, con menu "Mostra in", `Ctrl+Alt+1/2/3`, impostazioni e aspetto per overlay, migrazione automatica.
 10. **Ondata 2.2 delle modifiche (activity feed)** — completata e approvata: finestra separata con sub, rinnovi, regali, raid e bit Twitch, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici.
-11. **Ondata 3 di MODIFICHE.md** — in corso: 3.1 nome/logo, 3.2 grafica con barra laterale (compresa la rifinitura 3.2.1) e 3.4 aggiornamenti da Internet completate; 3.3 onboarding rimandata a dopo.
+11. **Ondata 3 di MODIFICHE.md** — completata: 3.1 nome/logo, 3.2 grafica con barra laterale (compresa la rifinitura 3.2.1), 3.4 aggiornamenti da Internet e 3.3 onboarding.
 12. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
@@ -297,7 +315,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/ChatDock-0.11.7-Setup.exe` e `release/latest.yml`.
+- `dist`: crea `release/ChatDock-0.12.0-Setup.exe` e `release/latest.yml`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -314,18 +332,17 @@ npm.cmd run dist
 - **Feed attività:** solo Twitch; YouTube e TikTok non espongono sub, regali, raid e bit con il solo nome del canale e i follow non arrivano via IRC. Gli eventi restano solo in memoria e il feed è una finestra separata, non uno slot delle chat.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
 - **Aggiornamenti:** solo nell'app installata, con repository GitHub pubblico e versione crescente; download completo (~119 MB); senza Internet il controllo fallisce senza bloccare l'app.
-- **Aggiornamenti:** le notifiche di Windows possono essere disattivate sul PC; per questo l'avviso principale è la finestra dell'app **Aggiornamento pronto**, che si vede sempre.
+- **Aggiornamenti:** le notifiche di Windows possono essere disattivate sul PC; per questo l'avviso principale è la finestra dell'app **Aggiornamento disponibile**, che si vede sempre.
+- **Guida al primo avvio:** è in italiano, compare una volta sola e riunisce spiegazioni e collegamenti; non sostituisce le impostazioni e non collega nulla senza il clic su **Collega**.
 - **Aggiornamenti:** le release si pubblicano a mano (o con GitHub CLI) da questo PC; non c'è una pipeline automatica su GitHub Actions.
 - **Installer:** non firmato, quindi Windows SmartScreen mostrerà un avviso. Le opzioni di firma (gratuite e a pagamento) sono spiegate in `docs/ONDATA-3-4-AGGIORNAMENTI.md`; la scelta resta all'utente.
 
 ## Prossimo passo
 
-**Ondata 3.4 completata e provata sul campo: repository pubblico `https://github.com/mingheracing/ChatDock`, release `v0.11.7` pubblicata, aggiornamento reale 0.11.6 → 0.11.7 scaricato, avvisato e installato senza finestre; smoke test `ok: true` anche sull'app installata.**
+**Ondata 3.3 completata: guida al primo avvio in 7 passaggi, ogni passaggio saltabile, riapertura da Impostazioni › Generali e dalla tray; smoke test `ok: true` con `onboardingOk` e `guideSectionOk`; installer 0.12.0 installato sul PC e release `v0.12.0` pubblicata su GitHub.**
 
-**Subito:** l'utente prova l'app installata 0.11.7 e approva l'Ondata 3.4.
+**Subito:** l'utente prova l'app installata 0.12.0: al primo avvio deve comparire **Benvenuto in ChatDock**, con i collegamenti Twitch/YouTube/TikTok, la demo e le scorciatoie. La configurazione reale è intatta e `onboardingDone` non è ancora salvato, quindi la guida compare davvero al primo avvio.
 
-**Poi le release future:** per ogni nuova versione basta aumentare `version` in `package.json` e `APP_VERSION` in `src/shared/constants.ts`, `npm.cmd run dist`, poi `gh release create v<versione> release\ChatDock-<versione>-Setup.exe release\latest.yml --repo mingheracing/ChatDock`. L'app installata se ne accorge da sola e mostra **Aggiornamento pronto**.
-
-**Poi:** **3.3** onboarding — guida al primo avvio in pochi passaggi (benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie), ogni passaggio saltabile e ripetibile dalle impostazioni, spiegazione dei permessi e di cosa l'app non fa, guida al progetto Google Cloud per YouTube e ai suoi limiti.
+**Poi:** l'app installata 0.11.9 (se resta su un altro PC) propone **Aggiornamento disponibile** con **Installa**/**Non ora** per la 0.12.0.
 
 **Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.

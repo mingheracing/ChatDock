@@ -11,7 +11,7 @@ import type {
 import type { ConfigStore } from './config'
 import { resourcePath } from './paths'
 
-type WindowType = 'overlay' | 'settings' | 'activity' | 'update'
+type WindowType = 'overlay' | 'settings' | 'activity' | 'update' | 'onboarding'
 
 const DEFAULT_WIDTH = 420
 const DEFAULT_HEIGHT = 600
@@ -43,6 +43,7 @@ export class WindowManager {
   private activityMoveTimer: ReturnType<typeof setTimeout> | null = null
   private settingsWindow: BrowserWindow | null = null
   private updatePromptWindow: BrowserWindow | null = null
+  private onboardingWindow: BrowserWindow | null = null
   private quitting = false
 
   constructor(
@@ -428,6 +429,104 @@ export class WindowManager {
     return win !== null && !win.isDestroyed()
   }
 
+  /**
+   * Guida al primo avvio: finestra propria, aperta da sola la prima volta e
+   * riapribile dalle impostazioni o dalla tray.
+   */
+  showOnboarding(): void {
+    if (this.quitting) {
+      return
+    }
+    const existing = this.onboardingWindow
+    if (existing && !existing.isDestroyed()) {
+      existing.show()
+      existing.focus()
+      return
+    }
+
+    const { workArea } = screen.getPrimaryDisplay()
+    const width = 820
+    const height = 620
+    const win = new BrowserWindow({
+      width,
+      height,
+      x: Math.round(workArea.x + (workArea.width - width) / 2),
+      y: Math.round(workArea.y + (workArea.height - height) / 2),
+      title: `Guida al primo avvio - ${APP_NAME}`,
+      icon: resourcePath('icon.png'),
+      frame: false,
+      resizable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      skipTaskbar: false,
+      alwaysOnTop: true,
+      show: false,
+      backgroundColor: '#0b0b0c',
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
+        webviewTag: false,
+        navigateOnDragDrop: false,
+        spellcheck: false,
+        devTools: true
+      }
+    })
+
+    this.onboardingWindow = win
+    win.setMenuBarVisibility(false)
+    win.setAlwaysOnTop(true, 'floating')
+
+    win.once('ready-to-show', () => {
+      if (!this.quitting && !win.isDestroyed()) {
+        win.show()
+        win.focus()
+      }
+    })
+
+    win.on('closed', () => {
+      if (this.onboardingWindow === win) {
+        this.onboardingWindow = null
+      }
+    })
+
+    win.webContents.on('did-fail-load', (_event, code, description, url) => {
+      console.error(`Guida: caricamento fallito (${code}) ${description} — ${url}`)
+    })
+
+    win.webContents.on('render-process-gone', (_event, details) => {
+      console.error('Guida: processo di rendering terminato.', details)
+    })
+
+    win.webContents.on('preload-error', (_event, preloadPath, error) => {
+      console.error('Guida: errore nel preload.', preloadPath, error)
+    })
+
+    this.loadWindow(win, 'onboarding')
+  }
+
+  closeOnboarding(): void {
+    const win = this.onboardingWindow
+    this.onboardingWindow = null
+    if (win && !win.isDestroyed()) {
+      win.close()
+    }
+  }
+
+  hasOnboarding(): boolean {
+    const win = this.onboardingWindow
+    return win !== null && !win.isDestroyed()
+  }
+
+  getOnboardingWindow(): BrowserWindow | null {
+    const win = this.onboardingWindow
+    return win !== null && !win.isDestroyed() ? win : null
+  }
+
   /** Mostra uno specifico overlay oppure tutti quelli attivi. */
   showOverlay(id?: number): void {
     this.syncOverlays()
@@ -773,6 +872,9 @@ export class WindowManager {
     if (this.updatePromptWindow && !this.updatePromptWindow.isDestroyed()) {
       this.updatePromptWindow.webContents.send(channel, payload)
     }
+    if (this.onboardingWindow && !this.onboardingWindow.isDestroyed()) {
+      this.onboardingWindow.webContents.send(channel, payload)
+    }
   }
 
   sendClear(): void {
@@ -784,7 +886,8 @@ export class WindowManager {
       ...this.overlays.values(),
       this.settingsWindow,
       this.activityWindow,
-      this.updatePromptWindow
+      this.updatePromptWindow,
+      this.onboardingWindow
     ]
     return windows.some(
       (win) => win !== null && !win.isDestroyed() && win.webContents.id === webContentsId

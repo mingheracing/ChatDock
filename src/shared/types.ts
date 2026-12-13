@@ -175,6 +175,8 @@ export interface AppSettings {
   youtubeChannel: string
   /** Username TikTok di cui leggere la chat pubblica, senza login. */
   tiktokUsername: string
+  /** Guida al primo avvio già vista (o saltata). */
+  onboardingDone: boolean
 }
 
 export type TwitchConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error'
@@ -289,6 +291,8 @@ export interface ChatApi {
   hideOverlay: (overlayId?: number) => Promise<boolean>
   isOverlayVisible: (overlayId?: number) => Promise<boolean>
   openSettings: () => Promise<void>
+  openOnboarding: () => Promise<void>
+  completeOnboarding: () => Promise<void>
   resetOverlayPosition: (overlayId: number) => Promise<AppSettings>
   openDataFolder: () => Promise<void>
   quit: () => Promise<void>

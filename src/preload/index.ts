@@ -85,6 +85,8 @@ const api: ChatApi = {
   isOverlayVisible: (overlayId) =>
     ipcRenderer.invoke(IPC.isOverlayVisible, overlayId) as Promise<boolean>,
   openSettings: () => ipcRenderer.invoke(IPC.openSettings) as Promise<void>,
+  openOnboarding: () => ipcRenderer.invoke(IPC.openOnboarding) as Promise<void>,
+  completeOnboarding: () => ipcRenderer.invoke(IPC.completeOnboarding) as Promise<void>,
   resetOverlayPosition: (overlayId) =>
     ipcRenderer.invoke(IPC.resetOverlayPosition, overlayId) as Promise<AppSettings>,
   openDataFolder: () => ipcRenderer.invoke(IPC.openDataFolder) as Promise<void>,

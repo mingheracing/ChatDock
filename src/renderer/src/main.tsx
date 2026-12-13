@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { ActivityApp } from './ActivityApp'
+import { OnboardingApp } from './OnboardingApp'
 import { OverlayApp } from './OverlayApp'
 import { SettingsApp } from './SettingsApp'
 import { UpdatePromptApp } from './UpdatePromptApp'
@@ -15,7 +16,9 @@ const windowType =
       ? 'activity'
       : windowParam === 'update'
         ? 'update'
-        : 'overlay'
+        : windowParam === 'onboarding'
+          ? 'onboarding'
+          : 'overlay'
 const overlayParam = Number(params.get('overlay') ?? '1')
 const overlayId = Number.isInteger(overlayParam) && overlayParam >= 1 && overlayParam <= 3 ? overlayParam : 1
 document.body.classList.add(
@@ -25,7 +28,9 @@ document.body.classList.add(
       ? 'activity-window'
       : windowType === 'update'
         ? 'update-window'
-        : 'overlay-window'
+        : windowType === 'onboarding'
+          ? 'onboarding-window'
+          : 'overlay-window'
 )
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
@@ -36,6 +41,8 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
       <ActivityApp />
     ) : windowType === 'update' ? (
       <UpdatePromptApp />
+    ) : windowType === 'onboarding' ? (
+      <OnboardingApp />
     ) : (
       <OverlayApp overlayId={overlayId} />
     )}

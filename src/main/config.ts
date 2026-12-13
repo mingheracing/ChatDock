@@ -211,7 +211,8 @@ function defaultSettings(): AppSettings {
     activity: sanitizeActivity(DEFAULT_ACTIVITY),
     twitchChannel: '',
     youtubeChannel: '',
-    tiktokUsername: ''
+    tiktokUsername: '',
+    onboardingDone: false
   }
 }
 
@@ -238,6 +239,11 @@ export class ConfigStore {
     this.data = sanitizeSettings({ ...this.data, ...patch })
     this.save()
     return this.get()
+  }
+
+  /** Ricorda che la guida al primo avvio è stata vista o saltata. */
+  setOnboardingDone(done: boolean): AppSettings {
+    return this.update({ onboardingDone: done })
   }
 
   getOverlay(id: number): OverlaySlot | null {
@@ -378,7 +384,8 @@ export class ConfigStore {
         activity: sanitizeActivity(parsed.activity),
         twitchChannel: normalizeTwitchChannel(parsed.twitchChannel),
         youtubeChannel: normalizeYouTubeSources(parsed.youtubeChannel).join('\n'),
-        tiktokUsername: normalizeTikTokUsername(parsed.tiktokUsername)
+        tiktokUsername: normalizeTikTokUsername(parsed.tiktokUsername),
+        onboardingDone: parsed.onboardingDone === true
       }
     } catch (error) {
       console.error('Impossibile leggere config.json; uso i valori predefiniti.', error)
@@ -401,7 +408,8 @@ function sanitizeSettings(settings: AppSettings): AppSettings {
   return {
     ...settings,
     overlays: sanitizeOverlays(settings.overlays),
-    activity: sanitizeActivity(settings.activity)
+    activity: sanitizeActivity(settings.activity),
+    onboardingDone: settings.onboardingDone === true
   }
 }
 

@@ -686,6 +686,9 @@ if (!gotSingleInstanceLock) {
         showUpdatePrompt: () => {
           windows.showUpdatePrompt()
         },
+        openOnboarding: () => {
+          windows.showOnboarding()
+        },
         pendingUpdateVersion: () => {
           const state = updater?.getState()
           return state && (state.phase === 'available' || state.phase === 'downloaded')
@@ -730,6 +733,15 @@ if (!gotSingleInstanceLock) {
         installUpdate: () => updater.install(),
         downloadUpdate: () => updater.download(),
         hideUpdatePrompt: () => windows.hideUpdatePrompt(),
+        openOnboarding: () => {
+          windows.showOnboarding()
+        },
+        completeOnboarding: () => {
+          config.setOnboardingDone(true)
+          notifySettingsChanged()
+          windows.closeOnboarding()
+          tray?.refresh()
+        },
         notifySettingsChanged,
         quit
       })
@@ -747,6 +759,10 @@ if (!gotSingleInstanceLock) {
         void twitch.start()
         void youtube.start()
         void tiktok.start()
+        // Prima volta: guida in pochi passaggi, dopo che l'overlay si è aperto.
+        if (!config.get().onboardingDone) {
+          setTimeout(() => windows?.showOnboarding(), 1200)
+        }
       }
 
       void runSmokeTest(windows, shortcuts)

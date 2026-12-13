@@ -67,6 +67,8 @@ export interface IpcDependencies {
   installUpdate: () => void
   downloadUpdate: () => Promise<void>
   hideUpdatePrompt: () => void
+  openOnboarding: () => void
+  completeOnboarding: () => void
   notifySettingsChanged: () => void
   quit: () => void
 }
@@ -486,6 +488,14 @@ export function registerIpc(dependencies: IpcDependencies): void {
 
   handle(IPC.hideUpdatePrompt, (): void => {
     dependencies.hideUpdatePrompt()
+  })
+
+  handle(IPC.openOnboarding, (): void => {
+    dependencies.openOnboarding()
+  })
+
+  handle(IPC.completeOnboarding, (): void => {
+    dependencies.completeOnboarding()
   })
 
   handle(IPC.quit, (): void => {

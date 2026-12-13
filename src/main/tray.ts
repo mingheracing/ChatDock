@@ -23,6 +23,7 @@ export interface TrayActions {
   isExcludeFromCapture: () => boolean
   setExcludeFromCapture: (enabled: boolean) => void
   openSettings: (section?: string) => void
+  openOnboarding: () => void
   showUpdatePrompt: () => void
   pendingUpdateVersion: () => string | null
   quit: () => void
@@ -118,6 +119,10 @@ export class TrayController {
       {
         label: 'Impostazioni…  (Ctrl+Alt+S)',
         click: () => this.actions.openSettings()
+      },
+      {
+        label: 'Guida al primo avvio…',
+        click: () => this.actions.openOnboarding()
       },
       { type: 'separator' },
       {

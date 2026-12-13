@@ -1694,8 +1694,19 @@ export function SettingsApp(): React.JSX.Element {
               </section>
 
               <section className="panel">
-                <h2>Lingua</h2>
-                <div className="setting-list">
+                <h2>Guida al primo avvio</h2>
+                <p className="panel-note">
+                  La guida in pochi passaggi mostra come collegare Twitch, YouTube e TikTok, provare
+                  la demo e spostare l’overlay. Ogni passaggio si può saltare e la guida si può
+                  riaprire quando vuoi.
+                </p>
+                <button className="button" onClick={() => void window.api.openOnboarding()}>
+                  Rivedi la guida
+                </button>
+              </section>
+
+              <section className="panel">
+                <h2>Lingua</h2>                <div className="setting-list">
                   <div className="setting-row">
                     <div className="setting-row-text">
                       <div className="setting-title">Lingua dell’interfaccia</div>

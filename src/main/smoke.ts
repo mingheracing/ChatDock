@@ -656,6 +656,77 @@ export async function runSmokeTest(
     )) as string
     const updateSectionOk = aboutActive === 'Informazioni'
 
+    // Guida al primo avvio: si apre in una finestra propria, elenca i passaggi
+    // e, chiudendola, ricorda la scelta per non riaprirla a ogni avvio.
+    windows.showOnboarding()
+    await delay(900)
+    const onboardingWin = windows.getOnboardingWindow()
+    const onboardingImagePath = join(app.getPath('temp'), 'streamchat-smoke-onboarding.png')
+    const onboardingControlsImagePath = join(
+      app.getPath('temp'),
+      'streamchat-smoke-onboarding-controls.png'
+    )
+    let onboardingStepCount = 0
+    let onboardingTitles: string[] = []
+    if (onboardingWin) {
+      await waitForLoad(onboardingWin)
+      await delay(500)
+      onboardingStepCount = (await onboardingWin.webContents.executeJavaScript(
+        'document.querySelectorAll(".onboarding-step-link").length'
+      )) as number
+      const readTitle = async (): Promise<string> =>
+        (await onboardingWin.webContents.executeJavaScript(
+          'document.querySelector(".onboarding-step-head h1")?.textContent ?? ""'
+        )) as string
+      const clickNext = async (): Promise<void> => {
+        await onboardingWin.webContents.executeJavaScript(
+          'document.querySelector(".onboarding-actions .button.primary")?.click()'
+        )
+        await delay(160)
+      }
+      onboardingTitles.push(await readTitle())
+      const firstImage = await onboardingWin.webContents.capturePage()
+      writeFileSync(onboardingImagePath, firstImage.toPNG())
+
+      // Passa in rassegna tutti i passaggi fino all'ultimo, senza chiudere.
+      for (let index = 1; index < onboardingStepCount - 1; index += 1) {
+        await clickNext()
+        onboardingTitles.push(await readTitle())
+        if (onboardingTitles[index] === 'Posizione e scorciatoie') {
+          const controlsImage = await onboardingWin.webContents.capturePage()
+          writeFileSync(onboardingControlsImagePath, controlsImage.toPNG())
+        }
+      }
+      await clickNext()
+      onboardingTitles.push(await readTitle())
+
+      await overlay.webContents.executeJavaScript('window.api.completeOnboarding()')
+      await delay(450)
+    }
+    const onboardingSaved = (await overlay.webContents.executeJavaScript(
+      'window.api.getSettings().then((settings) => settings.onboardingDone)'
+    )) as boolean
+    const expectedTitles = [
+      'Benvenuto in ChatDock',
+      'Collega Twitch',
+      'Collega YouTube',
+      'Collega TikTok',
+      'Prova con la demo',
+      'Posizione e scorciatoie',
+      'Tutto pronto'
+    ]
+    const guideSectionOk =
+      typeof settingsAllText === 'string' &&
+      settingsAllText.includes('Guida al primo avvio') &&
+      settingsAllText.includes('Rivedi la guida')
+    const onboardingOk =
+      onboardingWin !== null &&
+      onboardingStepCount === 7 &&
+      onboardingTitles.length === expectedTitles.length &&
+      onboardingTitles.every((title, index) => title === expectedTitles[index]) &&
+      onboardingSaved === true &&
+      windows.hasOnboarding() === false
+
     // Identità dell'app: nome, icona principale, icona della tray e titoli.
     const brandName = app.getName()
     const appIconSize = nativeImage.createFromPath(resourcePath('icon.png')).getSize()
@@ -1228,6 +1299,8 @@ export async function runSmokeTest(
         settingsUiOk &&
         updateOk &&
         updateSectionOk &&
+        onboardingOk &&
+        guideSectionOk &&
         activityParserOk &&
         activityWindowCreated &&
         activityItems > 0 &&
@@ -1289,6 +1362,13 @@ export async function runSmokeTest(
       settingsNavCount,
       updateOk,
       updateSectionOk,
+      onboardingOk,
+      onboardingSteps: onboardingStepCount,
+      onboardingTitles,
+      onboardingImagePath,
+      onboardingControlsImagePath,
+      guideSectionOk,
+      onboardingSaved,
       updateState,
       settingsTheme,
       settingsPreview: settingsPerOverlayAppearance,
