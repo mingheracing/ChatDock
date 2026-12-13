@@ -12,6 +12,7 @@ Versione **0.12.1**. Modifiche richieste dall'utente dopo la prova della 0.12.0.
 | Eliminare le descrizioni inutili | Rimossi i sottotitoli di sezione (`description`), le note ridondanti di Chat, Aspetto, Feed attività, Scorciatoie, Generali e Informazioni. Restano solo le note che spiegano un'azione (avvio con Windows, cattura, aggiornamenti, dimensioni della finestra, stato del collegamento). |
 | Possibilità di non far scomparire i messaggi | Nuovo interruttore **Messaggi sempre visibili** in **Aspetto** (uno per overlay) e **Eventi sempre visibili** nel **Feed attività**. Tecnicamente la durata va a `0`: il renderer non applica più alcun taglio temporale. |
 | Inglese | Rimandato, come richiesto. La lingua resta in **Generali** con il solo **Italiano**. |
+| Togliere “Il canale non è in diretta. La chat inizierà quando parte la diretta.” | Rimosso l'avviso sotto i campi di YouTube (anche con più dirette) e TikTok. Lo stato resta visibile nella pillola **Offline** accanto al nome del canale. |
 
 ## Come funziona la durata zero
 
@@ -30,6 +31,8 @@ Versione **0.12.1**. Modifiche richieste dall'utente dopo la prova della 0.12.0.
 - CSS ormai inutile: `.help-details`, `.text-area`.
 
 ## Test
+
+- Rifinitura 3.5.1: `OFFLINE_MESSAGE` tolto da `src/main/youtube/reader.ts`, `src/main/youtube/service.ts` e `src/main/tiktok/service.ts`; `message` resta `null`. `typecheck` e smoke test `ok: true`; installer `ChatDock-0.12.2-Setup.exe` installato sul PC e release `v0.12.2`.
 
 - `npm.cmd run typecheck` superato.
 - `npm.cmd run smoke` → `ok: true`, con:

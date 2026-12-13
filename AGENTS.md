@@ -20,8 +20,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 3.2 delle modifiche: completata e approvata** (impostazioni con barra laterale in 7 sezioni a gruppi, tema scuro/chiaro/come Windows, anteprima dal vivo, lingua, un set di icone, niente viola; modalità finestra ripulita dal viola, `Ctrl+Alt+E` esteso al feed attività, sezione **Feed attività**, **Connetti**/**Scollega** rosso, icona della chat condivisa in *Chat*). Smoke test `ok: true` con `settingsUiOk`, `activityEditOnOk` e `activityEditOffOk`. Rifinitura 3.2.1 completata, installata e approvata.
 - **Ondata 3.4 delle modifiche: completata** (aggiornamenti automatici da GitHub Releases con `electron-updater` 6.8.11; repository pubblico `mingheracing/ChatDock`; controllo all'avvio e ogni 4 ore, download in sottofondo senza dati personali, **finestra "Aggiornamento pronto"** con **Riavvia e installa**/**Più tardi**, notifica di Windows in più, installazione silenziosa, pulizia della cache, guida passo passo e spiegazione della firma del codice). Smoke test `ok: true` con `updateOk`; **aggiornamento reale provato tre volte** da GitHub fino alla 0.11.7. Flusso finale **su richiesta**: avviso **Aggiornamento disponibile** con **Installa**/**Non ora**, download solo dopo il "sì".
 - **Ondata 3.3 delle modifiche: completata** (guida al primo avvio in 7 passaggi: benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie, riepilogo; ogni passaggio saltabile, riapertura da **Impostazioni › Generali** e dalla tray, flag `onboardingDone`). Smoke test `ok: true` con `onboardingOk` e `guideSectionOk`; screenshot `%TEMP%\streamchat-smoke-onboarding*.png`.
-- **Ondata 3.5 delle modifiche: completata** (impostazioni minimali: via **Come funziona** e le descrizioni ridondanti, un solo pulsante **Connetti**/**Scollega** per piattaforma, YouTube su una riga, **Messaggi sempre visibili** e **Eventi sempre visibili** con durata 0). Smoke test `ok: true` con `neverExpires`; installer `ChatDock-0.12.1-Setup.exe`.
-- Versione attuale: **0.12.1** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5).
+- **Ondata 3.5 delle modifiche: completata** (impostazioni minimali: via **Come funziona** e le descrizioni ridondanti, un solo pulsante **Connetti**/**Scollega** per piattaforma, YouTube su una riga, **Messaggi sempre visibili** e **Eventi sempre visibili** con durata 0, via l'avviso "Il canale non è in diretta"). Smoke test `ok: true` con `neverExpires`; installer `ChatDock-0.12.2-Setup.exe`.
+- Versione attuale: **0.12.2** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -277,6 +277,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Installer:** `release/ChatDock-0.12.1-Setup.exe` e `release/latest.yml`; installato sul PC (0.12.0 → 0.12.1) e smoke test sull'app installata `ok: true` con `neverExpires`, `identityOk`, `onboardingOk`, `guideSectionOk`, `updateOk`, `loginItemEnabled`, `loginItemRestored`.
 - **Controllo visivo sull'app installata:** screenshot `%TEMP%\opencode\final-collegamenti.png` (un solo pulsante per riga, **Scollega** dove il canale è collegato) e `%TEMP%\opencode\final-aspetto.png` (**Messaggi sempre visibili** acceso, cursore della durata sparito, anteprima “messaggi sempre visibili”). Le prove usano una cartella dati temporanea: la configurazione reale non viene toccata.
 - **Release:** `v0.12.1` pubblicata su GitHub con installer e `latest.yml`; `releases/latest/download/latest.yml` restituisce `version: 0.12.1` con la SHA-512 dell'installer locale.
+- **Rifinitura 3.5.1 (versione 0.12.2):** rimossi `OFFLINE_MESSAGE` da `src/main/youtube/reader.ts`, `src/main/youtube/service.ts` e `src/main/tiktok/service.ts`; `message` resta `null` e sotto il campo non compare più l'avviso "Il canale non è in diretta". Installer `ChatDock-0.12.2-Setup.exe` installato, smoke test `ok: true`, release `v0.12.2`.
 
 ## Revisione grafica 0.2.1
 
@@ -333,7 +334,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/ChatDock-0.12.1-Setup.exe` e `release/latest.yml`.
+- `dist`: crea `release/ChatDock-0.12.2-Setup.exe` e `release/latest.yml`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -357,10 +358,8 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Ondata 3.5 completata: impostazioni minimali, un solo pulsante Connetti/Scollega, YouTube su una riga e messaggi che non scompaiono; smoke test `ok: true` con `neverExpires` e controllo dal vivo del pulsante e dell'interruttore.**
+**Ondata 3.5 completata e approvata: impostazioni minimali, un solo pulsante Connetti/Scollega, YouTube su una riga, messaggi che non scompaiono e via l'avviso "Il canale non è in diretta".** Rifinitura 3.5.1 pubblicata come **0.12.2**.
 
-**Subito:** l'utente prova l'app installata 0.12.1: **Collegamenti** deve mostrare un solo pulsante per piattaforma, **Aspetto** l'interruttore **Messaggi sempre visibili**, e **Feed attività** l'interruttore **Eventi sempre visibili**.
-
-**Poi:** l'app installata 0.12.0 propone **Aggiornamento disponibile** con **Installa**/**Non ora** per la 0.12.1.
+**Prossima ondata:** **feed attività anche per YouTube e TikTok** (Super Chat/abbonamenti per YouTube, regali/abbonamenti per TikTok), con la stessa finestra e gli stessi interruttori per tipo.
 
 **Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.

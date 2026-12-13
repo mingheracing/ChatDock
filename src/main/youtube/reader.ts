@@ -14,8 +14,6 @@ const MAX_CHAT_FAILURES = 2
 /** Alla prima lettura YouTube restituisce anche messaggi vecchi: si scartano. */
 const MAX_INITIAL_MESSAGE_AGE_MS = 120000
 
-const OFFLINE_MESSAGE =
-  'Il canale non è in diretta. La chat inizierà quando parte la diretta.'
 const NO_CHAT_MESSAGE = 'La chat non è disponibile per questa diretta.'
 
 export interface YouTubeReaderHandlers {
@@ -141,7 +139,7 @@ export class YouTubeReader {
     this.clientVersion = info.clientVersion
 
     if (!info.live) {
-      this.setState('connected', OFFLINE_MESSAGE)
+      this.setState('connected', null)
       this.startLivePoll()
       return
     }
@@ -310,8 +308,8 @@ export class YouTubeReader {
       this.clearChatTimer()
       this.continuation = null
       this.videoId = null
-      if (this.message !== OFFLINE_MESSAGE) {
-        this.setState('connected', OFFLINE_MESSAGE)
+      if (this.message !== null) {
+        this.setState('connected', null)
       }
       return
     }
@@ -546,7 +544,7 @@ export class YouTubeChannelReader {
       this.clearRetryTimer()
       this.syncReaders(videoIds)
       this.state = 'connected'
-      this.message = videoIds.length === 0 ? OFFLINE_MESSAGE : null
+      this.message = null
       this.emitStatus()
       this.startRefreshTimer()
     } finally {

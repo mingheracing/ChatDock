@@ -1,6 +1,6 @@
 {
   "name": "chatdock",
-  "version": "0.12.1",
+  "version": "0.12.2",
   "description": "ChatDock - chat Twitch, YouTube e TikTok unite in una finestra sovrapposta.",
   "main": "./out/main/index.js",
   "author": "Progetto Chat",

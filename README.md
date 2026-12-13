@@ -6,7 +6,7 @@
 
 ## Stato
 
-**Ondata 3.5 completata (versione 0.12.1).** Impostazioni più pulite e minimali: niente più riquadro **Come funziona** (le spiegazioni sono qui sotto, su GitHub), un solo pulsante per ogni collegamento — **Connetti** se il canale è scollegato, **Scollega** se è collegato — campo **YouTube su una riga sola** e descrizioni ridondanti rimosse. In **Aspetto** c’è ora **Messaggi sempre visibili**, così le chat possono restare piene senza far sparire i messaggi; lo stesso vale per il **feed attività**. Restano la **guida al primo avvio** in 7 passaggi (Ondata 3.3), gli **aggiornamenti su richiesta** (Ondata 3.4), la grafica con **barra laterale** a sette sezioni, il **tema chiaro o scuro**, la **lingua** e l’**anteprima dal vivo**, il nome **ChatDock** con il logo “Fessura di luce” e tutte le funzioni precedenti: chat **tutte insieme** oppure **divise in 2 o 3 overlay indipendenti**, **feed attività** Twitch con abbonamenti, rinnovi, regali, raid e bit, overlay **trasparente** o **finestra nera**, testo fino a **56 px**, **foto del canale** nella chat condivisa Twitch, chat di Twitch, YouTube e TikTok con il **solo nome del canale** (senza login) ed **emote di 7TV, BetterTTV e FrankerFaceZ** su Twitch.
+**Ondata 3.5 completata (versione 0.12.2).** Impostazioni più pulite e minimali: niente più riquadro **Come funziona** (le spiegazioni sono qui sotto, su GitHub), un solo pulsante per ogni collegamento — **Connetti** se il canale è scollegato, **Scollega** se è collegato — campo **YouTube su una riga sola**, descrizioni ridondanti rimosse e niente più avviso “Il canale non è in diretta” sotto i campi: lo stato resta nella pillola **Offline**. In **Aspetto** c’è ora **Messaggi sempre visibili**, così le chat possono restare piene senza far sparire i messaggi; lo stesso vale per il **feed attività**. Restano la **guida al primo avvio** in 7 passaggi (Ondata 3.3), gli **aggiornamenti su richiesta** (Ondata 3.4), la grafica con **barra laterale** a sette sezioni, il **tema chiaro o scuro**, la **lingua** e l’**anteprima dal vivo**, il nome **ChatDock** con il logo “Fessura di luce” e tutte le funzioni precedenti: chat **tutte insieme** oppure **divise in 2 o 3 overlay indipendenti**, **feed attività** Twitch con abbonamenti, rinnovi, regali, raid e bit, overlay **trasparente** o **finestra nera**, testo fino a **56 px**, **foto del canale** nella chat condivisa Twitch, chat di Twitch, YouTube e TikTok con il **solo nome del canale** (senza login) ed **emote di 7TV, BetterTTV e FrankerFaceZ** su Twitch.
 
 ## Cosa c'è in questa versione
 
@@ -100,9 +100,9 @@ li espongono con il solo nome del canale e i follow non passano dalla connession
 
 ## Installazione
 
-L'ultima versione installabile è la **0.12.1**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
+L'ultima versione installabile è la **0.12.2**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
 
-1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-0.12.1-Setup.exe` (oppure usare la copia in `release`).
+1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-0.12.2-Setup.exe` (oppure usare la copia in `release`).
 2. Fare doppio clic sull’installer.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
@@ -217,6 +217,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 3.5 — pulizia delle impostazioni e messaggi sempre visibili: test automatico `ok: true` con `neverExpires` (con durata 0 il messaggio resta oltre i 12 secondi) e `settingsAllText` che contiene **Messaggi sempre visibili**. Controllo dal vivo con il debugger di Chromium: il campo YouTube è un `<input>` a una riga, con Twitch collegato resta solo **Scollega**, dopo lo scollegamento torna solo **Connetti**, l’interruttore porta la durata a 0 e fa sparire il cursore **Durata dei messaggi**.
 - Ondata 3.5 — installer `ChatDock-0.12.1-Setup.exe` installato sopra la 0.12.0: smoke test sull’app installata `ok: true` con `neverExpires`, `identityOk`, `onboardingOk`, `guideSectionOk`, `updateOk` e avvio con Windows attivato e ripristinato; screenshot `%TEMP%\opencode\final-collegamenti.png` e `%TEMP%\opencode\final-aspetto.png`.
 - Ondata 3.5 — release **`v0.12.1`** pubblicata su GitHub con installer e `latest.yml`; `releases/latest/download/latest.yml` restituisce `version: 0.12.1` con la stessa SHA-512 dell’installer locale.
+- Ondata 3.5.1 — tolto l’avviso “Il canale non è in diretta. La chat inizierà quando parte la diretta.” da YouTube (anche con più dirette) e TikTok: `OFFLINE_MESSAGE` rimosso dai servizi e `message` resta `null`, quindi sotto il campo non compare più nulla e lo stato resta nella pillola **Offline**. Installer `ChatDock-0.12.2-Setup.exe` installato e smoke test `ok: true`; release `v0.12.2`.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -297,4 +298,4 @@ Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-S
 
 ## Prossimo passo
 
-**Ondata 3.1, 3.2, 3.4, 3.3 e 3.5 completate** (nome **ChatDock**, logo “Fessura di luce”, impostazioni con barra laterale, tema chiaro/scuro, anteprima dal vivo, aggiornamenti su richiesta da GitHub Releases, guida al primo avvio, impostazioni minimali con messaggi sempre visibili). Prossimo passo: prova dell’app installata **0.12.1** e approvazione dell’Ondata 3.5, quindi il collaudo finale, il README definitivo e il tag v1.0.0.
+**Ondata 3.1, 3.2, 3.4, 3.3 e 3.5 completate** (nome **ChatDock**, logo “Fessura di luce”, impostazioni con barra laterale, tema chiaro/scuro, anteprima dal vivo, aggiornamenti su richiesta da GitHub Releases, guida al primo avvio, impostazioni minimali con messaggi sempre visibili). Prossimo passo: **feed attività anche per YouTube e TikTok**, quindi il collaudo finale, il README definitivo e il tag v1.0.0.

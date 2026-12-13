@@ -9,8 +9,6 @@ import type { ConfigStore } from '../config'
 import { YouTubeChannelReader, YouTubeReader } from './reader'
 
 const DEMO_MESSAGE = 'Modalità demo attiva: disattivala per collegare YouTube.'
-const OFFLINE_MESSAGE =
-  'Le dirette non sono ancora iniziate. La chat comparirà quando partono.'
 const ERROR_MESSAGE = 'Nessuna diretta YouTube raggiungibile.'
 
 export interface YouTubeServiceHandlers {
@@ -91,7 +89,7 @@ export class YouTubeService {
     } else if (state === 'connected' && !live) {
       message =
         snapshots.find((snapshot) => snapshot.state === 'connected' && snapshot.message)
-          ?.message ?? (this.sources.length > 1 ? OFFLINE_MESSAGE : null)
+          ?.message ?? null
     }
 
     return { state, channel, live, message }

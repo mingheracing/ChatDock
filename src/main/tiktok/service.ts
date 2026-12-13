@@ -23,8 +23,6 @@ const CONNECT_TIMEOUT_MS = 45000
 const MAX_INITIAL_MESSAGE_AGE_MS = 120000
 
 const DEMO_MESSAGE = 'Modalità demo attiva: disattivala per collegare TikTok.'
-const OFFLINE_MESSAGE =
-  'Il canale non è in diretta. La chat inizierà quando parte la diretta.'
 
 export interface TikTokServiceHandlers {
   onMessage: (message: ChatMessage) => void
@@ -231,7 +229,7 @@ export class TikTokService {
 
     this.probeFailures = 0
     if (!live) {
-      this.setState('connected', OFFLINE_MESSAGE)
+      this.setState('connected', null)
       this.startLivePoll(channel)
       return
     }
@@ -375,7 +373,7 @@ export class TikTokService {
 
       if (error instanceof UserOfflineError) {
         this.live = false
-        this.setState('connected', OFFLINE_MESSAGE)
+        this.setState('connected', null)
         this.startLivePoll(channel)
         return
       }
