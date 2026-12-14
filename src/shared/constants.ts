@@ -3,7 +3,7 @@ import type { ActivityKind, Platform } from './types'
 export const APP_NAME = 'ChatDock'
 export const APP_FULL_NAME = 'ChatDock - MultiChat Overlay'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '0.12.2'
+export const APP_VERSION = '0.13.0'
 // Repository GitHub pubblico da cui l'app scarica gli aggiornamenti.
 // Se cambia il nome utente o il nome del repository, aggiornare anche
 // publish.owner / publish.repo in electron-builder.yml.
@@ -66,8 +66,35 @@ export const ACTIVITY_KIND_META: Record<
   bits: {
     label: 'Bit (cheer)',
     description: 'Quando qualcuno invia bit con un messaggio.'
+  },
+  superchat: {
+    label: 'Super Chat',
+    description: 'Super Chat e Super Sticker su YouTube.'
+  },
+  member: {
+    label: 'Nuovi membri',
+    description: 'Quando qualcuno diventa membro del canale YouTube.'
+  },
+  membergift: {
+    label: 'Abbonamenti regalati',
+    description: 'Quando qualcuno regala abbonamenti alla community YouTube.'
+  },
+  gift: {
+    label: 'Regali',
+    description: 'Quando qualcuno invia un regalo su TikTok.'
+  },
+  subTiktok: {
+    label: 'Abbonamenti',
+    description: 'Quando qualcuno si abbona al canale TikTok (Super Fan).'
   }
 }
+
+/** Raggruppamento degli eventi per piattaforma nella scheda Feed attività. */
+export const ACTIVITY_KIND_GROUPS: Array<{ label: string; kinds: ActivityKind[] }> = [
+  { label: 'Twitch', kinds: ['sub', 'resub', 'subgift', 'raid', 'bits'] },
+  { label: 'YouTube', kinds: ['superchat', 'member', 'membergift'] },
+  { label: 'TikTok', kinds: ['gift', 'subTiktok'] }
+]
 
 export const IPC = {
   getAppInfo: 'app:get-info',

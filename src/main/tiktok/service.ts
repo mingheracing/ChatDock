@@ -5,6 +5,7 @@ import {
   WebcastEvent
 } from 'tiktok-live-connector'
 import type {
+  ActivityEvent,
   ChatMessage,
   Platform,
   TikTokConnectionState,
@@ -12,6 +13,7 @@ import type {
 } from '../../shared/types'
 import { normalizeTikTokUsername, tiktokUsernameLabel } from '../../shared/tiktok-username'
 import type { ConfigStore } from '../config'
+import { mapTikTokGift, mapTikTokSubscribe } from './activity'
 import { mapTikTokChat, mapTikTokDelete } from './mapper'
 
 const LIVE_POLL_MS = 60000
@@ -29,6 +31,7 @@ export interface TikTokServiceHandlers {
   onMessageRemoved: (messageId: string) => void
   onPlatformClear: (platform: Platform) => void
   onUserClear: (platform: Platform, authorId: string) => void
+  onActivity: (event: ActivityEvent) => void
   onStatusChange: () => void
 }
 
@@ -339,6 +342,26 @@ export class TikTokService {
       }
       for (const authorId of deletion.authorIds) {
         this.handlers.onUserClear('tiktok', authorId)
+      }
+    })
+
+    connection.on(WebcastEvent.GIFT, (data) => {
+      if (generation !== this.generation || this.stopped || this.disconnecting) {
+        return
+      }
+      const event = mapTikTokGift(data)
+      if (event) {
+        this.handlers.onActivity(event)
+      }
+    })
+
+    connection.on(WebcastEvent.SUB_NOTIFY, (data) => {
+      if (generation !== this.generation || this.stopped || this.disconnecting) {
+        return
+      }
+      const event = mapTikTokSubscribe(data)
+      if (event) {
+        this.handlers.onActivity(event)
       }
     })
 

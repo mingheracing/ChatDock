@@ -1,4 +1,5 @@
 import type {
+  ActivityEvent,
   ChatMessage,
   Platform,
   YouTubeConnectionState,
@@ -17,6 +18,7 @@ export interface YouTubeServiceHandlers {
   onPlatformClear: (platform: Platform) => void
   /** Cancella i messaggi di un autore solo nella diretta indicata. */
   onUserClear: (platform: Platform, authorId: string, source: string) => void
+  onActivity: (event: ActivityEvent) => void
   onStatusChange: () => void
 }
 
@@ -203,6 +205,7 @@ export class YouTubeService {
           this.handlers.onMessageRemoved(messageId),
         onUserClear: (authorId: string, liveSource: string): void =>
           this.handlers.onUserClear('youtube', authorId, liveSource),
+        onActivity: (event: ActivityEvent): void => this.handlers.onActivity(event),
         onStatusChange: (): void => this.emitStatus()
       }
 

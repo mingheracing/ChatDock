@@ -1049,6 +1049,26 @@ body.activity-window {
   --activity-color: #6ee7b7;
 }
 
+.activity-superchat {
+  --activity-color: #fbbf24;
+}
+
+.activity-member {
+  --activity-color: #86efac;
+}
+
+.activity-membergift {
+  --activity-color: #f9a8d4;
+}
+
+.activity-gift {
+  --activity-color: #fda4af;
+}
+
+.activity-subTiktok {
+  --activity-color: #5eead4;
+}
+
 .activity-kind-icon {
   flex: 0 0 auto;
   display: inline-flex;
@@ -1085,7 +1105,7 @@ body.activity-window {
   width: calc(var(--message-font-size, 16px) * 0.7);
   height: calc(var(--message-font-size, 16px) * 0.7);
   flex: 0 0 auto;
-  color: var(--twitch);
+  color: var(--platform-color, var(--twitch));
 }
 
 .activity-time {
@@ -1424,6 +1444,31 @@ body.settings-window ::-webkit-scrollbar-track {
 .setting-list {
   display: flex;
   flex-direction: column;
+}
+
+.setting-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-group-label {
+  padding: 14px 0 2px;
+  border-top: 1px solid var(--border);
+  color: var(--dim);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.setting-group:first-child .setting-group-label {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.setting-group-label + .setting-row {
+  padding-top: 4px;
+  border-top: 0;
 }
 
 .setting-row {

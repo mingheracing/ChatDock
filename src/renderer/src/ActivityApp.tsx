@@ -8,11 +8,12 @@ import type {
   OverlayAppearance,
   OverlayBounds
 } from '../../shared/types'
-import { APP_NAME } from '../../shared/constants'
+import { APP_NAME, PLATFORM_META } from '../../shared/constants'
 import { IconButton } from './components/IconButton'
 import {
   BitsIcon,
   CloseIcon,
+  CoinIcon,
   EditIcon,
   EyeOffIcon,
   GiftIcon,
@@ -21,7 +22,8 @@ import {
   RaidIcon,
   RefreshIcon,
   SettingsIcon,
-  StarIcon
+  StarIcon,
+  UserPlusIcon
 } from './components/Icons'
 import { PlatformIcon } from './components/PlatformIcon'
 
@@ -41,7 +43,18 @@ const FALLBACK_ACTIVITY: ActivitySettings = {
   bounds: { width: 380, height: 420 },
   appearance: FALLBACK_APPEARANCE,
   maxEvents: 5,
-  events: { sub: true, resub: true, subgift: true, raid: true, bits: true }
+  events: {
+    sub: true,
+    resub: true,
+    subgift: true,
+    raid: true,
+    bits: true,
+    superchat: true,
+    member: true,
+    membergift: true,
+    gift: true,
+    subTiktok: true
+  }
 }
 
 const KIND_ICON: Record<ActivityKind, React.ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -49,7 +62,12 @@ const KIND_ICON: Record<ActivityKind, React.ComponentType<SVGProps<SVGSVGElement
   resub: RefreshIcon,
   subgift: GiftIcon,
   raid: RaidIcon,
-  bits: BitsIcon
+  bits: BitsIcon,
+  superchat: CoinIcon,
+  member: UserPlusIcon,
+  membergift: GiftIcon,
+  gift: GiftIcon,
+  subTiktok: StarIcon
 }
 
 const KIND_LABEL: Record<ActivityKind, string> = {
@@ -57,7 +75,12 @@ const KIND_LABEL: Record<ActivityKind, string> = {
   resub: 'Rinnovo',
   subgift: 'Regalo',
   raid: 'Raid',
-  bits: 'Bit'
+  bits: 'Bit',
+  superchat: 'Super Chat',
+  member: 'Membro',
+  membergift: 'Regalo membri',
+  gift: 'Regalo',
+  subTiktok: 'Abbonamento'
 }
 
 type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
@@ -359,7 +382,9 @@ export function ActivityApp(): React.JSX.Element {
             Feed attività
           </div>
           <div className="header-actions">
-            <span className="overlay-status">{demoMode ? 'Demo' : 'Twitch'}</span>
+            <span className="overlay-status">
+              {demoMode ? 'Demo' : 'Tutte le piattaforme'}
+            </span>
             {editMode ? (
               <>
                 <IconButton
@@ -421,7 +446,15 @@ export function ActivityApp(): React.JSX.Element {
             shown.map((event) => {
               const KindIcon = KIND_ICON[event.kind]
               return (
-                <article key={event.id} className={`activity-item activity-${event.kind}`}>
+                <article
+                  key={event.id}
+                  className={`activity-item activity-${event.kind}`}
+                  style={
+                    {
+                      '--platform-color': PLATFORM_META[event.platform].color
+                    } as CSSProperties
+                  }
+                >
                   <span className="activity-kind-icon" aria-hidden="true">
                     <KindIcon />
                   </span>

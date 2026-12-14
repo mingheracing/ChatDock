@@ -1,4 +1,10 @@
-import type { AuthorBadge, BadgeType, ChatMessage, ChatPart } from '../../shared/types'
+import type {
+  ActivityEvent,
+  AuthorBadge,
+  BadgeType,
+  ChatMessage,
+  ChatPart
+} from '../../shared/types'
 import { asRecord, readString } from './parse'
 
 const MAX_BADGES = 3
@@ -239,6 +245,129 @@ function mapRenderer(
     text: content.text,
     ...(hasEmote ? { parts: content.parts } : {}),
     timestamp
+  }
+}
+
+/**
+ * Converte un'azione della chat di YouTube in un evento per l'activity feed:
+ * Super Chat e Super Sticker, nuovi membri e abbonamenti regalati.
+ * Restituisce null per le azioni che non producono eventi.
+ */
+export function mapYouTubeActivity(action: unknown): ActivityEvent | null {
+  const record = asRecord(action)
+  const item = asRecord(asRecord(record?.addChatItemAction)?.item)
+  if (!item) {
+    return null
+  }
+
+  const paid = asRecord(item.liveChatPaidMessageRenderer)
+  if (paid) {
+    const author = authorName(paid)
+    const amount = readText(paid.purchaseAmountText)
+    return buildActivity(
+      paid,
+      'superchat',
+      author,
+      amount
+        ? `${author} ha inviato ${amount} con una Super Chat`
+        : `${author} ha inviato una Super Chat`
+    )
+  }
+
+  const sticker = asRecord(item.liveChatPaidStickerRenderer)
+  if (sticker) {
+    const author = authorName(sticker)
+    const amount = readText(sticker.purchaseAmountText)
+    return buildActivity(
+      sticker,
+      'superchat',
+      author,
+      amount
+        ? `${author} ha inviato uno Super Sticker da ${amount}`
+        : `${author} ha inviato uno Super Sticker`
+    )
+  }
+
+  const membership = asRecord(item.liveChatMembershipItemRenderer)
+  if (membership) {
+    const author = authorName(membership)
+    const months = readMonths(readText(membership.headerSubtext))
+    const renewed = months !== undefined && months > 1
+    return buildActivity(
+      membership,
+      'member',
+      author,
+      renewed ? `${author} è membro da ${months} mesi` : `${author} è diventato membro`,
+      renewed ? { months } : {}
+    )
+  }
+
+  const gift = asRecord(item.liveChatSponsorshipsGiftPurchaseAnnouncementRenderer)
+  if (gift) {
+    const header = asRecord(asRecord(gift.header)?.liveChatSponsorshipsHeaderRenderer)
+    const author = header ? authorName(header) : authorName(gift)
+    const count = readGiftCount(readText(header?.primaryText))
+    return buildActivity(
+      gift,
+      'membergift',
+      author,
+      count > 1
+        ? `${author} ha regalato ${count} abbonamenti alla community`
+        : `${author} ha regalato un abbonamento`,
+      count > 1 ? { amount: count } : {}
+    )
+  }
+
+  return null
+}
+
+function authorName(renderer: Record<string, unknown>): string {
+  const name = readText(renderer.authorName)?.trim()
+  return name && name.length > 0 ? name : 'Qualcuno'
+}
+
+function readMonths(text: string | null): number | undefined {
+  if (!text) {
+    return undefined
+  }
+  const match = /(\d+)/.exec(text)
+  if (!match) {
+    return undefined
+  }
+  const months = Number(match[1])
+  return Number.isFinite(months) && months > 0 ? months : undefined
+}
+
+function readGiftCount(text: string | null): number {
+  if (!text) {
+    return 1
+  }
+  const match = /(\d+)\s*(?:membership|abbonament)/i.exec(text)
+  if (!match) {
+    return 1
+  }
+  const count = Number(match[1])
+  return Number.isFinite(count) && count > 0 ? count : 1
+}
+
+function buildActivity(
+  renderer: Record<string, unknown>,
+  kind: ActivityEvent['kind'],
+  author: string,
+  text: string,
+  extra: Partial<Pick<ActivityEvent, 'amount' | 'months'>> = {}
+): ActivityEvent {
+  const timestamp = readTimestamp(renderer.timestampUsec)
+  const rawId =
+    readString(renderer.id) ?? `${author}-${timestamp}-${(fallbackCounter += 1)}`
+  return {
+    id: `youtube-activity-${kind}-${rawId}`,
+    platform: 'youtube',
+    kind,
+    author,
+    text,
+    timestamp,
+    ...extra
   }
 }
 

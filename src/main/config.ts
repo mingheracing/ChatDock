@@ -35,7 +35,18 @@ export const DEFAULT_ACTIVITY_APPEARANCE: OverlayAppearance = {
   messageDurationSeconds: 20
 }
 
-export const ACTIVITY_KIND_VALUES: ActivityKind[] = ['sub', 'resub', 'subgift', 'raid', 'bits']
+export const ACTIVITY_KIND_VALUES: ActivityKind[] = [
+  'sub',
+  'resub',
+  'subgift',
+  'raid',
+  'bits',
+  'superchat',
+  'member',
+  'membergift',
+  'gift',
+  'subTiktok'
+]
 
 export const DEFAULT_ACTIVITY: ActivitySettings = {
   enabled: false,
@@ -43,7 +54,18 @@ export const DEFAULT_ACTIVITY: ActivitySettings = {
   bounds: { width: 380, height: 420 },
   appearance: { ...DEFAULT_ACTIVITY_APPEARANCE },
   maxEvents: 5,
-  events: { sub: true, resub: true, subgift: true, raid: true, bits: true }
+  events: {
+    sub: true,
+    resub: true,
+    subgift: true,
+    raid: true,
+    bits: true,
+    superchat: true,
+    member: true,
+    membergift: true,
+    gift: true,
+    subTiktok: true
+  }
 }
 
 interface LegacyOverlaySettings {

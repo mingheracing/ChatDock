@@ -117,7 +117,17 @@ export interface OverlayRuntimeState {
 }
 
 /** Tipo di evento mostrato nell'activity feed. */
-export type ActivityKind = 'sub' | 'resub' | 'subgift' | 'raid' | 'bits'
+export type ActivityKind =
+  | 'sub'
+  | 'resub'
+  | 'subgift'
+  | 'raid'
+  | 'bits'
+  | 'superchat'
+  | 'member'
+  | 'membergift'
+  | 'gift'
+  | 'subTiktok'
 
 /** Un evento (abbonamento, regalo, raid, bit) mostrato nel feed separato. */
 export interface ActivityEvent {

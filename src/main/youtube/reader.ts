@@ -1,9 +1,14 @@
-import type { ChatMessage, YouTubeConnectionState, YouTubeStatus } from '../../shared/types'
+import type {
+  ActivityEvent,
+  ChatMessage,
+  YouTubeConnectionState,
+  YouTubeStatus
+} from '../../shared/types'
 import { youtubeChannelLabel } from '../../shared/youtube-channel'
 import { fetchYouTubeChatPage } from './chat'
 import { discoverYouTubeChannelLives } from './discover'
 import { fetchYouTubeSourceInfo } from './live'
-import { mapYouTubeAction } from './mapper'
+import { mapYouTubeAction, mapYouTubeActivity } from './mapper'
 
 const LIVE_POLL_MS = 60000
 const MAX_RECONNECT_DELAY_MS = 60000
@@ -20,6 +25,7 @@ export interface YouTubeReaderHandlers {
   onMessage: (message: ChatMessage) => void
   onMessageRemoved: (messageId: string) => void
   onUserClear: (authorId: string, source: string) => void
+  onActivity: (event: ActivityEvent) => void
   onStatusChange: () => void
 }
 
@@ -230,18 +236,22 @@ export class YouTubeReader {
 
     for (const action of page.actions) {
       const event = mapYouTubeAction(action, displayName)
-      if (!event) {
-        continue
-      }
-      if (event.type === 'message') {
-        if (isFirstPage && event.message.timestamp < oldestAllowed) {
-          continue
+      if (event) {
+        if (event.type === 'message') {
+          if (isFirstPage && event.message.timestamp < oldestAllowed) {
+            continue
+          }
+          this.handlers.onMessage({ ...event.message, source: this.source })
+        } else if (event.type === 'remove') {
+          this.handlers.onMessageRemoved(event.id)
+        } else {
+          this.handlers.onUserClear(event.authorId, this.source)
         }
-        this.handlers.onMessage({ ...event.message, source: this.source })
-      } else if (event.type === 'remove') {
-        this.handlers.onMessageRemoved(event.id)
-      } else {
-        this.handlers.onUserClear(event.authorId, this.source)
+      }
+
+      const activity = mapYouTubeActivity(action)
+      if (activity && (!isFirstPage || activity.timestamp >= oldestAllowed)) {
+        this.handlers.onActivity(activity)
       }
     }
 
@@ -570,6 +580,7 @@ export class YouTubeChannelReader {
           onMessage: (message) => this.handlers.onMessage(message),
           onMessageRemoved: (messageId) => this.handlers.onMessageRemoved(messageId),
           onUserClear: (authorId, source) => this.handlers.onUserClear(authorId, source),
+          onActivity: (event) => this.handlers.onActivity(event),
           onStatusChange: () => this.emitStatus()
         }
       )

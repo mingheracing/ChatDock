@@ -34,7 +34,7 @@ import {
 } from './components/Icons'
 import { youtubeChannelLabel } from '../../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../../shared/tiktok-username'
-import { ACTIVITY_KIND_META, APP_FULL_NAME, APP_NAME, PLATFORM_META } from '../../shared/constants'
+import { ACTIVITY_KIND_GROUPS, ACTIVITY_KIND_META, APP_FULL_NAME, APP_NAME, PLATFORM_META } from '../../shared/constants'
 import { PlatformIcon } from './components/PlatformIcon'
 import { Toggle } from './components/Toggle'
 
@@ -60,10 +60,7 @@ const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
   openSettings: 'Apri impostazioni'
 }
 
-const ACTIVITY_KINDS: ActivityKind[] = ['sub', 'resub', 'subgift', 'raid', 'bits']
-
-type SectionId =
-  | 'links'
+type SectionId =  | 'links'
   | 'chats'
   | 'appearance'
   | 'activity'
@@ -1408,19 +1405,26 @@ export function SettingsApp(): React.JSX.Element {
               {settings.activity.enabled ? (
                 <>
                   <div className="setting-list">
-                    {ACTIVITY_KINDS.map((kind) => (
-                      <div className="setting-row" key={kind}>
-                        <div className="setting-row-text">
-                          <div className="setting-title">{ACTIVITY_KIND_META[kind].label}</div>
-                        </div>
-                        <Toggle
-                          checked={settings.activity.events[kind]}
-                          disabled={busy}
-                          label={ACTIVITY_KIND_META[kind].label}
-                          onChange={() => {
-                            void toggleActivityKind(kind)
-                          }}
-                        />
+                    {ACTIVITY_KIND_GROUPS.map((group) => (
+                      <div className="setting-group" key={group.label}>
+                        <div className="setting-group-label">{group.label}</div>
+                        {group.kinds.map((kind) => (
+                          <div className="setting-row" key={kind}>
+                            <div className="setting-row-text">
+                              <div className="setting-title">
+                                {ACTIVITY_KIND_META[kind].label}
+                              </div>
+                            </div>
+                            <Toggle
+                              checked={settings.activity.events[kind]}
+                              disabled={busy}
+                              label={ACTIVITY_KIND_META[kind].label}
+                              onChange={() => {
+                                void toggleActivityKind(kind)
+                              }}
+                            />
+                          </div>
+                        ))}
                       </div>
                     ))}
                   </div>

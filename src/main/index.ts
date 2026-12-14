@@ -595,6 +595,7 @@ if (!gotSingleInstanceLock) {
             windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
           }
         },
+        onActivity: handleActivity,
         onStatusChange: () => notifySettingsChanged()
       })
 
@@ -621,6 +622,7 @@ if (!gotSingleInstanceLock) {
             windows.sendToOverlays(IPC.chatMessageRemoved, message.id)
           }
         },
+        onActivity: handleActivity,
         onStatusChange: () => notifySettingsChanged()
       })
 

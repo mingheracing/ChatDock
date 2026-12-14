@@ -172,6 +172,26 @@ export function BitsIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
   )
 }
 
+export function CoinIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15.5 8.5a4.3 4.3 0 1 0 0 7" />
+      <path d="M7.5 11h5M7.5 13h5" />
+    </svg>
+  )
+}
+
+export function UserPlusIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3 20a6 6 0 0 1 12 0" />
+      <path d="M18 8v6M15 11h6" />
+    </svg>
+  )
+}
+
 export function ActivityIcon(props: SVGProps<SVGSVGElement>): React.JSX.Element {
   return (
     <svg {...base} {...props}>

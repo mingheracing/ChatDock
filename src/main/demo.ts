@@ -1,4 +1,4 @@
-import type { ActivityEvent, ActivityKind, AuthorBadge, ChatMessage, Platform } from '../shared/types'
+import type { ActivityEvent, AuthorBadge, ChatMessage, Platform } from '../shared/types'
 
 const PLATFORMS: Platform[] = ['twitch', 'youtube', 'tiktok']
 
@@ -64,36 +64,70 @@ const SHARED_CHAT_DEMO = [
   }
 ]
 
-const ACTIVITY_DEMO: Array<Pick<ActivityEvent, 'kind' | 'author' | 'text' | 'amount' | 'months' | 'viewers'>> = [
-  { kind: 'sub' as ActivityKind, author: 'MarioPlays', text: 'MarioPlays si è abbonato' },
+const ACTIVITY_DEMO: Array<
+  Pick<ActivityEvent, 'platform' | 'kind' | 'author' | 'text' | 'amount' | 'months' | 'viewers'>
+> = [
+  { platform: 'twitch', kind: 'sub', author: 'MarioPlays', text: 'MarioPlays si è abbonato' },
   {
-    kind: 'resub' as ActivityKind,
+    platform: 'youtube',
+    kind: 'superchat',
+    author: 'AnnaCrea',
+    text: 'AnnaCrea ha inviato 5,00 € con una Super Chat'
+  },
+  {
+    platform: 'tiktok',
+    kind: 'gift',
+    author: 'DarioDance',
+    text: 'DarioDance ha inviato 5 Rose',
+    amount: 5
+  },
+  {
+    platform: 'twitch',
+    kind: 'resub',
     author: 'GiuliaLive',
     text: 'GiuliaLive ha rinnovato l’abbonamento (12 mesi)',
     months: 12
   },
   {
-    kind: 'subgift' as ActivityKind,
+    platform: 'twitch',
+    kind: 'subgift',
     author: 'LucaTTV',
     text: 'LucaTTV ha regalato 5 abbonamenti alla community',
     amount: 5
   },
   {
-    kind: 'raid' as ActivityKind,
+    platform: 'youtube',
+    kind: 'member',
+    author: 'MarcoTube',
+    text: 'MarcoTube è diventato membro'
+  },
+  {
+    platform: 'twitch',
+    kind: 'raid',
     author: 'AnnaCrea',
     text: 'Raid da AnnaCrea con 120 spettatori',
     viewers: 120
   },
   {
-    kind: 'bits' as ActivityKind,
+    platform: 'tiktok',
+    kind: 'subTiktok',
+    author: 'ElenaClip',
+    text: 'ElenaClip si è abbonato (3 mesi)',
+    months: 3
+  },
+  {
+    platform: 'twitch',
+    kind: 'bits',
     author: 'SofiaVlog',
     text: 'SofiaVlog ha inviato 500 bit',
     amount: 500
   },
   {
-    kind: 'subgift' as ActivityKind,
-    author: 'DarioDance',
-    text: 'DarioDance ha regalato un abbonamento a ElenaClip'
+    platform: 'youtube',
+    kind: 'membergift',
+    author: 'SofiaVlog',
+    text: 'SofiaVlog ha regalato 3 abbonamenti alla community',
+    amount: 3
   }
 ]
 
@@ -119,6 +153,7 @@ export class DemoService {
       return
     }
     this.enabled = true
+    this.activityIndex = 0
     this.emitBatch(6)
     // Due esempi subito visibili di chat condivisa Twitch, con le icone dei
     // canali di origine; poi ne arrivano altri a intervalli regolari.
@@ -203,7 +238,7 @@ export class DemoService {
       const seq = this.activityIndex
       this.onActivity({
         id: `demo-activity-${now}-${seq}`,
-        platform: 'twitch',
+        platform: entry.platform,
         kind: entry.kind,
         author: entry.author,
         text: entry.text,

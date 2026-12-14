@@ -9,6 +9,8 @@ import type { ShortcutManager } from './shortcuts'
 import { mapIrcActivity } from './twitch/activity'
 import { applyThirdPartyEmotes, mapIrcMessage } from './twitch/mapper'
 import { fetchTwitchEmotes } from './twitch/emotes'
+import { mapYouTubeActivity } from './youtube/mapper'
+import { mapTikTokGift, mapTikTokSubscribe } from './tiktok/activity'
 import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import type { WindowManager } from './windows'
 
@@ -295,6 +297,92 @@ export async function runSmokeTest(
       activityBits.amount === 500 &&
       activityFollow === null &&
       activityPlane === null
+
+    // Activity feed di YouTube e TikTok: azioni di esempio con la stessa
+    // forma dei dati reali inviati dalle due piattaforme.
+    const sampleUsec = String(Date.now() * 1000)
+    const youtubeSuperChat = mapYouTubeActivity({
+      addChatItemAction: {
+        item: {
+          liveChatPaidMessageRenderer: {
+            id: 'yt-paid-1',
+            timestampUsec: sampleUsec,
+            authorName: 'AnnaCrea',
+            purchaseAmountText: { simpleText: '5,00 €' },
+            message: { runs: [{ text: 'Ciao' }] }
+          }
+        }
+      }
+    })
+    const youtubeMember = mapYouTubeActivity({
+      addChatItemAction: {
+        item: {
+          liveChatMembershipItemRenderer: {
+            id: 'yt-member-1',
+            timestampUsec: sampleUsec,
+            authorName: 'MarcoTube',
+            headerSubtext: { simpleText: 'Membro da 12 mesi' }
+          }
+        }
+      }
+    })
+    const youtubeMemberGift = mapYouTubeActivity({
+      addChatItemAction: {
+        item: {
+          liveChatSponsorshipsGiftPurchaseAnnouncementRenderer: {
+            id: 'yt-gift-1',
+            timestampUsec: sampleUsec,
+            header: {
+              liveChatSponsorshipsHeaderRenderer: {
+                authorName: 'SofiaVlog',
+                primaryText: { simpleText: 'Ha regalato 3 abbonamenti' }
+              }
+            }
+          }
+        }
+      }
+    })
+    const sampleTikTokTime = String(Math.floor(Date.now() / 1000))
+    const tiktokGift = mapTikTokGift({
+      common: { msgId: 'tt-gift-1', createTime: sampleTikTokTime },
+      user: { id: '1', displayId: 'dario', nickname: 'DarioDance' },
+      gift: { name: 'Rosa', diamondCount: 1, type: 0 },
+      repeatCount: 1,
+      repeatEnd: 0
+    })
+    const tiktokCombo = mapTikTokGift({
+      common: { msgId: 'tt-gift-2', createTime: sampleTikTokTime },
+      user: { id: '1', displayId: 'dario', nickname: 'DarioDance' },
+      gift: { name: 'Rosa', diamondCount: 1, type: 1 },
+      repeatCount: 2,
+      repeatEnd: 0
+    })
+    const tiktokGiftEnd = mapTikTokGift({
+      common: { msgId: 'tt-gift-3', createTime: sampleTikTokTime },
+      user: { id: '1', displayId: 'dario', nickname: 'DarioDance' },
+      gift: { name: 'Rosa', diamondCount: 1, type: 1 },
+      repeatCount: 5,
+      repeatEnd: 1
+    })
+    const tiktokSub = mapTikTokSubscribe({
+      common: { msgId: 'tt-sub-1', createTime: sampleTikTokTime },
+      user: { id: '2', displayId: 'elena', nickname: 'ElenaClip' },
+      subMonth: '3'
+    })
+    const activityPlatformsOk =
+      youtubeSuperChat?.kind === 'superchat' &&
+      youtubeSuperChat.platform === 'youtube' &&
+      youtubeSuperChat.text.includes('5,00 €') &&
+      youtubeMember?.kind === 'member' &&
+      youtubeMember.months === 12 &&
+      youtubeMemberGift?.kind === 'membergift' &&
+      youtubeMemberGift.amount === 3 &&
+      tiktokGift?.kind === 'gift' &&
+      tiktokGift.text.includes('Rosa') &&
+      tiktokCombo === null &&
+      tiktokGiftEnd?.amount === 5 &&
+      tiktokSub?.kind === 'subTiktok' &&
+      tiktokSub.months === 3
     const twitchStatus = (await overlay.webContents.executeJavaScript(
       'window.api.getTwitchStatus()'
     )) as { state?: string; channel?: string }
@@ -921,8 +1009,8 @@ export async function runSmokeTest(
       // compare almeno un tipo di evento (la demo li alterna).
       const activityTextDeadline = Date.now() + 6000
       while (
-        !['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit'].some((label) =>
-          activityText.includes(label)
+        !['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit', 'Super Chat', 'Membro'].some(
+          (label) => activityText.includes(label)
         ) &&
         Date.now() < activityTextDeadline
       ) {
@@ -1320,11 +1408,12 @@ export async function runSmokeTest(
         onboardingOk &&
         guideSectionOk &&
         activityParserOk &&
+        activityPlatformsOk &&
         activityWindowCreated &&
         activityItems > 0 &&
         activityText.includes('Feed attività') &&
-        ['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit'].some((label) =>
-          activityText.includes(label)
+        ['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit', 'Super Chat', 'Membro'].some(
+          (label) => activityText.includes(label)
         ) &&
         activityFilterOk &&
         activityMaxOk &&
@@ -1409,6 +1498,16 @@ export async function runSmokeTest(
         bits: activityBits
       },
       activityParserOk,
+      activityPlatforms: {
+        youtubeSuperChat,
+        youtubeMember,
+        youtubeMemberGift,
+        tiktokGift,
+        tiktokCombo,
+        tiktokGiftEnd,
+        tiktokSub
+      },
+      activityPlatformsOk,
       twitchStatus,
       twitchInvalidRejected,
       youtubeStatus,

@@ -21,7 +21,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 3.4 delle modifiche: completata** (aggiornamenti automatici da GitHub Releases con `electron-updater` 6.8.11; repository pubblico `mingheracing/ChatDock`; controllo all'avvio e ogni 4 ore, download in sottofondo senza dati personali, **finestra "Aggiornamento pronto"** con **Riavvia e installa**/**Più tardi**, notifica di Windows in più, installazione silenziosa, pulizia della cache, guida passo passo e spiegazione della firma del codice). Smoke test `ok: true` con `updateOk`; **aggiornamento reale provato tre volte** da GitHub fino alla 0.11.7. Flusso finale **su richiesta**: avviso **Aggiornamento disponibile** con **Installa**/**Non ora**, download solo dopo il "sì".
 - **Ondata 3.3 delle modifiche: completata** (guida al primo avvio in 7 passaggi: benvenuto, Twitch, YouTube, TikTok, demo, posizione e scorciatoie, riepilogo; ogni passaggio saltabile, riapertura da **Impostazioni › Generali** e dalla tray, flag `onboardingDone`). Smoke test `ok: true` con `onboardingOk` e `guideSectionOk`; screenshot `%TEMP%\streamchat-smoke-onboarding*.png`.
 - **Ondata 3.5 delle modifiche: completata** (impostazioni minimali: via **Come funziona** e le descrizioni ridondanti, un solo pulsante **Connetti**/**Scollega** per piattaforma, YouTube su una riga, **Messaggi sempre visibili** e **Eventi sempre visibili** con durata 0, via l'avviso "Il canale non è in diretta"). Smoke test `ok: true` con `neverExpires`; installer `ChatDock-0.12.2-Setup.exe`.
-- Versione attuale: **0.12.2** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5).
+- **Ondata 3.6 delle modifiche: completata** (feed attività anche per YouTube e TikTok: Super Chat, Super Sticker, nuovi membri e abbonamenti regalati da YouTube; regali e abbonamenti Super Fan da TikTok; eventi raggruppati per piattaforma nelle impostazioni). Smoke test `ok: true` con `activityPlatformsOk`; installer `ChatDock-0.13.0-Setup.exe`.
+- Versione attuale: **0.13.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5 + Ondata 3.6).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -42,7 +43,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **TikTok:** API non ufficiale, ESM-only; usare `TikTokLiveConnection`, `WebcastEvent`, `ControlEvent`, `UserOfflineError`; i dati chat sono il proto v3 grezzo (`data.content`, `data.user.displayId`, `data.common.createTime`, `data.common.msgId`).
 - **Sicurezza:** nessun token salvato; `contextIsolation: true`; `sandbox: true`; `nodeIntegration: false`; nessuna telemetria e nessun server proprio.
 - **Overlay multipli:** tre slot fissi (`overlays` in configurazione) con id 1–3. Ogni slot ha le piattaforme assegnate, la modalità (`transparent`/`window`), posizione e dimensione, e l'aspetto (opacità, testo, durata). Una piattaforma sta in un solo overlay; tutte le piattaforme sono sempre assegnate (predefinito: Overlay 1). Gli overlay senza piattaforme non hanno finestra e vengono distrutti. `Ctrl+Alt+E` cambia modalità a tutti; `Ctrl+Alt+1/2/3` mostra/nasconde un singolo overlay.
-- **Feed attività:** finestra separata da `overlays`, controllata da `activity` in configurazione (`enabled`, `mode`, `bounds`, `appearance`, `maxEvents`, `events`). Mostra eventi **Twitch** (`sub`, `resub`, `subgift`, `raid`, `bits`), non assegnabile alle chat. Modalità trasparente/finestra nera, click-through, posizione e aspetto propri; `Ctrl+Alt+A` e voce nella tray; `Ctrl+Alt+E` cambia modalità anche al feed. YouTube e TikTok non espongono questi eventi; i follow non arrivano con la connessione anonima.
+- **Feed attività:** finestra separata da `overlays`, controllata da `activity` in configurazione (`enabled`, `mode`, `bounds`, `appearance`, `maxEvents`, `events`). Gli eventi arrivano da tutte le piattaforme: Twitch (`sub`, `resub`, `subgift`, `raid`, `bits`), YouTube (`superchat`, `member`, `membergift`) e TikTok (`gift`, `subTiktok`). Non è assegnabile alle chat. Modalità trasparente/finestra nera, click-through, posizione e aspetto propri; `Ctrl+Alt+A` e voce nella tray; `Ctrl+Alt+E` cambia modalità anche al feed. I follow non arrivano con la connessione anonima di Twitch.
 - **Eventi Twitch:** gli `USERNOTICE` arrivano davvero anche con l'utente anonimo `justinfan` (sub, resub, subgift, submysterygift, raid); i bit arrivano nei `PRIVMSG` con il tag `bits`. Gli eventi sono rari: i test automatici usano righe IRC di esempio.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
@@ -181,8 +182,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Scorciatoia e tray:** azione `activity` = `Control+Alt+A`; voce **Feed attività** con spunta, attiva solo se il feed è acceso.
 - **IPC/preload:** `activity:set-enabled`, `activity:update-settings`, `activity:set-mode`, `activity:get-bounds`, `activity:set-bounds`, `activity:reset-position`, `activity:toggle`, `activity:is-visible`, `activity:get-recent`; eventi `activity:event` e `activity:clear`. Validazione di `maxEvents` 1–10, dei tipi e dell'aspetto.
 - **Renderer:** `ActivityApp.tsx` legge `?window=activity`, filtra gli eventi per tipo e scadenza, mostra al massimo `maxEvents` (1–10), icone per tipo (stella, rinnovo, regalo, raid, bit), orario e logo Twitch; in modalità finestra ha intestazione, occhio, ingranaggio, X, toolbar con testo ± e otto maniglie. `main.tsx` instrada le tre finestre.
-- **Impostazioni:** scheda **Feed attività** con interruttore generale, cinque interruttori di tipo, **Finestra nera**, mostra/nascondi, ripristina posizione, massimo eventi, opacità, testo 12–56 px, durata 5–120 s e ripristina aspetto. I cursori dell'aspetto sono rallentati di 160 ms come quelli delle chat.
-- **Demo:** `DemoService` riceve `onActivity`; all'avvio emette subito `sub`, `resub`, `subgift`, poi uno ogni 5 tick (circa 12–19 s) con raid e bit. Attivando o disattivando la demo il feed viene svuotato, come per i messaggi finti.
+- **Impostazioni:** scheda **Feed attività** con interruttore generale, interruttori di tipo raggruppati in **Twitch**, **YouTube** e **TikTok**, **Finestra nera**, mostra/nascondi, ripristina posizione, massimo eventi, opacità, testo 12–56 px, durata 5–120 s e ripristina aspetto. I cursori dell'aspetto sono rallentati di 160 ms come quelli delle chat.
+- **Demo:** `DemoService` riceve `onActivity`; all'avvio emette subito tre eventi, uno per piattaforma (`sub` Twitch, `superchat` YouTube, `gift` TikTok), poi uno ogni 5 tick (circa 12–19 s) alternando tutti i tipi. Attivando o disattivando la demo il feed viene svuotato, come per i messaggi finti.
 - **Smoke test aggiunti:** `activityParserOk` (sub, resub 12 mesi, regalo 5, raid 120 spettatori, bit 500; follow e messaggi normali scartati); `activityWindowCreated`, `activityItems` (3 eventi demo), `activityFilterOk` (spegnendo i sub spariscono solo quelli), `activityMaxOk` (2 con impostazione a 2), `activityWindowModeOk` (alfa 255, click-through false), `activityTransparentOk` (click-through true), `activityHiddenByShortcut`/`activityShownByShortcut` con `Ctrl+Alt+A` reale, `activityWindowRemoved`. Testi impostazioni con **Feed attività**. Screenshot `%TEMP%\streamchat-smoke-activity.png`.
 - **Verifica reale degli eventi:** su `kaicenat` osservati `sub` e `resub` reali con l'utente anonimo; bit nei `PRIVMSG`; raid e regali sullo stesso canale `USERNOTICE`; follow assenti.
 - **Documentazione:** `docs/ONDATA-2-2-ACTIVITY-FEED.md`.
@@ -279,6 +280,17 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Release:** `v0.12.1` pubblicata su GitHub con installer e `latest.yml`; `releases/latest/download/latest.yml` restituisce `version: 0.12.1` con la SHA-512 dell'installer locale.
 - **Rifinitura 3.5.1 (versione 0.12.2):** rimossi `OFFLINE_MESSAGE` da `src/main/youtube/reader.ts`, `src/main/youtube/service.ts` e `src/main/tiktok/service.ts`; `message` resta `null` e sotto il campo non compare più l'avviso "Il canale non è in diretta". Installer `ChatDock-0.12.2-Setup.exe` installato, smoke test `ok: true`, release `v0.12.2`.
 
+## Implementazione Ondata 3.6 (versione 0.13.0)
+
+- **Tipi di evento:** `ActivityKind` aggiunge `superchat`, `member`, `membergift` (YouTube) e `gift`, `subTiktok` (TikTok). `ACTIVITY_KIND_VALUES` e `DEFAULT_ACTIVITY.events` in `config.ts` li accendono per predefinito; le configurazioni esistenti li ricevono senza perdere le scelte già fatte. `ACTIVITY_KIND_META` e `ACTIVITY_KIND_GROUPS` (Twitch, YouTube, TikTok) in `src/shared/constants.ts`.
+- **YouTube:** `mapYouTubeActivity` in `src/main/youtube/mapper.ts` converte `liveChatPaidMessageRenderer` (Super Chat), `liveChatPaidStickerRenderer` (Super Sticker), `liveChatMembershipItemRenderer` (nuovo membro o mesi) e `liveChatSponsorshipsGiftPurchaseAnnouncementRenderer` (abbonamenti regalati, quantità dal testo). `YouTubeReaderHandlers.onActivity` inoltra al servizio; `YouTubeChannelReader` lo passa a ogni lettore di diretta; i messaggi della prima pagina più vecchi di 2 minuti vengono scartati anche per gli eventi. `YouTubeServiceHandlers.onActivity` arriva a `index.ts`.
+- **TikTok:** nuovo `src/main/tiktok/activity.ts` con `mapTikTokGift` (nome del regalo, quantità, `repeatEnd` per non mostrare ogni passo di un regalo a striscia) e `mapTikTokSubscribe` (mesi da `subMonth`). `TikTokService` ascolta `WebcastEvent.GIFT` e `WebcastEvent.SUB_NOTIFY` con gli stessi controlli di generazione e stato della chat.
+- **Interfaccia:** `ActivityApp` usa l'icona giusta per ogni tipo (comprese due nuove, `CoinIcon` e `UserPlusIcon`), il logo e il colore della piattaforma dell'evento (`--platform-color`) e la pillola **Tutte le piattaforme**; le impostazioni mostrano gli interruttori raggruppati per piattaforma con l'etichetta di gruppo.
+- **Demo:** tre eventi subito (Twitch, YouTube, TikTok), poi uno ogni 5 tick alternando gli otto tipi; `activityIndex` riparte da zero quando si riattiva la demo.
+- **Smoke test aggiunti:** `activityPlatformsOk` (Super Chat con importo, membro 12 mesi, regalo 3 abbonamenti, regalo TikTok con nome, combo scartata, combo finale 5, abbonamento TikTok 3 mesi) e `activityPlatforms` nel risultato; i testi attesi dell'activity includono **Super Chat** e **Membro**.
+- **Documentazione:** `docs/ONDATA-3-6-FEED-ATTIVITA.md`; README e AGENTS aggiornati.
+- **Prova visiva:** `%TEMP%\opencode\activity-platforms.png` (tre eventi, uno per piattaforma, con i loghi colorati) e `%TEMP%\opencode\activity-settings.png` (gruppi **TWITCH**, **YOUTUBE**, **TIKTOK**).
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -310,7 +322,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 10. **Ondata 2.2 delle modifiche (activity feed)** — completata e approvata: finestra separata con sub, rinnovi, regali, raid e bit Twitch, `Ctrl+Alt+A`, scheda impostazioni, demo e test automatici.
 11. **Ondata 3 di MODIFICHE.md** — completata: 3.1 nome/logo, 3.2 grafica con barra laterale (compresa la rifinitura 3.2.1), 3.4 aggiornamenti da Internet e 3.3 onboarding.
 12. **Ondata 3.5 delle modifiche** — completata: impostazioni minimali, un pulsante per collegamento, YouTube a una riga, messaggi ed eventi che non scompaiono.
-13. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
+13. **Ondata 3.6 delle modifiche** — completata: feed attività anche per YouTube (Super Chat, Super Sticker, membri, abbonamenti regalati) e TikTok (regali, abbonamenti Super Fan), raggruppato per piattaforma.
+14. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
 
 ## Regole di lavoro
 
@@ -334,7 +347,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/ChatDock-0.12.2-Setup.exe` e `release/latest.yml`.
+- `dist`: crea `release/ChatDock-0.13.0-Setup.exe` e `release/latest.yml`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -348,7 +361,7 @@ npm.cmd run dist
 - **TikTok:** API non ufficiale, dipendenza da Euler Stream, possibile rottura o cambio di limiti.
 - **TikTok:** la chat esiste solo durante una diretta; solo testo, senza emote personalizzate; un solo canale alla volta.
 - **Overlay multipli:** ogni piattaforma può stare in un solo overlay alla volta (niente duplicati) e gli overlay disponibili sono 3.
-- **Feed attività:** solo Twitch; YouTube e TikTok non espongono sub, regali, raid e bit con il solo nome del canale e i follow non arrivano via IRC. Gli eventi restano solo in memoria e il feed è una finestra separata, non uno slot delle chat.
+- **Feed attività:** gli eventi arrivano solo durante una diretta. YouTube espone Super Chat, Super Sticker, membri e abbonamenti regalati; TikTok regali e abbonamenti Super Fan; i follow non arrivano via IRC. Gli eventi restano solo in memoria e il feed è una finestra separata, non uno slot delle chat.
 - **Giochi:** overlay non garantito su fullscreen esclusivo o giochi con anti-cheat.
 - **Aggiornamenti:** solo nell'app installata, con repository GitHub pubblico e versione crescente; download completo (~119 MB); senza Internet il controllo fallisce senza bloccare l'app.
 - **Aggiornamenti:** le notifiche di Windows possono essere disattivate sul PC; per questo l'avviso principale è la finestra dell'app **Aggiornamento disponibile**, che si vede sempre.
@@ -358,8 +371,6 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Ondata 3.5 completata e approvata: impostazioni minimali, un solo pulsante Connetti/Scollega, YouTube su una riga, messaggi che non scompaiono e via l'avviso "Il canale non è in diretta".** Rifinitura 3.5.1 pubblicata come **0.12.2**.
-
-**Prossima ondata:** **feed attività anche per YouTube e TikTok** (Super Chat/abbonamenti per YouTube, regali/abbonamenti per TikTok), con la stessa finestra e gli stessi interruttori per tipo.
+**Ondata 3.6 completata: feed attività anche per YouTube (Super Chat, Super Sticker, nuovi membri, abbonamenti regalati) e TikTok (regali, abbonamenti Super Fan), con gli eventi raggruppati per piattaforma.** Installer **0.13.0** pronto per la prova dell'utente.
 
 **Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
