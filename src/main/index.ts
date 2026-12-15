@@ -2,6 +2,12 @@ import { app, Menu, nativeImage, Notification } from 'electron'
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_ID, APP_NAME, IPC, LEGACY_APP_NAMES } from '../shared/constants'
+import {
+  DEFAULT_SHORTCUTS,
+  SHORTCUT_ACTIONS,
+  SHORTCUT_LABELS,
+  normalizeAccelerator
+} from '../shared/shortcuts'
 import type {
   ActivityEvent,
   ActivitySettingsPatch,
@@ -10,6 +16,9 @@ import type {
   OverlayMode,
   Platform,
   SettingsChangedPayload,
+  ShortcutAction,
+  ShortcutMap,
+  ShortcutsStatus,
   TikTokStatus,
   TwitchStatus,
   UpdateState,
@@ -133,7 +142,7 @@ if (!gotSingleInstanceLock) {
     const payload: SettingsChangedPayload = {
       settings: config.get(),
       overlayStates: windows.getOverlayStates(),
-      activityVisible: windows.isActivityVisible(),
+      activityStates: windows.getActivityStates(),
       shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus(),
       twitch: twitch?.getStatus() ?? fallbackTwitchStatus(),
       youtube: youtube?.getStatus() ?? fallbackYouTubeStatus(),
@@ -171,17 +180,17 @@ if (!gotSingleInstanceLock) {
       return
     }
     if (activityStore.add(event)) {
-      windows.sendToActivity(IPC.activityEvent, event)
+      windows.sendToActivities(IPC.activityEvent, event)
     }
   }
 
-  /** Svuota il feed e avvisa la finestra dell'activity. */
+  /** Svuota il feed e avvisa tutte le finestre del feed. */
   const clearActivity = (): void => {
     if (!activityStore || !windows) {
       return
     }
     activityStore.clear()
-    windows.sendToActivity(IPC.activityClear)
+    windows.sendToActivities(IPC.activityClear)
     notifySettingsChanged()
   }
 
@@ -367,7 +376,7 @@ if (!gotSingleInstanceLock) {
       throw new Error('Applicazione non ancora pronta.')
     }
     const settings = config.setActivityEnabled(enabled)
-    windows.syncActivity()
+    windows.syncActivities()
     if (enabled) {
       windows.showActivity()
     } else {
@@ -378,42 +387,97 @@ if (!gotSingleInstanceLock) {
     return settings
   }
 
-  const updateActivitySettings = (patch: ActivitySettingsPatch): AppSettings => {
+  const setActivityPlatform = (platform: Platform, activityId: number): AppSettings => {
+    if (!config || !windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = config.setActivityPlatform(platform, activityId)
+    windows.syncActivities()
+    notifySettingsChanged()
+    tray?.refresh()
+    return settings
+  }
+
+  const updateActivitySettings = (
+    activityId: number,
+    patch: ActivitySettingsPatch
+  ): AppSettings => {
     if (!config) {
       throw new Error('Applicazione non ancora pronta.')
     }
-    const settings = config.updateActivity(patch)
+    const settings = config.updateActivity(activityId, patch)
     notifySettingsChanged()
     return settings
   }
 
-  const setActivityMode = (mode: OverlayMode): AppSettings => {
+  const setActivityMode = (activityId: number, mode: OverlayMode): AppSettings => {
     if (!windows) {
       throw new Error('Applicazione non ancora pronta.')
     }
-    const settings = windows.setActivityMode(mode)
+    const settings = windows.setActivityMode(activityId, mode)
     notifySettingsChanged()
     tray?.refresh()
     return settings
   }
 
-  const resetActivityPosition = (): AppSettings => {
+  const resetActivityPosition = (activityId: number): AppSettings => {
     if (!windows) {
       throw new Error('Applicazione non ancora pronta.')
     }
-    const settings = windows.resetActivityPosition()
+    const settings = windows.resetActivityPosition(activityId)
     notifySettingsChanged()
     return settings
   }
 
-  const toggleActivity = (): boolean => {
+  const toggleActivity = (activityId?: number): boolean => {
     if (!windows) {
       throw new Error('Applicazione non ancora pronta.')
     }
-    const visible = windows.toggleActivity()
+    const visible = windows.toggleActivity(activityId)
     notifySettingsChanged()
     tray?.refresh()
     return visible
+  }
+
+  const setShortcut = (action: ShortcutAction, accelerator: string): ShortcutsStatus => {
+    if (!shortcuts || !config) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const normalized = normalizeAccelerator(accelerator)
+    if (!normalized) {
+      throw new Error('Scorciatoia non valida: tieni premuto almeno Ctrl, Alt o Shift e premi un tasto.')
+    }
+    const current = shortcuts.getAccelerators()
+    for (const other of SHORTCUT_ACTIONS) {
+      if (other === action) {
+        continue
+      }
+      if (current[other].toLowerCase() === normalized.toLowerCase()) {
+        throw new Error(`Questa combinazione è già usata per “${SHORTCUT_LABELS[other]}”.`)
+      }
+    }
+
+    const next: ShortcutMap = { ...current, [action]: normalized }
+    const status = shortcuts.apply(next)
+    if (!status[action].registered) {
+      shortcuts.apply(current)
+      throw new Error(
+        'La combinazione non è disponibile: forse è usata da un altro programma. Provane un’altra.'
+      )
+    }
+    config.update({ shortcuts: next })
+    notifySettingsChanged()
+    return status
+  }
+
+  const resetShortcuts = (): ShortcutsStatus => {
+    if (!shortcuts || !config) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const status = shortcuts.apply(DEFAULT_SHORTCUTS)
+    config.update({ shortcuts: { ...DEFAULT_SHORTCUTS } })
+    notifySettingsChanged()
+    return status
   }
 
   const setExcludeFromCapture = (enabled: boolean): AppSettings => {
@@ -432,6 +496,15 @@ if (!gotSingleInstanceLock) {
       throw new Error('Applicazione non ancora pronta.')
     }
     const settings = config.update({ twitchSharedChatIcons: enabled })
+    notifySettingsChanged()
+    return settings
+  }
+
+  const setStartTransparent = (enabled: boolean): AppSettings => {
+    if (!config) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const settings = config.update({ startTransparent: enabled })
     notifySettingsChanged()
     return settings
   }
@@ -502,7 +575,13 @@ if (!gotSingleInstanceLock) {
       config = new ConfigStore()
       chatStore = new ChatStore()
       activityStore = new ActivityStore()
-      windows = new WindowManager(config, () => notifySettingsChanged())
+      windows = new WindowManager(
+        config,
+        () => notifySettingsChanged(),
+        // Chiusura del popup di aggiornamento: se l'app era ferma in attesa
+        // all'avvio, prosegue con overlay e connessioni.
+        () => finishStartup()
+      )
       updater = new UpdateManager((state) => {
         windows.sendToAll(IPC.updateState, state)
         const key = `${state.phase}:${state.version ?? ''}`
@@ -648,7 +727,7 @@ if (!gotSingleInstanceLock) {
         openSettings: () => {
           windows.openSettings()
         }
-      })
+      }, config.get().shortcuts)
       shortcuts.register()
 
       tray = new TrayController({
@@ -670,9 +749,14 @@ if (!gotSingleInstanceLock) {
           tray?.refresh()
         },
         isActivityEnabled: () => config.get().activity.enabled,
-        isActivityVisible: () => windows.isActivityVisible(),
-        toggleActivity: () => {
-          toggleActivity()
+        activities: () =>
+          config.get().activity.activities.map((slot) => ({
+            id: slot.id,
+            platforms: slot.platforms,
+            visible: windows.isActivityVisible(slot.id)
+          })),
+        toggleActivity: (id) => {
+          toggleActivity(id)
         },
         isDemoMode: () => config.get().demoMode,
         setDemoMode: (enabled) => {
@@ -682,6 +766,8 @@ if (!gotSingleInstanceLock) {
         setExcludeFromCapture: (enabled) => {
           setExcludeFromCapture(enabled)
         },
+        shortcut: (action) =>
+          shortcuts?.getAccelerators()[action] ?? DEFAULT_SHORTCUTS[action],
         openSettings: (section) => {
           windows.openSettings(section)
         },
@@ -712,11 +798,13 @@ if (!gotSingleInstanceLock) {
         setDemoMode,
         setExcludeFromCapture,
         setTwitchSharedChatIcons,
+        setStartTransparent,
         setPlatformOverlay,
         setOverlayMode,
         updateAppearance,
         resetOverlayPosition,
         setActivityEnabled,
+        setActivityPlatform,
         updateActivitySettings,
         setActivityMode,
         resetActivityPosition,
@@ -744,30 +832,86 @@ if (!gotSingleInstanceLock) {
           windows.closeOnboarding()
           tray?.refresh()
         },
+        setShortcut,
+        resetShortcuts,
         notifySettingsChanged,
         quit
       })
 
-      windows.syncOverlays()
-      windows.syncActivity()
+      // La tray c'è subito: permette di uscire anche mentre l'app controlla
+      // gli aggiornamenti prima di mostrare overlay e impostazioni.
       tray.create()
       updater.start()
 
-      if (config.get().demoMode) {
-        demo.start()
+      let startupDone = false
+
+      /**
+       * Mostra le finestre e avvia le connessioni. Viene chiamato subito se
+       * non ci sono aggiornamenti, oppure dopo la risposta al popup.
+       */
+      function finishStartup(): void {
+        if (startupDone) {
+          return
+        }
+        startupDone = true
+
+        if (config.get().startTransparent) {
+          config.applyStartupTransparency()
+        }
+        windows.syncOverlays()
+        windows.syncActivities()
+        tray?.refresh()
+
+        if (config.get().demoMode) {
+          demo.start()
+        }
+
+        if (process.env.SMOKE_TEST !== '1') {
+          void twitch?.start()
+          void youtube?.start()
+          void tiktok?.start()
+          // Prima volta: guida in pochi passaggi, dopo che l'overlay si è aperto.
+          if (!config.get().onboardingDone) {
+            setTimeout(() => windows?.showOnboarding(), 1200)
+          }
+        }
+
+        void runSmokeTest(windows, shortcuts, config)
       }
 
-      if (process.env.SMOKE_TEST !== '1') {
-        void twitch.start()
-        void youtube.start()
-        void tiktok.start()
-        // Prima volta: guida in pochi passaggi, dopo che l'overlay si è aperto.
-        if (!config.get().onboardingDone) {
-          setTimeout(() => windows?.showOnboarding(), 1200)
+      /**
+       * Controllo degli aggiornamenti all'apertura: se c'è una versione nuova
+       * compare un popup al centro e l'app aspetta la risposta; altrimenti
+       * prosegue subito. Dopo 6 secondi si prosegue comunque, così una rete
+       * lenta non blocca l'avvio.
+       */
+      const startupUpdate = async (): Promise<void> => {
+        let revealed = false
+        const revealTimer = setTimeout(() => {
+          revealed = true
+          windows.showUpdatePrompt()
+        }, 500)
+
+        const state = await updater.checkAtStartup(6000)
+        clearTimeout(revealTimer)
+
+        if (state.phase === 'available' && state.version) {
+          if (!revealed) {
+            windows.showUpdatePrompt()
+          }
+          // `finishStartup` parte quando l'utente sceglie "Non ora" o chiude
+          // il popup; con "Installa" l'app si chiude e riparte aggiornata.
+          return
+        }
+
+        if (windows.hasUpdatePrompt()) {
+          windows.hideUpdatePrompt()
+        } else {
+          finishStartup()
         }
       }
 
-      void runSmokeTest(windows, shortcuts)
+      void startupUpdate()
     })
     .catch((error) => {
       console.error('Avvio dell’app fallito.', error)

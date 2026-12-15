@@ -147,16 +147,35 @@ export interface ActivityEvent {
   timestamp: number
 }
 
-/** Impostazioni dell'activity feed, indipendenti dalle finestre della chat. */
-export interface ActivitySettings {
-  enabled: boolean
+/** Una finestra del feed attività. Le piattaforme sono divise tra le finestre. */
+export interface ActivitySlot {
+  /** Numero della finestra: 1, 2 oppure 3. */
+  id: number
+  /** Piattaforme di cui mostrare gli eventi in questa finestra. */
+  platforms: Platform[]
+  /** Modalità scelta per questa finestra, ricordata al riavvio. */
   mode: OverlayMode
+  /** Posizione e dimensione scelte per questa finestra. */
   bounds: OverlayBounds
+  /** Opacità, testo e durata degli eventi di questa finestra. */
   appearance: OverlayAppearance
   /** Quanti eventi restano visibili insieme, da 1 a 10. */
   maxEvents: number
-  /** Tipi di evento da mostrare. */
+  /** Tipi di evento da mostrare in questa finestra. */
   events: Record<ActivityKind, boolean>
+}
+
+/** Impostazioni del feed attività: acceso/spento e fino a tre finestre. */
+export interface ActivitySettings {
+  enabled: boolean
+  /** Le tre finestre disponibili; quelle senza piattaforme non vengono create. */
+  activities: ActivitySlot[]
+}
+
+/** Stato momentaneo di una finestra del feed: se in questo momento è visibile. */
+export interface ActivityRuntimeState {
+  id: number
+  visible: boolean
 }
 
 export interface ActivitySettingsPatch {
@@ -175,10 +194,14 @@ export interface AppSettings {
   language: AppLanguage
   /** Mostra la foto del canale di origine nei messaggi della chat condivisa Twitch. */
   twitchSharedChatIcons: boolean
+  /** All'avvio chat e feed partono in modalità trasparente, senza finestra nera. */
+  startTransparent: boolean
   /** Le tre finestre disponibili; quelle senza piattaforme non vengono create. */
   overlays: OverlaySlot[]
-  /** Activity feed separato: eventi di Twitch, con finestra e stile propri. */
+  /** Feed attività separato: eventi di Twitch, YouTube e TikTok in più finestre. */
   activity: ActivitySettings
+  /** Scorciatoie globali scelte dall'utente, per azione. */
+  shortcuts: ShortcutMap
   /** Canale Twitch di cui leggere la chat pubblica, senza login. */
   twitchChannel: string
   /** Canali e/o link di dirette YouTube, separati da una riga nuova. */
@@ -236,6 +259,9 @@ export type ShortcutAction =
   | 'overlay3'
   | 'activity'
 
+/** Acceleratore scelto per ogni scorciatoia, per esempio "Control+Alt+H". */
+export type ShortcutMap = Record<ShortcutAction, string>
+
 export interface ShortcutInfo {
   action: ShortcutAction
   accelerator: string
@@ -247,7 +273,7 @@ export type ShortcutsStatus = Record<ShortcutAction, ShortcutInfo>
 export interface SettingsChangedPayload {
   settings: AppSettings
   overlayStates: OverlayRuntimeState[]
-  activityVisible: boolean
+  activityStates: ActivityRuntimeState[]
   shortcuts: ShortcutsStatus
   twitch: TwitchStatus
   youtube: YouTubeStatus
@@ -262,6 +288,7 @@ export interface ChatApi {
   setStartWithWindows: (enabled: boolean) => Promise<AppSettings>
   setExcludeFromCapture: (enabled: boolean) => Promise<AppSettings>
   setTwitchSharedChatIcons: (enabled: boolean) => Promise<AppSettings>
+  setStartTransparent: (enabled: boolean) => Promise<AppSettings>
   setTheme: (theme: AppTheme) => Promise<AppSettings>
   setLanguage: (language: AppLanguage) => Promise<AppSettings>
   /** Sposta una piattaforma in un altro overlay (1, 2 o 3). */
@@ -271,18 +298,25 @@ export interface ChatApi {
   setOverlayMode: (overlayId: number, mode: OverlayMode) => Promise<AppSettings>
   getOverlayBounds: (overlayId: number) => Promise<OverlayBounds>
   setOverlayBounds: (overlayId: number, bounds: OverlayBounds) => Promise<OverlayBounds>
-  /** Attiva o spegne l'activity feed. */
+  /** Attiva o spegne il feed attività. */
   setActivityEnabled: (enabled: boolean) => Promise<AppSettings>
-  /** Cambia eventi mostrati, massimo eventi e aspetto del feed. */
-  updateActivitySettings: (patch: ActivitySettingsPatch) => Promise<AppSettings>
-  setActivityMode: (mode: OverlayMode) => Promise<AppSettings>
-  getActivityBounds: () => Promise<OverlayBounds>
-  setActivityBounds: (bounds: OverlayBounds) => Promise<OverlayBounds>
-  resetActivityPosition: () => Promise<AppSettings>
-  toggleActivity: () => Promise<boolean>
-  isActivityVisible: () => Promise<boolean>
+  /** Sposta una piattaforma in un'altra finestra del feed (1, 2 o 3). */
+  setActivityPlatform: (platform: Platform, activityId: number) => Promise<AppSettings>
+  /** Cambia eventi mostrati, massimo eventi e aspetto di una finestra del feed. */
+  updateActivitySettings: (activityId: number, patch: ActivitySettingsPatch) => Promise<AppSettings>
+  setActivityMode: (activityId: number, mode: OverlayMode) => Promise<AppSettings>
+  getActivityStates: () => Promise<ActivityRuntimeState[]>
+  getActivityBounds: (activityId: number) => Promise<OverlayBounds>
+  setActivityBounds: (activityId: number, bounds: OverlayBounds) => Promise<OverlayBounds>
+  resetActivityPosition: (activityId: number) => Promise<AppSettings>
+  toggleActivity: (activityId?: number) => Promise<boolean>
+  isActivityVisible: (activityId?: number) => Promise<boolean>
   getRecentActivity: () => Promise<ActivityEvent[]>
   getShortcuts: () => Promise<ShortcutsStatus>
+  /** Cambia una scorciatoia; restituisce lo stato aggiornato. */
+  setShortcut: (action: ShortcutAction, accelerator: string) => Promise<ShortcutsStatus>
+  /** Riporta tutte le scorciatoie ai valori predefiniti. */
+  resetShortcuts: () => Promise<ShortcutsStatus>
   getTwitchStatus: () => Promise<TwitchStatus>
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>

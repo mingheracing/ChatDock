@@ -1,10 +1,17 @@
 import { Menu, Tray, nativeImage } from 'electron'
 import type { MenuItemConstructorOptions } from 'electron'
 import { APP_FULL_NAME, PLATFORM_META } from '../shared/constants'
-import type { Platform } from '../shared/types'
+import { formatAccelerator } from '../shared/shortcuts'
+import type { Platform, ShortcutAction } from '../shared/types'
 import { resourcePath } from './paths'
 
 export interface TrayOverlayInfo {
+  id: number
+  platforms: Platform[]
+  visible: boolean
+}
+
+export interface TrayActivityInfo {
   id: number
   platforms: Platform[]
   visible: boolean
@@ -15,13 +22,14 @@ export interface TrayActions {
   toggleOverlay: (id?: number) => void
   isWindowMode: () => boolean
   toggleAllOverlayModes: () => void
+  activities: () => TrayActivityInfo[]
   isActivityEnabled: () => boolean
-  isActivityVisible: () => boolean
-  toggleActivity: () => void
+  toggleActivity: (id?: number) => void
   isDemoMode: () => boolean
   setDemoMode: (enabled: boolean) => void
   isExcludeFromCapture: () => boolean
   setExcludeFromCapture: (enabled: boolean) => void
+  shortcut: (action: ShortcutAction) => string
   openSettings: (section?: string) => void
   openOnboarding: () => void
   showUpdatePrompt: () => void
@@ -53,6 +61,9 @@ export class TrayController {
       return
     }
 
+    const hint = (action: ShortcutAction): string =>
+      `  (${formatAccelerator(this.actions.shortcut(action))})`
+
     const overlayItems: MenuItemConstructorOptions[] = this.actions
       .overlays()
       .filter((overlay) => overlay.platforms.length > 0)
@@ -65,6 +76,18 @@ export class TrayController {
         click: () => this.actions.toggleOverlay(overlay.id)
       }))
 
+    const activityItems: MenuItemConstructorOptions[] = this.actions
+      .activities()
+      .filter((activity) => activity.platforms.length > 0)
+      .map((activity) => ({
+        label: `Feed attività ${activity.id} · ${activity.platforms
+          .map((platform) => PLATFORM_META[platform].label)
+          .join(' + ')}`,
+        type: 'checkbox',
+        checked: activity.visible,
+        click: () => this.actions.toggleActivity(activity.id)
+      }))
+
     const pendingUpdate = this.actions.pendingUpdateVersion()
     this.tray.setToolTip(
       pendingUpdate
@@ -74,7 +97,7 @@ export class TrayController {
 
     const menu = Menu.buildFromTemplate([
       {
-        label: 'Mostra/Nascondi tutti gli overlay  (Ctrl+Alt+H)',
+        label: `Mostra/Nascondi tutti gli overlay${hint('toggleOverlay')}`,
         click: () => this.actions.toggleOverlay()
       },
       ...(pendingUpdate
@@ -91,18 +114,21 @@ export class TrayController {
         : []),
       { type: 'separator' },
       {
-        label: 'Finestra nera (tutto)  (Ctrl+Alt+E)',
+        label: `Finestra nera (tutto)${hint('editMode')}`,
         type: 'checkbox',
         checked: this.actions.isWindowMode(),
         click: () => this.actions.toggleAllOverlayModes()
       },
       {
-        label: 'Feed attività  (Ctrl+Alt+A)',
+        label: `Feed attività${hint('activity')}`,
         type: 'checkbox',
-        checked: this.actions.isActivityEnabled() && this.actions.isActivityVisible(),
+        checked: this.actions.activities().some((activity) => activity.visible),
         enabled: this.actions.isActivityEnabled(),
         click: () => this.actions.toggleActivity()
       },
+      ...(this.actions.isActivityEnabled() && activityItems.length > 0
+        ? activityItems
+        : []),
       {
         label: 'Nascondi dalla cattura schermo',
         type: 'checkbox',
@@ -117,7 +143,7 @@ export class TrayController {
       },
       { type: 'separator' },
       {
-        label: 'Impostazioni…  (Ctrl+Alt+S)',
+        label: `Impostazioni…${hint('openSettings')}`,
         click: () => this.actions.openSettings()
       },
       {

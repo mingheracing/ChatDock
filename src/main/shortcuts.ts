@@ -1,5 +1,6 @@
 import { globalShortcut } from 'electron'
-import type { ShortcutAction, ShortcutsStatus } from '../shared/types'
+import { DEFAULT_SHORTCUTS, SHORTCUT_ACTIONS } from '../shared/shortcuts'
+import type { ShortcutAction, ShortcutMap, ShortcutsStatus } from '../shared/types'
 
 export interface ShortcutActions {
   /** Rende tutti gli overlay neri oppure trasparenti. */
@@ -8,33 +9,29 @@ export interface ShortcutActions {
   toggleOverlay: () => void
   /** Mostra o nasconde un singolo overlay (1, 2 o 3). */
   toggleOverlayById: (id: number) => void
-  /** Mostra o nasconde l'activity feed. */
+  /** Mostra o nasconde il feed attività. */
   toggleActivity: () => void
   openSettings: () => void
 }
 
-const ACCELERATORS: Record<ShortcutAction, string> = {
-  editMode: 'Control+Alt+E',
-  toggleOverlay: 'Control+Alt+H',
-  openSettings: 'Control+Alt+S',
-  overlay1: 'Control+Alt+1',
-  overlay2: 'Control+Alt+2',
-  overlay3: 'Control+Alt+3',
-  activity: 'Control+Alt+A'
-}
-
 export function emptyShortcutsStatus(): ShortcutsStatus {
   const status = {} as ShortcutsStatus
-  for (const action of Object.keys(ACCELERATORS) as ShortcutAction[]) {
-    status[action] = { action, accelerator: ACCELERATORS[action], registered: false }
+  for (const action of SHORTCUT_ACTIONS) {
+    status[action] = { action, accelerator: DEFAULT_SHORTCUTS[action], registered: false }
   }
   return status
 }
 
 export class ShortcutManager {
+  private map: ShortcutMap
   private status: ShortcutsStatus = emptyShortcutsStatus()
 
-  constructor(private readonly actions: ShortcutActions) {}
+  constructor(
+    private readonly actions: ShortcutActions,
+    initial: ShortcutMap = DEFAULT_SHORTCUTS
+  ) {
+    this.map = { ...DEFAULT_SHORTCUTS, ...initial }
+  }
 
   register(): ShortcutsStatus {
     this.unregister()
@@ -49,24 +46,35 @@ export class ShortcutManager {
       activity: this.actions.toggleActivity
     }
 
-    for (const action of Object.keys(ACCELERATORS) as ShortcutAction[]) {
+    for (const action of SHORTCUT_ACTIONS) {
+      const accelerator = this.map[action]
       let registered = false
       try {
-        registered = globalShortcut.register(ACCELERATORS[action], handlers[action])
+        registered = globalShortcut.register(accelerator, handlers[action])
       } catch (error) {
-        console.error(`Impossibile registrare la scorciatoia ${ACCELERATORS[action]}.`, error)
+        console.error(`Impossibile registrare la scorciatoia ${accelerator}.`, error)
       }
       if (!registered) {
-        console.warn(`Scorciatoia non disponibile: ${ACCELERATORS[action]}`)
+        console.warn(`Scorciatoia non disponibile: ${accelerator}`)
       }
       this.status[action] = {
         action,
-        accelerator: ACCELERATORS[action],
+        accelerator,
         registered
       }
     }
 
     return this.getStatus()
+  }
+
+  /** Prova un nuovo insieme di scorciatoie senza salvare nulla. */
+  apply(next: ShortcutMap): ShortcutsStatus {
+    this.map = { ...DEFAULT_SHORTCUTS, ...next }
+    return this.register()
+  }
+
+  getAccelerators(): ShortcutMap {
+    return { ...this.map }
   }
 
   unregister(): void {

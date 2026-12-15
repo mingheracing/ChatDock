@@ -11,6 +11,7 @@ import type {
   YouTubeStatus
 } from '../../shared/types'
 import { APP_NAME } from '../../shared/constants'
+import { DEFAULT_SHORTCUTS, formatAccelerator } from '../../shared/shortcuts'
 import { IconButton } from './components/IconButton'
 import { CloseIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
 import { MessageItem } from './components/MessageItem'
@@ -442,7 +443,9 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
               <>
                 <IconButton
                   label="Rendi trasparente"
-                  title="Rendi trasparente (Ctrl+Alt+E)"
+                  title={`Rendi trasparente (${formatAccelerator(
+                    shortcuts?.editMode.accelerator ?? DEFAULT_SHORTCUTS.editMode
+                  )})`}
                   onClick={() => void makeTransparent()}
                 >
                   <EyeOffIcon />
@@ -488,7 +491,9 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
               {bounds ? `${Math.round(bounds.width)}×${Math.round(bounds.height)}` : '—'}
             </span>
             {shortcuts && !shortcuts.editMode.registered ? (
-              <span className="edit-warning">Ctrl+Alt+E non disponibile</span>
+              <span className="edit-warning">
+                {formatAccelerator(shortcuts.editMode.accelerator)} non disponibile
+              </span>
             ) : null}
           </div>
         ) : null}

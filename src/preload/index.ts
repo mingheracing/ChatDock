@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import { IPC } from '../shared/constants'
 import type {
   ActivityEvent,
+  ActivityRuntimeState,
   ActivitySettingsPatch,
   AppInfo,
   AppSettings,
@@ -13,6 +14,7 @@ import type {
   OverlayRuntimeState,
   Platform,
   SettingsChangedPayload,
+  ShortcutAction,
   ShortcutsStatus,
   TikTokStatus,
   TwitchStatus,
@@ -31,6 +33,8 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.setExcludeFromCapture, enabled) as Promise<AppSettings>,
   setTwitchSharedChatIcons: (enabled) =>
     ipcRenderer.invoke(IPC.setTwitchSharedChatIcons, enabled) as Promise<AppSettings>,
+  setStartTransparent: (enabled) =>
+    ipcRenderer.invoke(IPC.setStartTransparent, enabled) as Promise<AppSettings>,
   setTheme: (theme) => ipcRenderer.invoke(IPC.setTheme, theme) as Promise<AppSettings>,
   setLanguage: (language) => ipcRenderer.invoke(IPC.setLanguage, language) as Promise<AppSettings>,
   setPlatformOverlay: (platform, overlayId) =>
@@ -47,19 +51,29 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.setOverlayBounds, overlayId, bounds) as Promise<OverlayBounds>,
   setActivityEnabled: (enabled) =>
     ipcRenderer.invoke(IPC.setActivityEnabled, enabled) as Promise<AppSettings>,
-  updateActivitySettings: (patch) =>
-    ipcRenderer.invoke(IPC.updateActivitySettings, patch) as Promise<AppSettings>,
-  setActivityMode: (mode) =>
-    ipcRenderer.invoke(IPC.setActivityMode, mode) as Promise<AppSettings>,
-  getActivityBounds: () => ipcRenderer.invoke(IPC.getActivityBounds) as Promise<OverlayBounds>,
-  setActivityBounds: (bounds) =>
-    ipcRenderer.invoke(IPC.setActivityBounds, bounds) as Promise<OverlayBounds>,
-  resetActivityPosition: () =>
-    ipcRenderer.invoke(IPC.resetActivityPosition) as Promise<AppSettings>,
-  toggleActivity: () => ipcRenderer.invoke(IPC.toggleActivity) as Promise<boolean>,
-  isActivityVisible: () => ipcRenderer.invoke(IPC.isActivityVisible) as Promise<boolean>,
+  setActivityPlatform: (platform, activityId) =>
+    ipcRenderer.invoke(IPC.setActivityPlatform, platform, activityId) as Promise<AppSettings>,
+  updateActivitySettings: (activityId, patch) =>
+    ipcRenderer.invoke(IPC.updateActivitySettings, activityId, patch) as Promise<AppSettings>,
+  setActivityMode: (activityId, mode) =>
+    ipcRenderer.invoke(IPC.setActivityMode, activityId, mode) as Promise<AppSettings>,
+  getActivityStates: () =>
+    ipcRenderer.invoke(IPC.getActivityStates) as Promise<ActivityRuntimeState[]>,
+  getActivityBounds: (activityId) =>
+    ipcRenderer.invoke(IPC.getActivityBounds, activityId) as Promise<OverlayBounds>,
+  setActivityBounds: (activityId, bounds) =>
+    ipcRenderer.invoke(IPC.setActivityBounds, activityId, bounds) as Promise<OverlayBounds>,
+  resetActivityPosition: (activityId) =>
+    ipcRenderer.invoke(IPC.resetActivityPosition, activityId) as Promise<AppSettings>,
+  toggleActivity: (activityId) =>
+    ipcRenderer.invoke(IPC.toggleActivity, activityId) as Promise<boolean>,
+  isActivityVisible: (activityId) =>
+    ipcRenderer.invoke(IPC.isActivityVisible, activityId) as Promise<boolean>,
   getRecentActivity: () => ipcRenderer.invoke(IPC.getRecentActivity) as Promise<ActivityEvent[]>,
   getShortcuts: () => ipcRenderer.invoke(IPC.getShortcuts) as Promise<ShortcutsStatus>,
+  setShortcut: (action, accelerator) =>
+    ipcRenderer.invoke(IPC.setShortcut, action, accelerator) as Promise<ShortcutsStatus>,
+  resetShortcuts: () => ipcRenderer.invoke(IPC.resetShortcuts) as Promise<ShortcutsStatus>,
   getTwitchStatus: () => ipcRenderer.invoke(IPC.getTwitchStatus) as Promise<TwitchStatus>,
   setTwitchChannel: (channel) =>
     ipcRenderer.invoke(IPC.setTwitchChannel, channel) as Promise<TwitchStatus>,

@@ -10,8 +10,6 @@ import {
 } from '../shared/constants'
 import type { UpdateState } from '../shared/types'
 
-/** Primo controllo subito dopo l'avvio: appena l'app è pronta. */
-const STARTUP_DELAY_MS = 3_000
 /** Controllo periodico mentre l'app resta aperta nella tray (4 ore). */
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000
 
@@ -65,7 +63,7 @@ function normalizeNotes(info: UpdateInfo): string | null {
  * Controlla gli aggiornamenti da GitHub Releases.
  *
  * Regole:
- * - controllo a ogni apertura dell'app (dopo 3 secondi) e ogni 4 ore;
+ * - controllo a ogni apertura dell'app, prima di mostrare le finestre, e ogni 4 ore;
  * - **niente download automatico**: quando c'è una versione nuova l'app chiede
  *   se installarla; solo dopo un "sì" scarica e installa;
  * - nessun dato personale: solo una richiesta HTTPS al repository pubblico;
@@ -74,7 +72,6 @@ function normalizeNotes(info: UpdateInfo): string | null {
  */
 export class UpdateManager {
   private state: UpdateState
-  private startupTimer: ReturnType<typeof setTimeout> | null = null
   private intervalTimer: ReturnType<typeof setInterval> | null = null
   private checking = false
   private started = false
@@ -124,6 +121,12 @@ export class UpdateManager {
     autoUpdater.autoDownload = false
     autoUpdater.autoInstallOnAppQuit = false
     autoUpdater.allowDowngrade = false
+    // Solo per le prove: permette di puntare a un server locale con
+    // `CHATDOCK_UPDATE_URL`. In uso normale la variabile non esiste.
+    const testFeed = process.env.CHATDOCK_UPDATE_URL
+    if (testFeed) {
+      autoUpdater.setFeedURL({ provider: 'generic', url: testFeed })
+    }
     // Niente download differenziale: evita l'identificativo casuale di staging
     // e le richieste dei file .blockmap. Si scarica solo il programma completo.
     autoUpdater.disableDifferentialDownload = true
@@ -196,20 +199,12 @@ export class UpdateManager {
       this.fail(error)
     })
 
-    this.startupTimer = setTimeout(() => {
-      this.startupTimer = null
-      void this.check()
-    }, STARTUP_DELAY_MS)
     this.intervalTimer = setInterval(() => {
       void this.check()
     }, CHECK_INTERVAL_MS)
   }
 
   stop(): void {
-    if (this.startupTimer) {
-      clearTimeout(this.startupTimer)
-      this.startupTimer = null
-    }
     if (this.intervalTimer) {
       clearInterval(this.intervalTimer)
       this.intervalTimer = null
@@ -260,6 +255,30 @@ export class UpdateManager {
         // Un file illeggibile non deve impedire l'avvio dell'app.
       }
     }
+  }
+
+  /**
+   * Controllo eseguito all'apertura dell'app, prima di mostrare le finestre.
+   * Restituisce lo stato appena il controllo finisce, oppure dopo `timeoutMs`
+   * per non bloccare l'avvio quando Internet è lento.
+   */
+  async checkAtStartup(timeoutMs = 6000): Promise<UpdateState> {
+    if (!this.state.canCheck || this.checking) {
+      return this.getState()
+    }
+
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const timeout = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), timeoutMs)
+    })
+    try {
+      await Promise.race([this.check(), timeout])
+    } finally {
+      if (timer) {
+        clearTimeout(timer)
+      }
+    }
+    return this.getState()
   }
 
   async check(): Promise<UpdateState> {

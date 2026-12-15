@@ -1359,6 +1359,15 @@ body.settings-window ::-webkit-scrollbar-track {
   letter-spacing: -0.01em;
 }
 
+.panel-subtitle {
+  margin: 16px 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .panel-head {
   display: flex;
   align-items: center;
@@ -1494,9 +1503,18 @@ body.settings-window ::-webkit-scrollbar-track {
 }
 
 .setting-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: var(--text);
   font-size: 12.5px;
   font-weight: 600;
+}
+
+.setting-title > svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
 }
 
 .setting-note {
@@ -2020,12 +2038,17 @@ kbd {
 
 .shortcut-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center;
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid var(--border);
   font-size: 12px;
+}
+
+.shortcut-row.is-capturing kbd {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .shortcut-row:first-child {

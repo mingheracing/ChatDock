@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { APP_FULL_NAME } from '../../shared/constants'
-import type { AppSettings } from '../../shared/types'
+import { DEFAULT_SHORTCUTS, formatAccelerator } from '../../shared/shortcuts'
+import type { AppSettings, ShortcutAction, ShortcutsStatus } from '../../shared/types'
 import { CheckIcon, CloseIcon } from './components/Icons'
 import { PlatformIcon } from './components/PlatformIcon'
 
@@ -93,6 +94,7 @@ function statusLine(
 export function OnboardingApp(): React.JSX.Element {
   const [stepIndex, setStepIndex] = useState(0)
   const [settings, setSettings] = useState<AppSettings | null>(null)
+  const [keys, setKeys] = useState<ShortcutsStatus | null>(null)
   const [twitchChannel, setTwitchChannel] = useState('')
   const [youtubeChannel, setYoutubeChannel] = useState('')
   const [tiktokUsername, setTiktokUsername] = useState('')
@@ -129,15 +131,17 @@ export function OnboardingApp(): React.JSX.Element {
     let active = true
     void Promise.all([
       window.api.getSettings(),
+      window.api.getShortcuts(),
       window.api.getTwitchStatus(),
       window.api.getYouTubeStatus(),
       window.api.getTikTokStatus()
     ])
-      .then(([nextSettings, nextTwitch, nextYouTube, nextTikTok]) => {
+      .then(([nextSettings, nextKeys, nextTwitch, nextYouTube, nextTikTok]) => {
         if (!active) {
           return
         }
         setSettings(nextSettings)
+        setKeys(nextKeys)
         setTwitchChannel(nextSettings.twitchChannel)
         setYoutubeChannel(nextSettings.youtubeChannel)
         setTiktokUsername(nextSettings.tiktokUsername)
@@ -156,6 +160,8 @@ export function OnboardingApp(): React.JSX.Element {
   }, [])
 
   const step = STEPS[stepIndex]
+  const keyOf = (action: ShortcutAction): string =>
+    formatAccelerator(keys?.[action]?.accelerator ?? DEFAULT_SHORTCUTS[action])
   const isLast = stepIndex === STEPS.length - 1
 
   const finish = (): void => {
@@ -485,8 +491,8 @@ export function OnboardingApp(): React.JSX.Element {
                 </button>
               </div>
               <p className="onboarding-note">
-                Se l’overlay non si vede, premi <kbd>Ctrl + Alt + H</kbd> per mostrarlo. Puoi
-                spegnere la demo in qualsiasi momento dalla tray o da Impostazioni › Generali.
+                Se l’overlay non si vede, premi <kbd>{keyOf('toggleOverlay')}</kbd> per mostrarlo.
+                Puoi spegnere la demo in qualsiasi momento dalla tray o da Impostazioni › Generali.
               </p>
             </>
           ) : null}
@@ -496,7 +502,7 @@ export function OnboardingApp(): React.JSX.Element {
               <div className="onboarding-controls">
                 <div className="onboarding-control">
                   <span className="onboarding-keys">
-                    <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>
+                    <kbd>{keyOf('editMode')}</kbd>
                   </span>
                   <span>
                     Passa da trasparente a finestra nera (con bordo, pulsanti e maniglie) per
@@ -505,25 +511,26 @@ export function OnboardingApp(): React.JSX.Element {
                 </div>
                 <div className="onboarding-control">
                   <span className="onboarding-keys">
-                    <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd>
+                    <kbd>{keyOf('toggleOverlay')}</kbd>
                   </span>
                   <span>Mostra o nasconde tutti gli overlay.</span>
                 </div>
                 <div className="onboarding-control">
                   <span className="onboarding-keys">
-                    <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd>
+                    <kbd>{keyOf('overlay1')}</kbd> / <kbd>{keyOf('overlay2')}</kbd> /{' '}
+                    <kbd>{keyOf('overlay3')}</kbd>
                   </span>
                   <span>Mostra o nasconde una singola finestra della chat.</span>
                 </div>
                 <div className="onboarding-control">
                   <span className="onboarding-keys">
-                    <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>
+                    <kbd>{keyOf('activity')}</kbd>
                   </span>
-                  <span>Mostra o nasconde il feed attività di Twitch.</span>
+                  <span>Mostra o nasconde le finestre del feed attività.</span>
                 </div>
                 <div className="onboarding-control">
                   <span className="onboarding-keys">
-                    <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd>
+                    <kbd>{keyOf('openSettings')}</kbd>
                   </span>
                   <span>Apre le impostazioni.</span>
                 </div>

@@ -4,6 +4,7 @@ import type {
   ActivityEvent,
   ActivityKind,
   ActivitySettings,
+  ActivitySlot,
   AppSettings,
   OverlayAppearance,
   OverlayBounds
@@ -37,8 +38,9 @@ const FALLBACK_APPEARANCE: OverlayAppearance = {
   messageDurationSeconds: 20
 }
 
-const FALLBACK_ACTIVITY: ActivitySettings = {
-  enabled: false,
+const FALLBACK_SLOT: ActivitySlot = {
+  id: 1,
+  platforms: ['twitch', 'youtube', 'tiktok'],
   mode: 'transparent',
   bounds: { width: 380, height: 420 },
   appearance: FALLBACK_APPEARANCE,
@@ -55,6 +57,11 @@ const FALLBACK_ACTIVITY: ActivitySettings = {
     gift: true,
     subTiktok: true
   }
+}
+
+const FALLBACK_ACTIVITY: ActivitySettings = {
+  enabled: false,
+  activities: [FALLBACK_SLOT]
 }
 
 const KIND_ICON: Record<ActivityKind, React.ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -150,36 +157,52 @@ function cutoffFor(durationSeconds: number): number {
   return durationSeconds > 0 ? Date.now() - durationSeconds * 1000 : 0
 }
 
-/** Filtra gli eventi: tipo acceso, non scaduti, al massimo quelli scelti. */
+/** Filtra gli eventi: piattaforma e tipo accesi, non scaduti, al massimo quelli scelti. */
 function visibleEvents(
   events: ActivityEvent[],
-  activity: ActivitySettings
+  slot: ActivitySlot
 ): ActivityEvent[] {
-  const cutoff = cutoffFor(activity.appearance.messageDurationSeconds)
+  const cutoff = cutoffFor(slot.appearance.messageDurationSeconds)
   return events
-    .filter((event) => activity.events[event.kind] && event.timestamp >= cutoff)
+    .filter(
+      (event) =>
+        slot.platforms.includes(event.platform) &&
+        slot.events[event.kind] &&
+        event.timestamp >= cutoff
+    )
     .sort((a, b) => a.timestamp - b.timestamp)
-    .slice(-Math.max(1, activity.maxEvents))
+    .slice(-Math.max(1, slot.maxEvents))
 }
 
-export function ActivityApp(): React.JSX.Element {
+interface ActivityAppProps {
+  activityId: number
+}
+
+export function ActivityApp({ activityId }: ActivityAppProps): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [events, setEvents] = useState<ActivityEvent[]>([])
   const [bounds, setBounds] = useState<OverlayBounds | null>(null)
-  const activityRef = useRef<ActivitySettings>(FALLBACK_ACTIVITY)
+  const slotRef = useRef<ActivitySlot>(FALLBACK_SLOT)
 
   const activity = settings?.activity ?? FALLBACK_ACTIVITY
-  const appearance = activity.appearance
-  const editMode = activity.mode === 'window'
+  const slot =
+    activity.activities.find((item) => item.id === activityId) ??
+    activity.activities[0] ??
+    FALLBACK_SLOT
+  const appearance = slot.appearance
+  const editMode = slot.mode === 'window'
   const demoMode = settings?.demoMode ?? false
+  const platformLabel = slot.platforms
+    .map((platform) => PLATFORM_META[platform].label)
+    .join(' + ')
 
   useEffect(() => {
-    activityRef.current = activity
+    slotRef.current = slot
   })
 
   useEffect(() => {
-    document.title = `${APP_NAME} - Feed attività`
-  }, [])
+    document.title = `${APP_NAME} - Feed attività ${activityId}`
+  }, [activityId])
 
   useEffect(() => {
     let mounted = true
@@ -193,11 +216,15 @@ export function ActivityApp(): React.JSX.Element {
         if (!mounted) {
           return
         }
-        activityRef.current = loadedSettings.activity
+        const loadedSlot =
+          loadedSettings.activity.activities.find((item) => item.id === activityId) ??
+          loadedSettings.activity.activities[0] ??
+          FALLBACK_SLOT
+        slotRef.current = loadedSlot
         setSettings(loadedSettings)
         setEvents(recent)
-        if (loadedSettings.activity.mode === 'window') {
-          setBounds(await window.api.getActivityBounds())
+        if (loadedSlot.mode === 'window') {
+          setBounds(await window.api.getActivityBounds(loadedSlot.id))
         }
       } catch (error) {
         console.error('Impossibile caricare l’activity feed.', error)
@@ -219,7 +246,10 @@ export function ActivityApp(): React.JSX.Element {
     })
 
     const offSettings = window.api.onSettingsChanged((payload) => {
-      activityRef.current = payload.settings.activity
+      slotRef.current =
+        payload.settings.activity.activities.find((item) => item.id === activityId) ??
+        payload.settings.activity.activities[0] ??
+        FALLBACK_SLOT
       setSettings(payload.settings)
     })
 
@@ -234,7 +264,7 @@ export function ActivityApp(): React.JSX.Element {
   // Rimuove gli eventi scaduti, così il feed si svuota da solo (con durata 0 resta tutto).
   useEffect(() => {
     const prune = (): void => {
-      const duration = activityRef.current.appearance.messageDurationSeconds
+      const duration = slotRef.current.appearance.messageDurationSeconds
       if (duration <= 0) {
         return
       }
@@ -254,7 +284,7 @@ export function ActivityApp(): React.JSX.Element {
       return
     }
     let active = true
-    void window.api.getActivityBounds().then((value) => {
+    void window.api.getActivityBounds(slot.id).then((value) => {
       if (active) {
         setBounds(value)
       }
@@ -262,11 +292,11 @@ export function ActivityApp(): React.JSX.Element {
     return () => {
       active = false
     }
-  }, [editMode])
+  }, [editMode, slot.id])
 
   const makeTransparent = async (): Promise<void> => {
     try {
-      setSettings(await window.api.setActivityMode('transparent'))
+      setSettings(await window.api.setActivityMode(slot.id, 'transparent'))
     } catch (error) {
       console.error('Impossibile cambiare la modalità dell’activity feed.', error)
     }
@@ -278,7 +308,7 @@ export function ActivityApp(): React.JSX.Element {
       return
     }
     try {
-      setSettings(await window.api.updateActivitySettings({ appearance: { fontSize } }))
+      setSettings(await window.api.updateActivitySettings(slot.id, { appearance: { fontSize } }))
     } catch (error) {
       console.error('Impossibile cambiare la dimensione del testo.', error)
     }
@@ -326,7 +356,7 @@ export function ActivityApp(): React.JSX.Element {
           frame = 0
           if (latest) {
             setBounds(latest)
-            void window.api.setActivityBounds(latest)
+            void window.api.setActivityBounds(slot.id, latest)
           }
         })
       }
@@ -339,7 +369,7 @@ export function ActivityApp(): React.JSX.Element {
         cleanup()
         if (latest) {
           setBounds(latest)
-          void window.api.setActivityBounds(latest)
+          void window.api.setActivityBounds(slot.id, latest)
         }
       }
 
@@ -353,15 +383,15 @@ export function ActivityApp(): React.JSX.Element {
       window.addEventListener('pointerup', onUp)
       window.addEventListener('pointercancel', onUp)
 
-      void window.api.getActivityBounds().then((value) => {
+      void window.api.getActivityBounds(slot.id).then((value) => {
         start = value
         setBounds(value)
       })
     },
-    [editMode]
+    [editMode, slot.id]
   )
 
-  const shown = visibleEvents(events, activity)
+  const shown = visibleEvents(events, slot)
 
   const shellStyle = {
     '--panel-alpha': editMode ? '1' : (appearance.backgroundOpacity / 100).toFixed(2),
@@ -379,17 +409,15 @@ export function ActivityApp(): React.JSX.Element {
             <span className="activity-title-icon">
               <StarIcon />
             </span>
-            Feed attività
+            Feed attività {activityId}
           </div>
           <div className="header-actions">
-            <span className="overlay-status">
-              {demoMode ? 'Demo' : 'Tutte le piattaforme'}
-            </span>
+            <span className="overlay-status">{demoMode ? 'Demo' : platformLabel}</span>
             {editMode ? (
               <>
                 <IconButton
                   label="Rendi trasparente"
-                  title="Rendi trasparente (Ctrl+Alt+E)"
+                  title="Rendi trasparente"
                   onClick={() => void makeTransparent()}
                 >
                   <EyeOffIcon />
@@ -406,7 +434,7 @@ export function ActivityApp(): React.JSX.Element {
                   label="Chiudi feed attività"
                   title="Chiudi il feed attività (l’app resta nella tray)"
                   onClick={() => {
-                    void window.api.toggleActivity()
+                    void window.api.toggleActivity(slot.id)
                   }}
                 >
                   <CloseIcon />

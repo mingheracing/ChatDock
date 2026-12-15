@@ -21,6 +21,9 @@ const windowType =
           : 'overlay'
 const overlayParam = Number(params.get('overlay') ?? '1')
 const overlayId = Number.isInteger(overlayParam) && overlayParam >= 1 && overlayParam <= 3 ? overlayParam : 1
+const activityParam = Number(params.get('activity') ?? '1')
+const activityId =
+  Number.isInteger(activityParam) && activityParam >= 1 && activityParam <= 3 ? activityParam : 1
 document.body.classList.add(
   windowType === 'settings'
     ? 'settings-window'
@@ -38,7 +41,7 @@ ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
     {windowType === 'settings' ? (
       <SettingsApp />
     ) : windowType === 'activity' ? (
-      <ActivityApp />
+      <ActivityApp activityId={activityId} />
     ) : windowType === 'update' ? (
       <UpdatePromptApp />
     ) : windowType === 'onboarding' ? (

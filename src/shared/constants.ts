@@ -3,7 +3,7 @@ import type { ActivityKind, Platform } from './types'
 export const APP_NAME = 'ChatDock'
 export const APP_FULL_NAME = 'ChatDock - MultiChat Overlay'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '0.13.0'
+export const APP_VERSION = '0.15.0'
 // Repository GitHub pubblico da cui l'app scarica gli aggiornamenti.
 // Se cambia il nome utente o il nome del repository, aggiornare anche
 // publish.owner / publish.repo in electron-builder.yml.
@@ -105,6 +105,7 @@ export const IPC = {
   setTheme: 'settings:set-theme',
   setLanguage: 'settings:set-language',
   setTwitchSharedChatIcons: 'settings:set-twitch-shared-chat-icons',
+  setStartTransparent: 'settings:set-start-transparent',
   setPlatformOverlay: 'settings:set-platform-overlay',
   updateAppearance: 'settings:update-appearance',
   getOverlayStates: 'overlay:get-states',
@@ -112,8 +113,10 @@ export const IPC = {
   getOverlayBounds: 'overlay:get-bounds',
   setOverlayBounds: 'overlay:set-bounds',
   setActivityEnabled: 'activity:set-enabled',
+  setActivityPlatform: 'activity:set-platform',
   updateActivitySettings: 'activity:update-settings',
   setActivityMode: 'activity:set-mode',
+  getActivityStates: 'activity:get-states',
   getActivityBounds: 'activity:get-bounds',
   setActivityBounds: 'activity:set-bounds',
   resetActivityPosition: 'activity:reset-position',
@@ -121,6 +124,8 @@ export const IPC = {
   isActivityVisible: 'activity:is-visible',
   getRecentActivity: 'activity:get-recent',
   getShortcuts: 'shortcuts:get',
+  setShortcut: 'shortcuts:set',
+  resetShortcuts: 'shortcuts:reset',
   getTwitchStatus: 'twitch:get-status',
   setTwitchChannel: 'twitch:set-channel',
   connectTwitch: 'twitch:connect',

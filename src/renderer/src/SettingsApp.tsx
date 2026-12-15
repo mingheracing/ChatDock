@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type {
   ActivityKind,
+  ActivityRuntimeState,
   AppInfo,
   AppLanguage,
   AppSettings,
@@ -35,6 +36,13 @@ import {
 import { youtubeChannelLabel } from '../../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../../shared/tiktok-username'
 import { ACTIVITY_KIND_GROUPS, ACTIVITY_KIND_META, APP_FULL_NAME, APP_NAME, PLATFORM_META } from '../../shared/constants'
+import {
+  DEFAULT_SHORTCUTS,
+  SHORTCUT_ACTIONS,
+  SHORTCUT_LABELS,
+  acceleratorFromKeys,
+  formatAccelerator
+} from '../../shared/shortcuts'
 import { PlatformIcon } from './components/PlatformIcon'
 import { Toggle } from './components/Toggle'
 
@@ -50,23 +58,7 @@ const DEFAULT_ACTIVITY_APPEARANCE: OverlayAppearance = {
   messageDurationSeconds: 20
 }
 
-const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
-  editMode: 'Finestra nera o trasparente (tutto)',
-  toggleOverlay: 'Mostra/nascondi tutti gli overlay',
-  overlay1: 'Mostra/nascondi Overlay 1',
-  overlay2: 'Mostra/nascondi Overlay 2',
-  overlay3: 'Mostra/nascondi Overlay 3',
-  activity: 'Mostra/nascondi feed attività',
-  openSettings: 'Apri impostazioni'
-}
-
-type SectionId =  | 'links'
-  | 'chats'
-  | 'appearance'
-  | 'activity'
-  | 'shortcuts'
-  | 'general'
-  | 'about'
+type SectionId = 'links' | 'chats' | 'activity' | 'shortcuts' | 'general' | 'about'
 
 interface SectionMeta {
   id: SectionId
@@ -87,12 +79,6 @@ const SECTIONS: SectionMeta[] = [
     label: 'Chat',
     title: 'Chat e finestre',
     Icon: ChatIcon
-  },
-  {
-    id: 'appearance',
-    label: 'Aspetto',
-    title: 'Aspetto',
-    Icon: PaletteIcon
   },
   {
     id: 'activity',
@@ -126,7 +112,7 @@ const SECTIONS: SectionMeta[] = [
  */
 const SIDEBAR_GROUPS: { label: string; ids: SectionId[] }[] = [
   { label: 'Area operativa', ids: ['links', 'chats', 'activity'] },
-  { label: 'Personalizzazione', ids: ['appearance', 'shortcuts'] },
+  { label: 'Personalizzazione', ids: ['shortcuts'] },
   { label: 'Sistema', ids: ['general', 'about'] }
 ]
 
@@ -135,10 +121,6 @@ const THEME_OPTIONS: { value: AppTheme; label: string; Icon: typeof SunIcon }[] 
   { value: 'light', label: 'Chiaro', Icon: SunIcon },
   { value: 'system', label: 'Come Windows', Icon: MonitorIcon }
 ]
-
-function formatAccelerator(accelerator: string): string {
-  return accelerator.replace('Control', 'Ctrl').split('+').join(' + ')
-}
 
 /** Sezione iniziale: di solito Collegamenti, ma un avviso può chiedere Informazioni. */
 function initialSection(): SectionId {
@@ -224,8 +206,11 @@ export function SettingsApp(): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [overlayStates, setOverlayStates] = useState<OverlayRuntimeState[]>([])
-  const [activityVisible, setActivityVisible] = useState(false)
+  const [activityStates, setActivityStates] = useState<ActivityRuntimeState[]>([])
   const [appearanceOverlayId, setAppearanceOverlayId] = useState(1)
+  const [activityWindowId, setActivityWindowId] = useState(1)
+  const [capturingShortcut, setCapturingShortcut] = useState<ShortcutAction | null>(null)
+  const [shortcutError, setShortcutError] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState<SectionId>(() => initialSection())
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
   const [twitch, setTwitch] = useState<TwitchStatus | null>(null)
@@ -246,7 +231,7 @@ export function SettingsApp(): React.JSX.Element {
   const [updateBusy, setUpdateBusy] = useState(false)
   const pendingAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
   const appearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const pendingActivityAppearance = useRef<Partial<OverlayAppearance>>({})
+  const pendingActivityAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
   const activityAppearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -263,7 +248,7 @@ export function SettingsApp(): React.JSX.Element {
           loadedTwitch,
           loadedYouTube,
           loadedTikTok,
-          loadedActivityVisible,
+          loadedActivityStates,
           loadedUpdate
         ] = await Promise.all([
           window.api.getSettings(),
@@ -273,7 +258,7 @@ export function SettingsApp(): React.JSX.Element {
           window.api.getTwitchStatus(),
           window.api.getYouTubeStatus(),
           window.api.getTikTokStatus(),
-          window.api.isActivityVisible(),
+          window.api.getActivityStates(),
           window.api.getUpdateState()
         ])
         if (!mounted) {
@@ -286,7 +271,7 @@ export function SettingsApp(): React.JSX.Element {
         setTwitch(loadedTwitch)
         setYouTube(loadedYouTube)
         setTikTok(loadedTikTok)
-        setActivityVisible(loadedActivityVisible)
+        setActivityStates(loadedActivityStates)
         setUpdate(loadedUpdate)
       } catch (loadError) {
         setError(loadError instanceof Error ? loadError.message : String(loadError))
@@ -296,7 +281,7 @@ export function SettingsApp(): React.JSX.Element {
     const offSettings = window.api.onSettingsChanged((payload) => {
       setSettings(payload.settings)
       setOverlayStates(payload.overlayStates)
-      setActivityVisible(payload.activityVisible)
+      setActivityStates(payload.activityStates)
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
       setYouTube(payload.youtube)
@@ -365,6 +350,58 @@ export function SettingsApp(): React.JSX.Element {
       setAppearanceOverlayId(active[0].id)
     }
   }, [settings, appearanceOverlayId])
+
+  // Se la finestra del feed scelta resta vuota, passa alla prima attiva.
+  useEffect(() => {
+    if (!settings) {
+      return
+    }
+    const active = settings.activity.activities.filter(
+      (slot) => slot.platforms.length > 0
+    )
+    if (active.length > 0 && !active.some((slot) => slot.id === activityWindowId)) {
+      setActivityWindowId(active[0].id)
+    }
+  }, [settings, activityWindowId])
+
+  // Cattura la combinazione premuta quando si cambia una scorciatoia.
+  useEffect(() => {
+    if (!capturingShortcut) {
+      return
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'Escape') {
+        setCapturingShortcut(null)
+        setShortcutError(null)
+        return
+      }
+      const accelerator = acceleratorFromKeys(event)
+      if (!accelerator) {
+        setShortcutError(
+          'Tieni premuto almeno Ctrl, Alt o Shift e premi un tasto (non solo il modificatore).'
+        )
+        return
+      }
+      const action = capturingShortcut
+      setCapturingShortcut(null)
+      setShortcutError(null)
+      void window.api
+        .setShortcut(action, accelerator)
+        .then((status) => {
+          setShortcuts(status)
+          setError(null)
+        })
+        .catch((shortcutFailure: unknown) => {
+          setShortcutError(
+            shortcutFailure instanceof Error ? shortcutFailure.message : String(shortcutFailure)
+          )
+        })
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [capturingShortcut])
 
   const updateSettings = async (action: () => Promise<AppSettings>): Promise<void> => {
     setBusy(true)
@@ -461,17 +498,25 @@ export function SettingsApp(): React.JSX.Element {
   const setActivityEnabled = async (enabled: boolean): Promise<void> => {
     await updateSettings(async () => {
       const next = await window.api.setActivityEnabled(enabled)
-      setActivityVisible(await window.api.isActivityVisible())
+      setActivityStates(await window.api.getActivityStates())
       return next
     })
   }
 
-  const toggleActivityVisible = async (): Promise<void> => {
+  const assignActivityPlatform = async (
+    platform: Platform,
+    activityId: number
+  ): Promise<void> => {
+    await updateSettings(() => window.api.setActivityPlatform(platform, activityId))
+    setActivityStates(await window.api.getActivityStates())
+  }
+
+  const toggleActivityVisible = async (activityId?: number): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      await window.api.toggleActivity()
-      setActivityVisible(await window.api.isActivityVisible())
+      await window.api.toggleActivity(activityId)
+      setActivityStates(await window.api.getActivityStates())
     } catch (toggleError) {
       setError(toggleError instanceof Error ? toggleError.message : String(toggleError))
     } finally {
@@ -479,65 +524,126 @@ export function SettingsApp(): React.JSX.Element {
     }
   }
 
-  const changeActivityMode = async (windowMode: boolean): Promise<void> => {
-    await updateSettings(() => window.api.setActivityMode(windowMode ? 'window' : 'transparent'))
-    setActivityVisible(await window.api.isActivityVisible())
+  const changeActivityMode = async (
+    activityId: number,
+    windowMode: boolean
+  ): Promise<void> => {
+    await updateSettings(() =>
+      window.api.setActivityMode(activityId, windowMode ? 'window' : 'transparent')
+    )
+    setActivityStates(await window.api.getActivityStates())
   }
 
-  const resetActivityPosition = async (): Promise<void> => {
-    await updateSettings(() => window.api.resetActivityPosition())
-    setActivityVisible(await window.api.isActivityVisible())
+  const resetActivityPosition = async (activityId: number): Promise<void> => {
+    await updateSettings(() => window.api.resetActivityPosition(activityId))
+    setActivityStates(await window.api.getActivityStates())
   }
 
-  const toggleActivityKind = async (kind: ActivityKind): Promise<void> => {
-    const enabled = settings?.activity.events[kind] ?? true
-    await updateSettings(() => window.api.updateActivitySettings({ events: { [kind]: !enabled } }))
+  const toggleActivityKind = async (
+    activityId: number,
+    kind: ActivityKind
+  ): Promise<void> => {
+    const slot = settings?.activity.activities.find((item) => item.id === activityId)
+    const enabled = slot?.events[kind] ?? true
+    await updateSettings(() =>
+      window.api.updateActivitySettings(activityId, { events: { [kind]: !enabled } })
+    )
   }
 
-  const setActivityMaxEvents = async (value: number): Promise<void> => {
-    await updateSettings(() => window.api.updateActivitySettings({ maxEvents: value }))
+  const setActivityMaxEvents = async (activityId: number, value: number): Promise<void> => {
+    await updateSettings(() =>
+      window.api.updateActivitySettings(activityId, { maxEvents: value })
+    )
   }
 
-  const changeActivityAppearance = (patch: Partial<OverlayAppearance>): void => {
+  const changeActivityAppearance = (
+    activityId: number,
+    patch: Partial<OverlayAppearance>
+  ): void => {
     setSettings((current) =>
       current
         ? {
             ...current,
             activity: {
               ...current.activity,
-              appearance: { ...current.activity.appearance, ...patch }
+              activities: current.activity.activities.map((slot) =>
+                slot.id === activityId
+                  ? { ...slot, appearance: { ...slot.appearance, ...patch } }
+                  : slot
+              )
             }
           }
         : current
     )
-    pendingActivityAppearance.current = { ...pendingActivityAppearance.current, ...patch }
+    const previous = pendingActivityAppearance.current.get(activityId) ?? {}
+    pendingActivityAppearance.current.set(activityId, { ...previous, ...patch })
 
     if (activityAppearanceTimer.current) {
       clearTimeout(activityAppearanceTimer.current)
     }
     activityAppearanceTimer.current = setTimeout(() => {
-      const pending = pendingActivityAppearance.current
-      pendingActivityAppearance.current = {}
+      const entries = [...pendingActivityAppearance.current.entries()]
+      pendingActivityAppearance.current.clear()
       activityAppearanceTimer.current = null
-      if (Object.keys(pending).length === 0) {
-        return
+      for (const [id, pending] of entries) {
+        void window.api
+          .updateActivitySettings(id, { appearance: pending })
+          .then((next) => {
+            setSettings(next)
+            setError(null)
+          })
+          .catch((updateError: unknown) => {
+            setError(updateError instanceof Error ? updateError.message : String(updateError))
+          })
       }
-      void window.api
-        .updateActivitySettings({ appearance: pending })
-        .then((next) => {
-          setSettings(next)
-          setError(null)
-        })
-        .catch((updateError: unknown) => {
-          setError(updateError instanceof Error ? updateError.message : String(updateError))
-        })
     }, 160)
   }
 
-  const resetActivityAppearance = async (): Promise<void> => {
+  const resetActivityAppearance = async (activityId: number): Promise<void> => {
     await updateSettings(() =>
-      window.api.updateActivitySettings({ appearance: DEFAULT_ACTIVITY_APPEARANCE })
+      window.api.updateActivitySettings(activityId, {
+        appearance: DEFAULT_ACTIVITY_APPEARANCE
+      })
     )
+  }
+
+  const changeShortcut = async (action: ShortcutAction): Promise<void> => {
+    setCapturingShortcut(action)
+    setShortcutError(null)
+  }
+
+  const resetShortcuts = async (): Promise<void> => {
+    setBusy(true)
+    setShortcutError(null)
+    try {
+      setShortcuts(await window.api.resetShortcuts())
+    } catch (resetError) {
+      setShortcutError(resetError instanceof Error ? resetError.message : String(resetError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const applyActivityPreset = async (mode: 'together' | 'separate'): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      if (mode === 'together') {
+        for (const platform of ['twitch', 'youtube', 'tiktok'] as Platform[]) {
+          await window.api.setActivityPlatform(platform, 1)
+        }
+      } else {
+        await window.api.setActivityPlatform('twitch', 1)
+        await window.api.setActivityPlatform('youtube', 2)
+        await window.api.setActivityPlatform('tiktok', 3)
+      }
+      setSettings(await window.api.getSettings())
+      setActivityStates(await window.api.getActivityStates())
+    } catch (presetError) {
+      setError(presetError instanceof Error ? presetError.message : String(presetError))
+    } finally {
+      setBusy(false)
+    }
   }
 
   const openDataFolder = async (): Promise<void> => {
@@ -764,6 +870,24 @@ export function SettingsApp(): React.JSX.Element {
 
   const overlayIdFor = (platform: Platform): number =>
     settings.overlays.find((slot) => slot.platforms.includes(platform))?.id ?? 1
+
+  const activeActivities = settings.activity.activities.filter(
+    (slot) => slot.platforms.length > 0
+  )
+  const activitySlot =
+    activeActivities.find((slot) => slot.id === activityWindowId) ??
+    activeActivities[0] ??
+    settings.activity.activities[0]
+  const activityIdFor = (platform: Platform): number =>
+    settings.activity.activities.find((slot) => slot.platforms.includes(platform))?.id ?? 1
+  const activityTogether =
+    (settings.activity.activities.find((slot) => slot.id === 1)?.platforms.length ?? 0) === 3
+  const activitySeparate =
+    activeActivities.length === 3 &&
+    activeActivities.every((slot) => slot.platforms.length === 1)
+  const activityVisible = activityStates.some((state) => state.visible)
+  const keyLabel = (action: ShortcutAction): string =>
+    formatAccelerator(shortcuts?.[action]?.accelerator ?? DEFAULT_SHORTCUTS[action])
 
   const assignmentField = (platform: Platform): React.JSX.Element => (
     <div className="setting-row">
@@ -1191,9 +1315,9 @@ export function SettingsApp(): React.JSX.Element {
 
                 <p className="hint-line">
                   <EditIcon />
-                  <kbd>Ctrl + Alt + E</kbd> cambia modalità alle chat e al feed attività;{' '}
-                  <kbd>Ctrl + Alt + 1</kbd>, <kbd>2</kbd> e <kbd>3</kbd> mostrano o nascondono un
-                  singolo overlay.
+                  <kbd>{keyLabel('editMode')}</kbd> cambia modalità alle chat e al feed attività;{' '}
+                  <kbd>{keyLabel('overlay1')}</kbd>, <kbd>{keyLabel('overlay2')}</kbd> e{' '}
+                  <kbd>{keyLabel('overlay3')}</kbd> mostrano o nascondono un singolo overlay.
                 </p>
 
                 <div className="button-row">
@@ -1208,7 +1332,7 @@ export function SettingsApp(): React.JSX.Element {
             </>
           ) : null}
 
-          {activeSection === 'appearance' ? (
+          {activeSection === 'chats' ? (
             <>
               <section className="panel">
                 <div className="panel-head">
@@ -1266,24 +1390,6 @@ export function SettingsApp(): React.JSX.Element {
                     ? `messaggi visibili ${appearanceSlot.appearance.messageDurationSeconds} s`
                     : 'messaggi sempre visibili'}
                 </p>
-              </section>
-
-              <section className="panel">
-                <h2>Tema dell’app</h2>
-                <div className="segmented" role="group" aria-label="Tema dell’app">
-                  {THEME_OPTIONS.map(({ value, label, Icon }) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={`segment${settings.theme === value ? ' is-active' : ''}`}
-                      disabled={busy}
-                      onClick={() => void changeTheme(value)}
-                    >
-                      <Icon />
-                      {label}
-                    </button>
-                  ))}
-                </div>
               </section>
 
               <section className="panel">
@@ -1386,178 +1492,419 @@ export function SettingsApp(): React.JSX.Element {
           ) : null}
 
           {activeSection === 'activity' ? (
-            <section className="panel">
-              <div className="panel-head">
-                <div className="panel-title">
-                  <ActivityIcon />
-                  <h2>Feed attività</h2>
+            <>
+              <section className="panel">
+                <div className="panel-head">
+                  <div className="panel-title">
+                    <ActivityIcon />
+                    <h2>Feed attività</h2>
+                  </div>
+                  <Toggle
+                    checked={settings.activity.enabled}
+                    disabled={busy}
+                    label="Feed attività"
+                    onChange={(checked) => {
+                      void setActivityEnabled(checked)
+                    }}
+                  />
                 </div>
-                <Toggle
-                  checked={settings.activity.enabled}
-                  disabled={busy}
-                  label="Feed attività"
-                  onChange={(checked) => {
-                    void setActivityEnabled(checked)
-                  }}
-                />
-              </div>
+
+                {settings.activity.enabled ? (
+                  <>
+                    <h3 className="panel-subtitle">Disposizione</h3>
+                    <div className="segmented" role="group" aria-label="Disposizione del feed">
+                      <button
+                        type="button"
+                        className={`segment${activityTogether ? ' is-active' : ''}`}
+                        disabled={busy}
+                        onClick={() => void applyActivityPreset('together')}
+                      >
+                        Tutte insieme
+                      </button>
+                      <button
+                        type="button"
+                        className={`segment${activitySeparate ? ' is-active' : ''}`}
+                        disabled={busy}
+                        onClick={() => void applyActivityPreset('separate')}
+                      >
+                        Una per finestra
+                      </button>
+                    </div>
+
+                    <div className="setting-list">
+                      {(['twitch', 'youtube', 'tiktok'] as Platform[]).map((platform) => (
+                        <div className="setting-row" key={platform}>
+                          <div className="setting-row-text">
+                            <div className="setting-title">
+                              <PlatformIcon
+                                platform={platform}
+                                className={`${platform}-logo`}
+                                role="img"
+                                aria-label={PLATFORM_META[platform].label}
+                              />
+                              {PLATFORM_META[platform].label}
+                            </div>
+                          </div>
+                          <select
+                            className="select-input"
+                            aria-label={`Finestra del feed ${PLATFORM_META[platform].label}`}
+                            value={activityIdFor(platform)}
+                            disabled={busy}
+                            onChange={(event) => {
+                              void assignActivityPlatform(
+                                platform,
+                                Number(event.target.value)
+                              )
+                            }}
+                          >
+                            {settings.activity.activities.map((slot) => (
+                              <option key={slot.id} value={slot.id}>
+                                Feed {slot.id}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p className="empty-state">
+                    Il feed attività è spento. Attiva l’interruttore qui sopra per creare le
+                    finestre con gli abbonamenti, i regali, i raid e le Super Chat.
+                  </p>
+                )}
+              </section>
 
               {settings.activity.enabled ? (
                 <>
-                  <div className="setting-list">
-                    {ACTIVITY_KIND_GROUPS.map((group) => (
-                      <div className="setting-group" key={group.label}>
-                        <div className="setting-group-label">{group.label}</div>
-                        {group.kinds.map((kind) => (
-                          <div className="setting-row" key={kind}>
-                            <div className="setting-row-text">
-                              <div className="setting-title">
-                                {ACTIVITY_KIND_META[kind].label}
+                  <section className="panel">
+                    <div className="panel-head">
+                      <div className="panel-title">
+                        <ChatIcon />
+                        <h2>Finestre del feed</h2>
+                      </div>
+                      <span className="panel-badge">
+                        {activeActivities.length === 0
+                          ? 'Nessuna finestra'
+                          : `${activeActivities.length} ${
+                              activeActivities.length === 1 ? 'finestra' : 'finestre'
+                            }`}
+                      </span>
+                    </div>
+
+                    {activeActivities.length === 0 ? (
+                      <p className="empty-state">
+                        Nessun evento assegnato. Scegli una finestra con “Feed 1”, “Feed 2” o
+                        “Feed 3” qui sopra.
+                      </p>
+                    ) : (
+                      <div className="overlay-list">
+                        {settings.activity.activities.map((slot) => {
+                          const active = slot.platforms.length > 0
+                          const visible =
+                            activityStates.find((state) => state.id === slot.id)?.visible ??
+                            false
+                          return (
+                            <div
+                              className={`overlay-row${active ? '' : ' is-empty'}`}
+                              key={slot.id}
+                            >
+                              <div className="overlay-row-head">
+                                <div>
+                                  <div className="overlay-row-title">Feed {slot.id}</div>
+                                  <div className="overlay-row-platforms">
+                                    {active
+                                      ? slot.platforms
+                                          .map(
+                                            (platform) => PLATFORM_META[platform].label
+                                          )
+                                          .join(' + ')
+                                      : 'Nessun evento assegnato'}
+                                  </div>
+                                </div>
+                                {active ? (
+                                  <div className="overlay-mode">
+                                    <span className="setting-title">Finestra nera</span>
+                                    <Toggle
+                                      checked={slot.mode === 'window'}
+                                      disabled={busy}
+                                      label={`Finestra nera Feed ${slot.id}`}
+                                      onChange={(checked) => {
+                                        void changeActivityMode(slot.id, checked)
+                                      }}
+                                    />
+                                  </div>
+                                ) : null}
                               </div>
+
+                              {active ? (
+                                <>
+                                  <div className="button-row">
+                                    <button
+                                      className="button"
+                                      disabled={busy}
+                                      onClick={() => void toggleActivityVisible(slot.id)}
+                                    >
+                                      {visible ? <EyeOffIcon /> : <EyeIcon />}
+                                      {visible ? 'Nascondi' : 'Mostra'}
+                                    </button>
+                                    <button
+                                      className="button"
+                                      disabled={busy}
+                                      onClick={() => void resetActivityPosition(slot.id)}
+                                    >
+                                      <ResetIcon />
+                                      Ripristina posizione
+                                    </button>
+                                  </div>
+                                  <p className="setting-note">
+                                    {slot.bounds.width} × {slot.bounds.height} px ·{' '}
+                                    {slot.mode === 'window'
+                                      ? 'finestra nera con bordo e maniglie'
+                                      : 'trasparente, i clic passano alle app sotto'}
+                                  </p>
+                                </>
+                              ) : (
+                                <p className="setting-note">
+                                  Per usare questa finestra assegna una piattaforma con il
+                                  menu qui sopra.
+                                </p>
+                              )}
                             </div>
-                            <Toggle
-                              checked={settings.activity.events[kind]}
-                              disabled={busy}
-                              label={ACTIVITY_KIND_META[kind].label}
-                              onChange={() => {
-                                void toggleActivityKind(kind)
-                              }}
-                            />
-                          </div>
+                          )
+                        })}
+                      </div>
+                    )}
+
+                    <div className="button-row">
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() => void toggleActivityVisible()}
+                      >
+                        {activityVisible ? <EyeOffIcon /> : <EyeIcon />}
+                        {activityVisible
+                          ? 'Nascondi tutte le finestre del feed'
+                          : 'Mostra tutte le finestre del feed'}
+                      </button>
+                    </div>
+                  </section>
+
+                  <section className="panel">
+                    <div className="panel-head">
+                      <div className="panel-title">
+                        <ActivityIcon />
+                        <h2>Eventi e aspetto</h2>
+                      </div>
+                    </div>
+
+                    {activeActivities.length > 1 ? (
+                      <div
+                        className="segmented segmented-small"
+                        role="tablist"
+                        aria-label="Finestra del feed da modificare"
+                      >
+                        {activeActivities.map((slot) => (
+                          <button
+                            key={slot.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={activitySlot.id === slot.id}
+                            className={`segment${
+                              activitySlot.id === slot.id ? ' is-active' : ''
+                            }`}
+                            onClick={() => setActivityWindowId(slot.id)}
+                          >
+                            Feed {slot.id}
+                          </button>
                         ))}
                       </div>
-                    ))}
-                  </div>
+                    ) : null}
 
-                  <div className="setting-row">
-                    <div className="setting-row-text">
-                      <div className="setting-title">Finestra nera</div>
+                    <p className="panel-note">
+                      Stai modificando <strong>Feed {activitySlot.id}</strong> ·{' '}
+                      {activitySlot.platforms
+                        .map((platform) => PLATFORM_META[platform].label)
+                        .join(' + ')}
+                    </p>
+
+                    <div className="setting-list">
+                      {ACTIVITY_KIND_GROUPS.map((group) => (
+                        <div className="setting-group" key={group.label}>
+                          <div className="setting-group-label">{group.label}</div>
+                          {group.kinds.map((kind) => (
+                            <div className="setting-row" key={kind}>
+                              <div className="setting-row-text">
+                                <div className="setting-title">
+                                  {ACTIVITY_KIND_META[kind].label}
+                                </div>
+                              </div>
+                              <Toggle
+                                checked={activitySlot.events[kind]}
+                                disabled={busy}
+                                label={`${ACTIVITY_KIND_META[kind].label} nel Feed ${activitySlot.id}`}
+                                onChange={() => {
+                                  void toggleActivityKind(activitySlot.id, kind)
+                                }}
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      ))}
                     </div>
-                    <Toggle
-                      checked={settings.activity.mode === 'window'}
-                      disabled={busy}
-                      label="Finestra nera feed attività"
-                      onChange={(checked) => {
-                        void changeActivityMode(checked)
-                      }}
-                    />
-                  </div>
 
-                  <div className="setting-row">
-                    <div className="setting-row-text">
-                      <div className="setting-title">Eventi sempre visibili</div>
+                    <div className="setting-list">
+                      <div className="setting-row">
+                        <div className="setting-row-text">
+                          <div className="setting-title">Eventi sempre visibili</div>
+                        </div>
+                        <Toggle
+                          checked={activitySlot.appearance.messageDurationSeconds === 0}
+                          disabled={busy}
+                          label="Eventi sempre visibili"
+                          onChange={(checked) =>
+                            changeActivityAppearance(activitySlot.id, {
+                              messageDurationSeconds: checked ? 0 : 20
+                            })
+                          }
+                        />
+                      </div>
                     </div>
-                    <Toggle
-                      checked={settings.activity.appearance.messageDurationSeconds === 0}
-                      disabled={busy}
-                      label="Eventi sempre visibili"
-                      onChange={(checked) =>
-                        changeActivityAppearance({
-                          messageDurationSeconds: checked ? 0 : 20
-                        })
-                      }
-                    />
-                  </div>
 
-                  <div className="button-row">
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={() => void toggleActivityVisible()}
-                    >
-                      {activityVisible ? <EyeOffIcon /> : <EyeIcon />}
-                      {activityVisible ? 'Nascondi feed attività' : 'Mostra feed attività'}
-                    </button>
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={() => void resetActivityPosition()}
-                    >
-                      <ResetIcon />
-                      Ripristina posizione
-                    </button>
-                  </div>
-                  <div className="range-list">
-                    <RangeField
-                      label="Massimo eventi a schermo"
-                      value={settings.activity.maxEvents}
-                      min={1}
-                      max={10}
-                      step={1}
-                      unit=" eventi"
-                      onChange={(value) => void setActivityMaxEvents(value)}
-                    />
-                    <RangeField
-                      label="Opacità dello sfondo"
-                      value={settings.activity.appearance.backgroundOpacity}
-                      min={0}
-                      max={100}
-                      step={5}
-                      unit="%"
-                      onChange={(value) =>
-                        changeActivityAppearance({ backgroundOpacity: value })
-                      }
-                    />
-                    <RangeField
-                      label="Dimensione del testo"
-                      value={settings.activity.appearance.fontSize}
-                      min={12}
-                      max={56}
-                      step={1}
-                      unit=" px"
-                      onChange={(value) => changeActivityAppearance({ fontSize: value })}
-                    />
-                  </div>
-                  {settings.activity.appearance.messageDurationSeconds > 0 ? (
                     <div className="range-list">
                       <RangeField
-                        label="Durata degli eventi"
-                        value={settings.activity.appearance.messageDurationSeconds}
-                        min={5}
-                        max={120}
-                        step={5}
-                        unit=" s"
+                        label="Massimo eventi a schermo"
+                        value={activitySlot.maxEvents}
+                        min={1}
+                        max={10}
+                        step={1}
+                        unit=" eventi"
                         onChange={(value) =>
-                          changeActivityAppearance({ messageDurationSeconds: value })
+                          void setActivityMaxEvents(activitySlot.id, value)
+                        }
+                      />
+                      <RangeField
+                        label="Opacità dello sfondo"
+                        value={activitySlot.appearance.backgroundOpacity}
+                        min={0}
+                        max={100}
+                        step={5}
+                        unit="%"
+                        onChange={(value) =>
+                          changeActivityAppearance(activitySlot.id, {
+                            backgroundOpacity: value
+                          })
+                        }
+                      />
+                      <RangeField
+                        label="Dimensione del testo"
+                        value={activitySlot.appearance.fontSize}
+                        min={12}
+                        max={56}
+                        step={1}
+                        unit=" px"
+                        onChange={(value) =>
+                          changeActivityAppearance(activitySlot.id, { fontSize: value })
                         }
                       />
                     </div>
-                  ) : null}
-                  <div className="button-row">
-                    <button
-                      className="button"
-                      disabled={busy}
-                      onClick={() => void resetActivityAppearance()}
-                    >
-                      <ResetIcon />
-                      Ripristina l’aspetto del feed
-                    </button>
-                  </div>
+                    {activitySlot.appearance.messageDurationSeconds > 0 ? (
+                      <div className="range-list">
+                        <RangeField
+                          label="Durata degli eventi"
+                          value={activitySlot.appearance.messageDurationSeconds}
+                          min={5}
+                          max={120}
+                          step={5}
+                          unit=" s"
+                          onChange={(value) =>
+                            changeActivityAppearance(activitySlot.id, {
+                              messageDurationSeconds: value
+                            })
+                          }
+                        />
+                      </div>
+                    ) : null}
+                    <div className="button-row">
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() => void resetActivityAppearance(activitySlot.id)}
+                      >
+                        <ResetIcon />
+                        Ripristina l’aspetto del Feed {activitySlot.id}
+                      </button>
+                    </div>
 
-                  <p className="hint-line">
-                    <ActivityIcon />
-                    <kbd>Ctrl + Alt + A</kbd> mostra o nasconde il feed attività.
-                  </p>
+                    <p className="hint-line">
+                      <ActivityIcon />
+                      <kbd>
+                        {formatAccelerator(
+                          shortcuts?.activity?.accelerator ?? DEFAULT_SHORTCUTS.activity
+                        )}
+                      </kbd>{' '}
+                      mostra o nasconde le finestre del feed attività.
+                    </p>
+                  </section>
                 </>
-              ) : (
-                <p className="empty-state">
-                  Il feed attività è spento. Attiva l’interruttore qui sopra per creare la finestra
-                  con gli eventi di Twitch.
-                </p>
-              )}
-            </section>
+              ) : null}
+            </>
           ) : null}
 
           {activeSection === 'shortcuts' ? (
             <section className="panel">
-              <h2>Scorciatoie globali</h2>
+              <div className="panel-head">
+                <div className="panel-title">
+                  <KeyboardIcon />
+                  <h2>Scorciatoie globali</h2>
+                </div>
+                <button
+                  className="button"
+                  disabled={busy || capturingShortcut !== null}
+                  onClick={() => void resetShortcuts()}
+                >
+                  <ResetIcon />
+                  Ripristina predefinite
+                </button>
+              </div>
+
+              {shortcutError ? (
+                <div className="alert" role="alert">
+                  {shortcutError}
+                </div>
+              ) : null}
+
               <div className="shortcut-list">
-                {(Object.keys(SHORTCUT_LABELS) as ShortcutAction[]).map((action) => {
+                {SHORTCUT_ACTIONS.map((action) => {
                   const shortcut = shortcuts?.[action]
+                  const capturing = capturingShortcut === action
                   return (
-                    <div className="shortcut-row" key={action}>
+                    <div
+                      className={`shortcut-row${capturing ? ' is-capturing' : ''}`}
+                      key={action}
+                    >
                       <span>{SHORTCUT_LABELS[action]}</span>
-                      <kbd>{formatAccelerator(shortcut?.accelerator ?? 'Control+Alt+?')}</kbd>
+                      <kbd>
+                        {capturing
+                          ? 'Premi i tasti…'
+                          : formatAccelerator(
+                              shortcut?.accelerator ?? DEFAULT_SHORTCUTS[action]
+                            )}
+                      </kbd>
+                      <button
+                        className="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (capturing) {
+                            setCapturingShortcut(null)
+                            setShortcutError(null)
+                          } else {
+                            void changeShortcut(action)
+                          }
+                        }}
+                      >
+                        {capturing ? 'Annulla' : 'Cambia'}
+                      </button>
                       <span
                         className={`shortcut-state${shortcut?.registered ? ' is-on' : ''}`}
                       >
@@ -1567,11 +1914,35 @@ export function SettingsApp(): React.JSX.Element {
                   )
                 })}
               </div>
+
+              <p className="hint-line">
+                <KeyboardIcon />
+                Premi <strong>Cambia</strong>, poi la combinazione desiderata (per esempio{' '}
+                <kbd>Ctrl + Alt + H</kbd>). <kbd>Esc</kbd> annulla.
+              </p>
             </section>
           ) : null}
 
           {activeSection === 'general' ? (
             <>
+              <section className="panel">
+                <h2>Tema dell’app</h2>
+                <div className="segmented" role="group" aria-label="Tema dell’app">
+                  {THEME_OPTIONS.map(({ value, label, Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`segment${settings.theme === value ? ' is-active' : ''}`}
+                      disabled={busy}
+                      onClick={() => void changeTheme(value)}
+                    >
+                      <Icon />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
               <section className="panel">
                 <h2>Comportamento</h2>
                 <div className="setting-list">
@@ -1590,6 +1961,24 @@ export function SettingsApp(): React.JSX.Element {
                       label="Avvia con Windows"
                       onChange={(checked) => {
                         void updateSettings(() => window.api.setStartWithWindows(checked))
+                      }}
+                    />
+                  </div>
+
+                  <div className="setting-row">
+                    <div className="setting-row-text">
+                      <div className="setting-title">Overlay trasparenti all’avvio</div>
+                      <p className="setting-note">
+                        All’apertura di ChatDock chat e feed partono trasparenti, anche se l’ultima
+                        volta erano in finestra nera.
+                      </p>
+                    </div>
+                    <Toggle
+                      checked={settings.startTransparent}
+                      disabled={busy}
+                      label="Overlay trasparenti all’avvio"
+                      onChange={(checked) => {
+                        void updateSettings(() => window.api.setStartTransparent(checked))
                       }}
                     />
                   </div>

@@ -6,22 +6,26 @@
 
 ## Stato
 
-**Ondata 3.6 completata (versione 0.13.0).** Il **feed attività** ora raccoglie anche gli eventi di **YouTube** — Super Chat e Super Sticker, nuovi membri, abbonamenti regalati — e di **TikTok** — regali e abbonamenti Super Fan. Le impostazioni del feed sono raggruppate per piattaforma (Twitch, YouTube, TikTok) e ogni tipo si accende o si spegne da solo. Con la demo compaiono subito un evento Twitch, uno YouTube e uno TikTok.
+**Ondata 3.8 completata (versione 0.15.0).** Il **menu è più corto**: la sezione **Aspetto** non esiste più e anteprima e **Aspetto della chat** stanno dentro **Chat**, come per il feed attività. Le **scorciatoie sono personalizzabili**: in **Scorciatoie** ogni comando ha **Cambia** (premi la combinazione che vuoi), **Ripristina predefinite** e il controllo dei doppioni. Anche il **feed attività** si può dividere in **2 o 3 finestre indipendenti**, una per piattaforma, con posizione, dimensione, modalità, aspetto e numero di eventi propri, come le chat.
 
-Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali senza riquadro **Come funziona**, un solo pulsante **Connetti**/**Scollega**, campo **YouTube su una riga sola**, niente avviso “Il canale non è in diretta” (lo stato resta nella pillola **Offline**), **Messaggi sempre visibili** ed **Eventi sempre visibili**. E restano la **guida al primo avvio** in 7 passaggi (Ondata 3.3), gli **aggiornamenti su richiesta** (Ondata 3.4), la grafica con **barra laterale** a sette sezioni, il **tema chiaro o scuro**, la **lingua** e l’**anteprima dal vivo**, il nome **ChatDock** con il logo “Fessura di luce” e tutte le funzioni precedenti: chat **tutte insieme** oppure **divise in 2 o 3 overlay indipendenti**, overlay **trasparente** o **finestra nera**, testo fino a **56 px**, **foto del canale** nella chat condivisa Twitch, chat di Twitch, YouTube e TikTok con il **solo nome del canale** (senza login) ed **emote di 7TV, BetterTTV e FrankerFaceZ** su Twitch.
+L’**Ondata 3.7 (0.14.0)** resta inclusa: il controllo degli aggiornamenti parte **da solo a ogni apertura** e, se c’è una versione nuova, **prima di mostrare qualsiasi finestra** compare un **popup al centro dello schermo** con **Installa** e **Non ora**: l’app resta ferma finché non rispondi. In **Generali** c’è l’impostazione **Overlay trasparenti all’avvio**, attiva per predefinito: chat e feed partono trasparenti anche se l’ultima volta erano in finestra nera.
+
+Resta l’**Ondata 3.6 (0.13.0)**: il **feed attività** raccoglie anche gli eventi di **YouTube** — Super Chat e Super Sticker, nuovi membri, abbonamenti regalati — e di **TikTok** — regali e abbonamenti Super Fan. Le impostazioni del feed sono raggruppate per piattaforma (Twitch, YouTube, TikTok) e ogni tipo si accende o si spegne da solo. Con la demo compaiono subito un evento Twitch, uno YouTube e uno TikTok.
+
+Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali senza riquadro **Come funziona**, un solo pulsante **Connetti**/**Scollega**, campo **YouTube su una riga sola**, niente avviso “Il canale non è in diretta” (lo stato resta nella pillola **Offline**), **Messaggi sempre visibili** ed **Eventi sempre visibili**. E restano la **guida al primo avvio** in 7 passaggi (Ondata 3.3), gli **aggiornamenti su richiesta** (Ondata 3.4), la grafica con **barra laterale** a sei sezioni, il **tema chiaro o scuro**, la **lingua** e l’**anteprima dal vivo**, il nome **ChatDock** con il logo “Fessura di luce” e tutte le funzioni precedenti: chat **tutte insieme** oppure **divise in 2 o 3 overlay indipendenti**, overlay **trasparente** o **finestra nera**, testo fino a **56 px**, **foto del canale** nella chat condivisa Twitch, chat di Twitch, YouTube e TikTok con il **solo nome del canale** (senza login) ed **emote di 7TV, BetterTTV e FrankerFaceZ** su Twitch.
 
 ## Cosa c'è in questa versione
 
 - **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
 - **Impostazioni minimali:** via il riquadro **Come funziona**, via le descrizioni ripetute; ogni collegamento ha **un solo pulsante** — **Connetti** quando il canale è scollegato, **Scollega** quando è collegato. Il campo YouTube è una **riga sola** (per più dirette separa i link con una virgola).
-- **Messaggi sempre visibili:** in **Aspetto** l’interruttore **Messaggi sempre visibili** tiene la chat piena e non fa sparire i messaggi; spento, torna la **Durata dei messaggi**. Lo stesso interruttore, come **Eventi sempre visibili**, c’è nel **Feed attività**.
+- **Messaggi sempre visibili:** in **Chat** l’interruttore **Messaggi sempre visibili** tiene la chat piena e non fa sparire i messaggi; spento, torna la **Durata dei messaggi**. Lo stesso interruttore, come **Eventi sempre visibili**, c’è nel **Feed attività**.
 - **Guida al primo avvio:** al primo avvio si apre una finestra con sette passaggi — **Benvenuto**, **Twitch**, **YouTube**, **TikTok**, **Prova**, **Posizione**, **Fatto**. Ogni passaggio si può saltare e i campi collegano davvero i canali. Si riapre da **Impostazioni → Generali → Rivedi la guida** o dalla tray.
-- **Aggiornamenti su richiesta:** l’app installata controlla all’avvio e ogni 4 ore se c’è una versione nuova su GitHub Releases. Se c’è, compare **Aggiornamento disponibile** con **Installa** e **Non ora**: il download parte **solo dopo il sì**, poi l’app si chiude, installa in silenzio e riparte aggiornata. Le impostazioni e i canali restano. Nessun dato personale, nessuna telemetria.
-- **Impostazioni ridisegnate:** barra laterale a gruppi — **Area operativa** (Collegamenti, Chat, Feed attività), **Personalizzazione** (Aspetto, Scorciatoie), **Sistema** (Generali, Informazioni) — con un solo set di icone, un solo carattere, niente viola e niente card annidate.
-- **Tema chiaro o scuro:** **Scuro**, **Chiaro** oppure **Come Windows**. L’overlay resta sempre scuro per non coprire il gioco.
-- **Anteprima dal vivo:** nella sezione **Aspetto** la chat di esempio cambia subito quando muovi opacità, dimensione del testo e durata.
+- **Aggiornamenti su richiesta:** l’app installata controlla **da sola a ogni apertura** e ogni 4 ore se c’è una versione nuova su GitHub Releases. All’avvio il controllo avviene **prima di mostrare overlay e impostazioni**; se c’è una versione nuova compare un **popup al centro dello schermo** con **Installa** e **Non ora** e l’app aspetta la risposta. Il download parte **solo dopo il sì**, poi l’app si chiude, installa in silenzio e riparte aggiornata. Le impostazioni e i canali restano. Nessun dato personale, nessuna telemetria.
+- **Impostazioni ridisegnate:** barra laterale a gruppi — **Area operativa** (Collegamenti, Chat, Feed attività), **Personalizzazione** (Scorciatoie), **Sistema** (Generali, Informazioni) — con un solo set di icone, un solo carattere, niente viola e niente card annidate. L’aspetto della chat sta **dentro Chat**, accanto alle finestre.
+- **Tema chiaro o scuro:** **Scuro**, **Chiaro** oppure **Come Windows**, in **Generali**. L’overlay resta sempre scuro per non coprire il gioco.
+- **Anteprima dal vivo:** nella sezione **Chat** la chat di esempio cambia subito quando muovi opacità, dimensione del testo e durata.
 - **Chat separate in più overlay:** con i menu **Mostra in** puoi assegnare Twitch, YouTube e TikTok a **Overlay 1, 2 o 3**. Ogni overlay è una finestra indipendente con la sua posizione, la sua dimensione, la sua modalità e il suo aspetto; le finestre senza chat non vengono create.
-- **Feed attività per tutte e tre le piattaforme:** una finestra propria, fuori dagli overlay delle chat. Da **Twitch** arrivano **nuovi abbonamenti, rinnovi, abbonamenti regalati, raid e bit**; da **YouTube** **Super Chat**, **Super Sticker**, **nuovi membri** e **abbonamenti regalati**; da **TikTok** **regali** e **abbonamenti Super Fan**. Le impostazioni sono raggruppate per piattaforma; il feed ha durata, massimo eventi a schermo e aspetto propri e si apre/chiude con `Ctrl+Alt+A`.
+- **Feed attività in una o più finestre:** una finestra propria fuori dagli overlay delle chat, oppure **due o tre finestre** con le piattaforme divise (per esempio Twitch nel Feed 1, YouTube nel Feed 2, TikTok nel Feed 3). Ogni finestra ha posizione, dimensione, modalità e aspetto propri, massimo eventi e tipi di evento scelti da sé. Da **Twitch** arrivano **nuovi abbonamenti, rinnovi, abbonamenti regalati, raid e bit**; da **YouTube** **Super Chat**, **Super Sticker**, **nuovi membri** e **abbonamenti regalati**; da **TikTok** **regali** e **abbonamenti Super Fan**. Si apre/chiude con `Ctrl+Alt+A` o dalla tray, finestra per finestra.
 - Overlay in due modalità:
   - **trasparente** (predefinita): nessun bordo, sempre sopra le altre applicazioni, con l’opacità scelta;
   - **finestra nera**: sfondo nero pieno, bordo visibile, intestazione, pulsanti e otto maniglie per spostare e ridimensionare.
@@ -31,15 +35,16 @@ Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali 
 - **Click-through**: in modalità trasparente i clic passano al gioco o al programma sotto.
 - **Occhio barrato** e `Ctrl+Alt+E`: passano da trasparente a finestra e viceversa su **tutte le chat e sul feed attività**. Il pulsante e la scorciatoia mostrano sempre lo stesso stato.
 - **X**: chiude solo quell’overlay; l’app resta nella tray e si riapre con `Ctrl+Alt+H` o dalla tray.
-- **Scorciatoie globali**:
+- **Scorciatoie globali personalizzabili** (predefinite):
   - `Ctrl+Alt+E` — modalità finestra / trasparente per tutte le chat e il feed attività;
   - `Ctrl+Alt+H` — mostra/nascondi tutti gli overlay;
   - `Ctrl+Alt+1`, `Ctrl+Alt+2`, `Ctrl+Alt+3` — mostra/nascondi un singolo overlay;
-  - `Ctrl+Alt+A` — mostra/nascondi il feed attività;
+  - `Ctrl+Alt+A` — mostra/nascondi le finestre del feed attività;
   - `Ctrl+Alt+S` — impostazioni.
+  - In **Impostazioni → Scorciatoie** ogni riga ha **Cambia**: premi **Cambia**, poi la combinazione (Ctrl, Alt o Shift più un tasto). **Esc** annulla. Una combinazione già usata da ChatDock o da un altro programma viene rifiutata con un messaggio. **Ripristina predefinite** rimette tutte quelle qui sopra.
 - **Aspetto personalizzabile per ogni overlay**: opacità dello sfondo, dimensione del testo **da 12 a 56 px** e durata dei messaggi.
 - **Esclusione dalla cattura schermo** attivabile nelle impostazioni.
-- **Icona nella tray**: clic per mostrare/nascondere; menu con l’elenco degli overlay attivi, feed attività, modalità finestra, cattura, demo, impostazioni ed esci.
+- **Icona nella tray**: clic per mostrare/nascondere; menu con l’elenco degli overlay attivi, le finestre del feed attività, modalità finestra, cattura, demo, impostazioni ed esci.
 - **Messaggi demo** di Twitch, YouTube e TikTok con badge, colori e orario.
 - **Chat unificata**: i messaggi di Twitch, YouTube e TikTok compaiono nella stessa timeline, senza duplicati, e scompaiono dopo il tempo scelto.
 - **Twitch reale**:
@@ -104,9 +109,9 @@ mentre la diretta è in corso e restano in memoria: alla chiusura dell’app spa
 
 ## Installazione
 
-L'ultima versione installabile è la **0.13.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
+L'ultima versione installabile è la **0.15.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
 
-1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-0.13.0-Setup.exe` (oppure usare la copia in `release`).
+1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-0.15.0-Setup.exe` (oppure usare la copia in `release`).
 2. Fare doppio clic sull’installer.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
@@ -119,24 +124,27 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 ## Uso quotidiano
 
 - **Clic attraverso l'overlay:** è il comportamento della modalità **trasparente**; non serve fare nulla.
-- **Impostazioni:** la finestra ha una **barra laterale** a gruppi con sette sezioni: **Collegamenti**, **Chat**, **Feed attività**, **Aspetto**, **Scorciatoie**, **Generali**, **Informazioni**.
+- **Impostazioni:** la finestra ha una **barra laterale** a gruppi con sei sezioni: **Collegamenti**, **Chat**, **Feed attività**, **Scorciatoie**, **Generali**, **Informazioni**. L’aspetto della chat e l’anteprima stanno dentro **Chat**.
 - **Chat separate:** **Impostazioni → Chat → Mostra in** e scegli **Overlay 1**, **2** o **3**. La finestra dell’overlay scelto compare subito; se togli tutte le chat da un overlay, quella finestra si chiude.
 - **Vedere e gestire gli overlay:** **Impostazioni → Chat → Finestre della chat**: ogni riga mostra le chat assegnate, l’interruttore **Finestra nera** e i pulsanti **Mostra/Nascondi** e **Ripristina posizione**.
-- **Tema chiaro o scuro:** **Impostazioni → Aspetto → Tema dell’app**, scegli **Scuro**, **Chiaro** oppure **Come Windows**. Vale solo per le finestre dell’app: l’overlay resta sempre scuro.
+- **Tema chiaro o scuro:** **Impostazioni → Generali → Tema dell’app**, scegli **Scuro**, **Chiaro** oppure **Come Windows**. Vale solo per le finestre dell’app: l’overlay resta sempre scuro.
 - **Passare alla finestra nera:** `Ctrl+Alt+E` (tutte le chat e il feed), l'**occhio barrato** di una finestra, la tray → **Finestra nera (tutto)** oppure l'interruttore nelle impostazioni.
 - **Tornare trasparente:** `Ctrl+Alt+E`, l'occhio barrato (che ora significa "Rendi trasparente") o l'interruttore nelle impostazioni.
+- **Partire sempre trasparente:** **Impostazioni → Generali → Overlay trasparenti all’avvio** (attivo per predefinito). Spegnendolo, l’app ricorda l’ultima modalità scelta.
 - **Spostare:** in modalità finestra, trascinare l'intestazione "ChatDock" (o "ChatDock 2", "ChatDock 3" con più overlay).
 - **Ridimensionare:** in modalità finestra, trascinare un bordo o un angolo.
 - **Chiudere un overlay:** la **X** in alto a destra in modalità finestra. L’app resta nella tray.
 - **Nascondere/riaprire:** `Ctrl+Alt+H` per tutti, `Ctrl+Alt+1/2/3` per uno solo, oppure clic sull'icona della tray.
 - **Impostazioni:** `Ctrl+Alt+S`, ingranaggio nell'overlay in modalità finestra, oppure tray → **Impostazioni…**.
-- **Testo più grande:** **Impostazioni → Aspetto**, scegli l’overlay con le linguette sopra i cursori e regola **Dimensione del testo**, da 12 a 56 px. L’anteprima in alto mostra subito il risultato.
+- **Scorciatoie:** **Impostazioni → Scorciatoie**. Premi **Cambia** sulla riga che ti interessa, poi la combinazione (per esempio `Ctrl+Alt+H`); **Esc** annulla. **Ripristina predefinite** rimette tutte le scorciatoie iniziali. Se una combinazione è già usata da ChatDock o da un altro programma, Compare un messaggio e la vecchia resta attiva.
+- **Testo più grande:** **Impostazioni → Chat**, scorri fino ad **Aspetto della chat**, scegli l’overlay con le linguette sopra i cursori e regola **Dimensione del testo**, da 12 a 56 px. L’anteprima in alto mostra subito il risultato.
 - **Icona del canale nella chat condivisa Twitch:** **Impostazioni → Chat → Chat condivisa di Twitch** (attiva per predefinito). In demo, i messaggi "Ciao dalla chat condivisa!" e "Anche la mia community è qui!" hanno una piccola icona tonda dopo il logo Twitch; altri esempi arrivano ogni tanto.
 - **Feed attività:**
   1. aprire **Impostazioni → Feed attività** e attivare l’interruttore;
-  2. scegliere i tipi di evento (sono raggruppati in **Twitch**, **YouTube** e **TikTok**), il massimo di eventi a schermo, l’opacità, il testo e la durata;
-  3. con **Finestra nera** si può trascinare e ridimensionare come gli overlay; in trasparente i clic passano alle app sotto;
-  4. `Ctrl+Alt+A` oppure la tray mostrano/nascondono il feed; `Ctrl+Alt+E` cambia modalità alle chat e al feed insieme. Con la demo attiva compaiono subito tre eventi finti, uno per piattaforma.
+  2. scegliere la **Disposizione**: **Tutte insieme** oppure **Una per finestra** (1, 2 o 3). Con i menu **Feed 1**, **Feed 2** e **Feed 3** si assegna ogni piattaforma alla finestra che si vuole;
+  3. in **Finestre del feed** ogni riga ha **Finestra nera**, **Mostra/Nascondi** e **Ripristina posizione**;
+  4. in **Eventi e aspetto** si scelgono i tipi di evento (raggruppati in **Twitch**, **YouTube** e **TikTok**), il massimo di eventi a schermo, l’opacità, il testo e la durata della finestra selezionata con le linguette;
+  5. `Ctrl+Alt+A` oppure la tray mostrano/nascondono il feed, finestra per finestra; `Ctrl+Alt+E` cambia modalità alle chat e al feed insieme. Con la demo attiva compaiono subito tre eventi finti, uno per piattaforma.
 - **Collegare Twitch:**
   1. aprire **Impostazioni → Collegamenti**;
   2. scrivere il **nome del canale** (per esempio `iltuocanale`) o incollare l’indirizzo completo;
@@ -156,7 +164,7 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
   4. se il canale è offline, l’app attende e si collega quando parte la diretta.
 - **Scollegare TikTok:** **Impostazioni → Collegamenti → Scollega** (rosso, accanto a Connetti). Lo username resta salvato.
 - **Modalità demo:** **Impostazioni → Generali → Modalità demo**. Mostra messaggi finti, badge ed eventi senza collegare nessun canale.
-- **Aggiornamenti:** **Impostazioni → Informazioni → Aggiornamenti**. L’app controlla da sola all’avvio e ogni 4 ore; **Cerca aggiornamenti** forza il controllo. Quando c’è una versione nuova si apre **Aggiornamento disponibile** con **Installa** e **Non ora**; il download parte solo dopo **Installa**, poi l’app si chiude, installa in silenzio e riparte. Restano la voce **Aggiornamento X disponibile · Installa…** nella tray e il pulsante in **Informazioni**. Gli aggiornamenti usano il repository pubblico **https://github.com/mingheracing/ChatDock**.
+- **Aggiornamenti:** **Impostazioni → Informazioni → Aggiornamenti**. L’app controlla da sola **all’apertura**, prima di mostrare overlay e impostazioni, e ogni 4 ore; **Cerca aggiornamenti** forza il controllo. Quando c’è una versione nuova compare al centro **Aggiornamento disponibile** con **Installa** e **Non ora**; il download parte solo dopo **Installa**, poi l’app si chiude, installa in silenzio e riparte. Restano la voce **Aggiornamento X disponibile · Installa…** nella tray e il pulsante in **Informazioni**. Gli aggiornamenti usano il repository pubblico **https://github.com/mingheracing/ChatDock**.
 La guida completa è in `docs/ONDATA-3-4-AGGIORNAMENTI.md`.
 - **Guida al primo avvio:** al primo avvio compare **Benvenuto in ChatDock** con i passaggi **Twitch**, **YouTube**, **TikTok**, **Prova** (demo) e **Posizione** (scorciatoie). Ogni passaggio si salta con **Salta il passaggio** e la guida intera si chiude con **X**, **Esc** o **Inizia a usare ChatDock**. Per rivederla: **Impostazioni → Generali → Rivedi la guida** o tray → **Guida al primo avvio…**. La spiegazione completa è in `docs/ONDATA-3-3-ONBOARDING.md`.
 - **Lingua:** **Impostazioni → Generali → Lingua dell’interfaccia**. Per ora è disponibile solo l’italiano.
@@ -223,6 +231,12 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 3.5 — release **`v0.12.1`** pubblicata su GitHub con installer e `latest.yml`; `releases/latest/download/latest.yml` restituisce `version: 0.12.1` con la stessa SHA-512 dell’installer locale.
 - Ondata 3.5.1 — tolto l’avviso “Il canale non è in diretta. La chat inizierà quando parte la diretta.” da YouTube (anche con più dirette) e TikTok: `OFFLINE_MESSAGE` rimosso dai servizi e `message` resta `null`, quindi sotto il campo non compare più nulla e lo stato resta nella pillola **Offline**. Installer `ChatDock-0.12.2-Setup.exe` installato e smoke test `ok: true`; release `v0.12.2`.
 - Ondata 3.6 — activity feed per YouTube e TikTok: nuovo `src/main/tiktok/activity.ts` per regali e abbonamenti, `mapYouTubeActivity` per Super Chat, Super Sticker, membri e abbonamenti regalati, eventi inoltrati dai servizi al feed, demo con un evento per piattaforma e impostazioni raggruppate. Smoke test `ok: true` con `activityPlatformsOk`; screenshot `%TEMP%\opencode\activity-platforms.png` e `activity-settings.png`.
+- Ondata 3.7 — avvio con controllo aggiornamenti: con un finto server locale (`latest.yml` 0.99.0) l’app apre **solo** il popup al centro, senza overlay; il popup è centrato (1920×1032 → 712, 341 per 480×350) e **Non ora** fa comparire overlay e feed. Nella prova la finestra di aggiornamento era l’unica aperta.
+- Ondata 3.7 — **Overlay trasparenti all’avvio**: con l’impostazione accesa l’app parte trasparente anche con `mode: window` salvato (`START_EDITING false`, runtime `transparent`) e il file resta `window`; con l’impostazione spenta torna la finestra nera salvata (`START_EDITING true`). Smoke test `ok: true` con `startTransparentOk`.
+- Ondata 3.8 — **menu più corto**: sei sezioni (**Collegamenti**, **Chat**, **Feed attività**, **Scorciatoie**, **Generali**, **Informazioni**); anteprima e **Aspetto della chat** dentro **Chat**. Smoke test `ok: true` con `settingsUiOk`, `settingsNavCount = 6` e i testi **Aspetto della chat**; screenshot `%TEMP%\streamchat-smoke-settings-chat.png` e `%TEMP%\opencode\v015-chat-appearance.png`.
+- Ondata 3.8 — **feed attività in più finestre**: YouTube spostato nel Feed 2 crea una seconda finestra; il Feed 2 mostra solo la Super Chat e il Feed 1 solo gli eventi Twitch/TikTok. Filtro tipi, massimo eventi (2 nel Feed 1 mentre il Feed 2 resta a 5), finestra nera (alfa 255), ritorno trasparente, `Ctrl+Alt+E` su tutte le finestre e rimozione della finestra svuotata: verificati con `activitySplitOk`, `activitySplitFilterOk`, `activityMaxOk`, `activityWindowModeOk`, `activityEditOnOk` e `activityWindow2Removed`; screenshot `%TEMP%\streamchat-smoke-settings-activity-split.png`.
+- Ondata 3.8 — **scorciatoie personalizzabili**: `setShortcut` cambia una scorciatoia e la registra davvero (`Control+Alt+F9` premuto con invio tasti reale), rifiuta una combinazione già usata, `resetShortcuts` riporta **Ctrl+Alt+A** e tutte le altre. Prova dal vivo con il debugger di Chromium: **Cambia** mostra “Premi i tasti…”, la pressione di `Ctrl+Alt+U` salva **Apri impostazioni** e **Ripristina predefinite** torna a `Ctrl+Alt+S`. Screenshot `%TEMP%\opencode\v015-shortcuts.png`.
+- Ondata 3.8 — **migrazione del feed**: copiando la configurazione reale della 0.14.0 (una sola finestra, modalità finestra, durata 120 s, tipi Twitch) nella 0.15.0, il Feed 1 riceve tutte le piattaforme e gli stessi valori, i Feed 2 e 3 restano vuoti e le scorciatoie prendono i valori predefiniti.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -254,16 +268,18 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3 e Ondata 3.5 completate e approvate. Ondata 3.6 installata (0.13.0) e verificata con lo smoke test; in attesa dell’approvazione dell’utente.
+**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate. Ondata 3.7 e Ondata 3.8 sono riunite nella **0.15.0**, verificata con lo smoke test e pronta per la prova dell’utente.
 
-Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+Dettagli completi in `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
 ## Limiti attuali
 
 - Chat separate: ogni piattaforma può stare in **un solo overlay** alla volta (non si può duplicare la stessa chat in due finestre); gli overlay disponibili sono **3**.
 - Feed attività: gli eventi arrivano solo durante una diretta. **YouTube** espone Super Chat, Super Sticker, membri e abbonamenti regalati; **TikTok** espone regali e abbonamenti Super Fan; i **follow** non sono disponibili con la connessione anonima di Twitch.
-- Feed attività: gli eventi restano solo in memoria e spariscono alla chiusura dell’app; la finestra è separata e non può essere mostrata dentro Overlay 1–3.
-- Feed attività: la modalità finestra si cambia dalla scheda **Feed attività**, dal suo pulsante occhio o con `Ctrl+Alt+E`, che cambia insieme le chat e il feed.
+- Feed attività: ogni piattaforma può stare in **una sola finestra del feed** alla volta; le finestre disponibili sono **3** e quelle senza piattaforme non vengono create.
+- Feed attività: gli eventi restano solo in memoria e spariscono alla chiusura dell’app; le finestre sono separate e non possono essere mostrate dentro Overlay 1–3.
+- Feed attività: la modalità finestra si cambia per ogni finestra dalla scheda **Feed attività**, dal pulsante occhio della finestra o con `Ctrl+Alt+E`, che cambia insieme le chat e tutte le finestre del feed.
+- Scorciatoie: una combinazione senza Ctrl, Alt o Shift non è accettata; una combinazione già usata da ChatDock o da un altro programma viene rifiutata e resta attiva quella di prima.
 - Twitch: un solo canale alla volta e chat in **sola lettura** (non si possono inviare messaggi).
 - Twitch: le emote di 7TV/BetterTTV/FrankerFaceZ dipendono da servizi **non ufficiali** e possono mancare o cambiare; le emote native di Twitch restano sempre disponibili.
 - Twitch: lo stato Live/Offline dipende da un endpoint pubblico di Twitch e può richiedere fino a un minuto.
@@ -297,10 +313,11 @@ Dettagli completi in `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-S
 - `docs/ONDATA-2-2-ACTIVITY-FEED.md` — activity feed Twitch con sub, rinnovi, regali, raid e bit.
 - `docs/ONDATA-3-IDENTITA-GRAFICA.md` — Ondata 3: nome, logo, grafica a barra laterale, onboarding, aggiornamenti.
 - `docs/ONDATA-3-4-AGGIORNAMENTI.md` — aggiornamenti da GitHub Releases, guida passo passo, privacy, firma del codice.
+- `docs/ONDATA-3-7-AVVIO.md` — controllo aggiornamenti all’avvio con popup centrale e impostazione **Overlay trasparenti all’avvio**.
 - `docs/ONDATA-3-3-ONBOARDING.md` — guida al primo avvio in 7 passaggi, permessi, limiti e test.
 - `docs/ONDATA-3-5-PULIZIA.md` — impostazioni minimali, un pulsante Connetti/Scollega, YouTube a una riga, messaggi sempre visibili.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
 ## Prossimo passo
 
-**Ondata 3.1, 3.2, 3.4, 3.3 e 3.5 completate** (nome **ChatDock**, logo “Fessura di luce”, impostazioni con barra laterale, tema chiaro/scuro, anteprima dal vivo, aggiornamenti su richiesta da GitHub Releases, guida al primo avvio, impostazioni minimali con messaggi sempre visibili). Prossimo passo: **feed attività anche per YouTube e TikTok**, quindi il collaudo finale, il README definitivo e il tag v1.0.0.
+**Ondata 3.1, 3.2, 3.4, 3.3, 3.5, 3.6 e 3.7 completate** (nome **ChatDock**, logo “Fessura di luce”, impostazioni con barra laterale, tema chiaro/scuro, anteprima dal vivo, aggiornamenti su richiesta da GitHub Releases, guida al primo avvio, impostazioni minimali con messaggi sempre visibili, feed attività per tutte e tre le piattaforme, controllo aggiornamenti all’avvio con popup centrale, overlay trasparenti all’avvio). Prossimo passo: il collaudo finale, il README definitivo e il tag v1.0.0.

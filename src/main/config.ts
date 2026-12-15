@@ -5,6 +5,7 @@ import type {
   ActivityKind,
   ActivitySettings,
   ActivitySettingsPatch,
+  ActivitySlot,
   AppLanguage,
   AppSettings,
   AppTheme,
@@ -12,8 +13,11 @@ import type {
   OverlayBounds,
   OverlayMode,
   OverlaySlot,
-  Platform
+  Platform,
+  ShortcutAction,
+  ShortcutMap
 } from '../shared/types'
+import { DEFAULT_SHORTCUTS, SHORTCUT_ACTIONS, normalizeAccelerator } from '../shared/shortcuts'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
 import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../shared/tiktok-username'
@@ -48,24 +52,37 @@ export const ACTIVITY_KIND_VALUES: ActivityKind[] = [
   'subTiktok'
 ]
 
+const ACTIVITY_IDS = [1, 2, 3]
+
+function defaultActivityEvents(): Record<ActivityKind, boolean> {
+  const events = {} as Record<ActivityKind, boolean>
+  for (const kind of ACTIVITY_KIND_VALUES) {
+    events[kind] = true
+  }
+  return events
+}
+
+function emptyActivitySlot(id: number): ActivitySlot {
+  return {
+    id,
+    platforms: [],
+    mode: 'transparent',
+    bounds: { width: 380, height: 420 },
+    appearance: { ...DEFAULT_ACTIVITY_APPEARANCE },
+    maxEvents: 5,
+    events: defaultActivityEvents()
+  }
+}
+
+export function defaultActivities(): ActivitySlot[] {
+  const slots = ACTIVITY_IDS.map((id) => emptyActivitySlot(id))
+  slots[0].platforms = [...PLATFORMS]
+  return slots
+}
+
 export const DEFAULT_ACTIVITY: ActivitySettings = {
   enabled: false,
-  mode: 'transparent',
-  bounds: { width: 380, height: 420 },
-  appearance: { ...DEFAULT_ACTIVITY_APPEARANCE },
-  maxEvents: 5,
-  events: {
-    sub: true,
-    resub: true,
-    subgift: true,
-    raid: true,
-    bits: true,
-    superchat: true,
-    member: true,
-    membergift: true,
-    gift: true,
-    subTiktok: true
-  }
+  activities: defaultActivities()
 }
 
 interface LegacyOverlaySettings {
@@ -135,25 +152,89 @@ function sanitizeLanguage(value: unknown): AppLanguage {
   return value === 'it' ? value : 'it'
 }
 
-function sanitizeActivity(value: unknown): ActivitySettings {
-  const raw = (value ?? {}) as Partial<ActivitySettings>
+function sanitizeActivitySlot(value: unknown, id: number): ActivitySlot {
+  const raw = (value ?? {}) as Partial<ActivitySlot>
+  const fallback = emptyActivitySlot(id)
   const rawEvents = (raw.events ?? {}) as Partial<Record<ActivityKind, unknown>>
   const events = {} as Record<ActivityKind, boolean>
   for (const kind of ACTIVITY_KIND_VALUES) {
     events[kind] = typeof rawEvents[kind] === 'boolean' ? rawEvents[kind] : true
   }
   return {
-    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : DEFAULT_ACTIVITY.enabled,
+    id,
+    platforms: Array.isArray(raw.platforms)
+      ? PLATFORMS.filter((platform) => raw.platforms?.includes(platform))
+      : [],
     mode: sanitizeOverlayMode(raw.mode),
-    bounds: sanitizeBounds(raw.bounds ?? DEFAULT_ACTIVITY.bounds),
-    appearance: sanitizeAppearance(raw.appearance ?? DEFAULT_ACTIVITY.appearance),
-    maxEvents: clamp(
-      Math.round(finiteNumber(raw.maxEvents) ?? DEFAULT_ACTIVITY.maxEvents),
-      1,
-      10
-    ),
+    bounds: sanitizeBounds(raw.bounds ?? fallback.bounds),
+    appearance: sanitizeAppearance(raw.appearance ?? fallback.appearance),
+    maxEvents: clamp(Math.round(finiteNumber(raw.maxEvents) ?? fallback.maxEvents), 1, 10),
     events
   }
+}
+
+/**
+ * Legge le finestre del feed. Le configurazioni precedenti avevano una sola
+ * finestra: in quel caso tutti gli eventi finiscono nella finestra 1 con le
+ * stesse scelte già fatte (acceso/spento, modalità, posizione, aspetto, tipi).
+ */
+function sanitizeActivities(value: unknown): ActivitySlot[] {
+  const raw = (value ?? {}) as Partial<ActivitySettings> & Partial<ActivitySlot>
+  const rawSlots: unknown[] | null = Array.isArray(raw.activities) ? raw.activities : null
+  const used = new Set<Platform>()
+
+  const slots = ACTIVITY_IDS.map((id) => {
+    const source = rawSlots
+      ? rawSlots.find(
+          (item): item is Partial<ActivitySlot> =>
+            typeof item === 'object' && item !== null && (item as Partial<ActivitySlot>).id === id
+        )
+      : id === 1
+        ? raw
+        : undefined
+    const slot = sanitizeActivitySlot(source, id)
+    if (!rawSlots && id === 1) {
+      slot.platforms = [...PLATFORMS]
+    }
+    slot.platforms = slot.platforms.filter((platform) => {
+      if (used.has(platform)) {
+        return false
+      }
+      used.add(platform)
+      return true
+    })
+    return slot
+  })
+
+  // Una piattaforma non può sparire: se la configurazione è incompleta
+  // viene mostrata nella finestra 1.
+  const missing = PLATFORMS.filter((platform) => !used.has(platform))
+  if (missing.length > 0) {
+    slots[0].platforms = [...slots[0].platforms, ...missing].sort(
+      (a, b) => PLATFORMS.indexOf(a) - PLATFORMS.indexOf(b)
+    )
+  }
+
+  return slots
+}
+
+function sanitizeActivity(value: unknown): ActivitySettings {
+  const raw = (value ?? {}) as Partial<ActivitySettings>
+  return {
+    enabled: typeof raw.enabled === 'boolean' ? raw.enabled : DEFAULT_ACTIVITY.enabled,
+    activities: sanitizeActivities(raw)
+  }
+}
+
+function sanitizeShortcuts(value: unknown): ShortcutMap {
+  const raw = (value ?? {}) as Partial<Record<ShortcutAction, unknown>>
+  const shortcuts = {} as ShortcutMap
+  for (const action of SHORTCUT_ACTIONS) {
+    const normalized =
+      typeof raw[action] === 'string' ? normalizeAccelerator(raw[action]) : null
+    shortcuts[action] = normalized ?? DEFAULT_SHORTCUTS[action]
+  }
+  return shortcuts
 }
 
 function emptySlot(id: number): OverlaySlot {
@@ -229,8 +310,10 @@ function defaultSettings(): AppSettings {
     theme: 'dark',
     language: 'it',
     twitchSharedChatIcons: true,
+    startTransparent: true,
     overlays: defaultOverlays(),
     activity: sanitizeActivity(DEFAULT_ACTIVITY),
+    shortcuts: { ...DEFAULT_SHORTCUTS },
     twitchChannel: '',
     youtubeChannel: '',
     tiktokUsername: '',
@@ -323,11 +406,55 @@ export class ConfigStore {
     return this.get()
   }
 
+  /**
+   * Riporta chat e feed in modalità trasparente all'avvio senza riscrivere
+   * subito il file di configurazione.
+   */
+  applyStartupTransparency(): AppSettings {
+    this.data = {
+      ...this.data,
+      overlays: this.data.overlays.map((slot) => ({ ...slot, mode: 'transparent' })),
+      activity: {
+        ...this.data.activity,
+        activities: this.data.activity.activities.map((slot) => ({
+          ...slot,
+          mode: 'transparent'
+        }))
+      }
+    }
+    return this.get()
+  }
+
   setOverlayBounds(id: number, bounds: OverlayBounds): AppSettings {
     const slots = this.data.overlays.map((slot) =>
       slot.id === id ? { ...slot, bounds: sanitizeBounds(bounds) } : slot
     )
     this.data = { ...this.data, overlays: slots }
+    this.save()
+    return this.get()
+  }
+
+  getActivity(id: number): ActivitySlot | null {
+    return this.data.activity.activities.find((slot) => slot.id === id) ?? null
+  }
+
+  /** Sposta una piattaforma in un'altra finestra del feed. */
+  setActivityPlatform(platform: Platform, activityId: number): AppSettings {
+    if (!PLATFORMS.includes(platform)) {
+      throw new Error('Piattaforma non valida.')
+    }
+    const slots = this.data.activity.activities.map((slot) => ({
+      ...slot,
+      platforms: slot.platforms.filter((item) => item !== platform)
+    }))
+    const target = slots.find((slot) => slot.id === activityId)
+    if (!target) {
+      throw new Error('Finestra del feed non valida.')
+    }
+    target.platforms = PLATFORMS.filter(
+      (item) => item === platform || target.platforms.includes(item)
+    )
+    this.data = { ...this.data, activity: { ...this.data.activity, activities: slots } }
     this.save()
     return this.get()
   }
@@ -341,34 +468,55 @@ export class ConfigStore {
     return this.get()
   }
 
-  updateActivity(patch: ActivitySettingsPatch): AppSettings {
-    this.data = {
-      ...this.data,
-      activity: sanitizeActivity({
-        ...this.data.activity,
-        ...patch,
-        events: { ...this.data.activity.events, ...(patch.events ?? {}) },
-        appearance: { ...this.data.activity.appearance, ...(patch.appearance ?? {}) }
-      })
-    }
+  updateActivity(id: number, patch: ActivitySettingsPatch): AppSettings {
+    const activities = this.data.activity.activities.map((slot) =>
+      slot.id === id
+        ? sanitizeActivitySlot(
+            {
+              ...slot,
+              ...patch,
+              events: { ...slot.events, ...(patch.events ?? {}) },
+              appearance: { ...slot.appearance, ...(patch.appearance ?? {}) }
+            },
+            id
+          )
+        : slot
+    )
+    this.data = { ...this.data, activity: { ...this.data.activity, activities } }
     this.save()
     return this.get()
   }
 
-  setActivityMode(mode: OverlayMode): AppSettings {
-    this.data = {
-      ...this.data,
-      activity: sanitizeActivity({ ...this.data.activity, mode })
-    }
+  setActivityMode(id: number, mode: OverlayMode): AppSettings {
+    const activities = this.data.activity.activities.map((slot) =>
+      slot.id === id ? { ...slot, mode: sanitizeOverlayMode(mode) } : slot
+    )
+    this.data = { ...this.data, activity: { ...this.data.activity, activities } }
     this.save()
     return this.get()
   }
 
-  setActivityBounds(bounds: OverlayBounds): AppSettings {
-    this.data = {
-      ...this.data,
-      activity: sanitizeActivity({ ...this.data.activity, bounds })
-    }
+  setAllActivityModes(mode: OverlayMode): AppSettings {
+    const activities = this.data.activity.activities.map((slot) => ({
+      ...slot,
+      mode: sanitizeOverlayMode(mode)
+    }))
+    this.data = { ...this.data, activity: { ...this.data.activity, activities } }
+    this.save()
+    return this.get()
+  }
+
+  setActivityBounds(id: number, bounds: OverlayBounds): AppSettings {
+    const activities = this.data.activity.activities.map((slot) =>
+      slot.id === id ? { ...slot, bounds: sanitizeBounds(bounds) } : slot
+    )
+    this.data = { ...this.data, activity: { ...this.data.activity, activities } }
+    this.save()
+    return this.get()
+  }
+
+  setShortcuts(shortcuts: ShortcutMap): AppSettings {
+    this.data = { ...this.data, shortcuts: sanitizeShortcuts(shortcuts) }
     this.save()
     return this.get()
   }
@@ -380,7 +528,9 @@ export class ConfigStore {
       }
       const parsed = JSON.parse(readFileSync(this.filePath, 'utf8')) as Partial<AppSettings> &
         LegacyOverlaySettings
-      this.migrated = !Array.isArray(parsed.overlays)
+      const parsedActivity = parsed.activity as Partial<ActivitySettings> | undefined
+      this.migrated =
+        !Array.isArray(parsed.overlays) || !Array.isArray(parsedActivity?.activities)
       const defaults = defaultSettings()
       return {
         demoMode: typeof parsed.demoMode === 'boolean' ? parsed.demoMode : defaults.demoMode,
@@ -398,12 +548,17 @@ export class ConfigStore {
           typeof parsed.twitchSharedChatIcons === 'boolean'
             ? parsed.twitchSharedChatIcons
             : defaults.twitchSharedChatIcons,
+        startTransparent:
+          typeof parsed.startTransparent === 'boolean'
+            ? parsed.startTransparent
+            : defaults.startTransparent,
         overlays: sanitizeOverlays(parsed.overlays, {
           overlayMode: parsed.overlayMode,
           appearance: parsed.appearance,
           overlayBounds: parsed.overlayBounds
         }),
         activity: sanitizeActivity(parsed.activity),
+        shortcuts: sanitizeShortcuts(parsed.shortcuts),
         twitchChannel: normalizeTwitchChannel(parsed.twitchChannel),
         youtubeChannel: normalizeYouTubeSources(parsed.youtubeChannel).join('\n'),
         tiktokUsername: normalizeTikTokUsername(parsed.tiktokUsername),
@@ -429,8 +584,10 @@ export class ConfigStore {
 function sanitizeSettings(settings: AppSettings): AppSettings {
   return {
     ...settings,
+    startTransparent: settings.startTransparent !== false,
     overlays: sanitizeOverlays(settings.overlays),
     activity: sanitizeActivity(settings.activity),
+    shortcuts: sanitizeShortcuts(settings.shortcuts),
     onboardingDone: settings.onboardingDone === true
   }
 }

@@ -55,6 +55,21 @@ export function UpdatePromptApp(): React.JSX.Element {
     void window.api.hideUpdatePrompt()
   }
 
+  if (phase === 'checking' || phase === 'idle') {
+    return (
+      <div className="update-prompt">
+        <header className="update-prompt-head">
+          <span className="update-prompt-mark" aria-hidden="true" />
+          <span className="update-prompt-title">Controllo aggiornamenti</span>
+        </header>
+        <div className="update-prompt-body">
+          <p className="update-prompt-lead">Controllo se c’è una nuova versione di ChatDock…</p>
+          <p className="update-prompt-text">Bastano pochi secondi.</p>
+        </div>
+      </div>
+    )
+  }
+
   if (phase === 'error') {
     return (
       <div className="update-prompt">

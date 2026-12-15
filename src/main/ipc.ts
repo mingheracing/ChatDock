@@ -3,9 +3,11 @@ import { IPC } from '../shared/constants'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
 import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../shared/tiktok-username'
+import { SHORTCUT_ACTIONS } from '../shared/shortcuts'
 import type {
   ActivityEvent,
   ActivityKind,
+  ActivityRuntimeState,
   ActivitySettingsPatch,
   AppInfo,
   AppLanguage,
@@ -17,6 +19,7 @@ import type {
   OverlayMode,
   OverlayRuntimeState,
   Platform,
+  ShortcutAction,
   ShortcutsStatus,
   TikTokStatus,
   TwitchStatus,
@@ -44,15 +47,19 @@ export interface IpcDependencies {
   setDemoMode: (enabled: boolean) => AppSettings
   setExcludeFromCapture: (enabled: boolean) => AppSettings
   setTwitchSharedChatIcons: (enabled: boolean) => AppSettings
+  setStartTransparent: (enabled: boolean) => AppSettings
   setPlatformOverlay: (platform: Platform, overlayId: number) => AppSettings
   updateAppearance: (overlayId: number, patch: Partial<OverlayAppearance>) => AppSettings
   setOverlayMode: (overlayId: number, mode: OverlayMode) => AppSettings
   resetOverlayPosition: (overlayId: number) => AppSettings
   setActivityEnabled: (enabled: boolean) => AppSettings
-  updateActivitySettings: (patch: ActivitySettingsPatch) => AppSettings
-  setActivityMode: (mode: OverlayMode) => AppSettings
-  resetActivityPosition: () => AppSettings
-  toggleActivity: () => boolean
+  setActivityPlatform: (platform: Platform, activityId: number) => AppSettings
+  updateActivitySettings: (activityId: number, patch: ActivitySettingsPatch) => AppSettings
+  setActivityMode: (activityId: number, mode: OverlayMode) => AppSettings
+  resetActivityPosition: (activityId: number) => AppSettings
+  toggleActivity: (activityId?: number) => boolean
+  setShortcut: (action: ShortcutAction, accelerator: string) => ShortcutsStatus
+  resetShortcuts: () => ShortcutsStatus
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
   connectTwitch: () => Promise<TwitchStatus>
   disconnectTwitch: () => Promise<TwitchStatus>
@@ -166,6 +173,34 @@ function parseOptionalOverlayId(value: unknown): number | undefined {
     return undefined
   }
   return parseOverlayId(value)
+}
+
+function parseActivityId(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 3) {
+    throw new Error('Finestra del feed non valida: usa 1, 2 oppure 3.')
+  }
+  return value
+}
+
+function parseOptionalActivityId(value: unknown): number | undefined {
+  if (value === undefined || value === null) {
+    return undefined
+  }
+  return parseActivityId(value)
+}
+
+function parseShortcutAction(value: unknown): ShortcutAction {
+  if (typeof value !== 'string' || !SHORTCUT_ACTIONS.includes(value as ShortcutAction)) {
+    throw new Error('Scorciatoia non riconosciuta.')
+  }
+  return value as ShortcutAction
+}
+
+function parseAccelerator(value: unknown): string {
+  if (typeof value !== 'string' || value.trim() === '' || value.length > 60) {
+    throw new Error('Scorciatoia non valida.')
+  }
+  return value.trim()
 }
 
 function parseOverlayMode(value: unknown): OverlayMode {
@@ -341,6 +376,10 @@ export function registerIpc(dependencies: IpcDependencies): void {
     dependencies.setTwitchSharedChatIcons(requireBoolean(enabled))
   )
 
+  handle(IPC.setStartTransparent, (enabled): AppSettings =>
+    dependencies.setStartTransparent(requireBoolean(enabled))
+  )
+
   handle(IPC.setTheme, (theme): AppSettings => {
     const value = requireTheme(theme)
     dependencies.config.update({ theme: value })
@@ -381,29 +420,51 @@ export function registerIpc(dependencies: IpcDependencies): void {
     dependencies.setActivityEnabled(requireBoolean(enabled))
   )
 
-  handle(IPC.updateActivitySettings, (patch): AppSettings =>
-    dependencies.updateActivitySettings(parseActivityPatch(patch))
+  handle(IPC.setActivityPlatform, (platform, activityId): AppSettings =>
+    dependencies.setActivityPlatform(parsePlatform(platform), parseActivityId(activityId))
   )
 
-  handle(IPC.setActivityMode, (mode): AppSettings =>
-    dependencies.setActivityMode(parseOverlayMode(mode))
+  handle(IPC.updateActivitySettings, (activityId, patch): AppSettings =>
+    dependencies.updateActivitySettings(parseActivityId(activityId), parseActivityPatch(patch))
   )
 
-  handle(IPC.getActivityBounds, (): OverlayBounds => dependencies.windows.getActivityBounds())
-
-  handle(IPC.setActivityBounds, (bounds): OverlayBounds =>
-    dependencies.windows.setActivityBounds(parseBounds(bounds))
+  handle(IPC.setActivityMode, (activityId, mode): AppSettings =>
+    dependencies.setActivityMode(parseActivityId(activityId), parseOverlayMode(mode))
   )
 
-  handle(IPC.resetActivityPosition, (): AppSettings => dependencies.resetActivityPosition())
+  handle(IPC.getActivityStates, (): ActivityRuntimeState[] =>
+    dependencies.windows.getActivityStates()
+  )
 
-  handle(IPC.toggleActivity, (): boolean => dependencies.toggleActivity())
+  handle(IPC.getActivityBounds, (activityId): OverlayBounds =>
+    dependencies.windows.getActivityBounds(parseActivityId(activityId))
+  )
 
-  handle(IPC.isActivityVisible, (): boolean => dependencies.windows.isActivityVisible())
+  handle(IPC.setActivityBounds, (activityId, bounds): OverlayBounds =>
+    dependencies.windows.setActivityBounds(parseActivityId(activityId), parseBounds(bounds))
+  )
+
+  handle(IPC.resetActivityPosition, (activityId): AppSettings =>
+    dependencies.resetActivityPosition(parseActivityId(activityId))
+  )
+
+  handle(IPC.toggleActivity, (activityId): boolean =>
+    dependencies.toggleActivity(parseOptionalActivityId(activityId))
+  )
+
+  handle(IPC.isActivityVisible, (activityId): boolean =>
+    dependencies.windows.isActivityVisible(parseOptionalActivityId(activityId))
+  )
 
   handle(IPC.getRecentActivity, (): ActivityEvent[] => dependencies.activityStore.getAll())
 
   handle(IPC.getShortcuts, (): ShortcutsStatus => dependencies.shortcuts.getStatus())
+
+  handle(IPC.setShortcut, (action, accelerator): ShortcutsStatus =>
+    dependencies.setShortcut(parseShortcutAction(action), parseAccelerator(accelerator))
+  )
+
+  handle(IPC.resetShortcuts, (): ShortcutsStatus => dependencies.resetShortcuts())
 
   handle(IPC.getTwitchStatus, (): TwitchStatus => dependencies.twitch.getStatus())
 
