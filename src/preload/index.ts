@@ -104,6 +104,8 @@ const api: ChatApi = {
   resetOverlayPosition: (overlayId) =>
     ipcRenderer.invoke(IPC.resetOverlayPosition, overlayId) as Promise<AppSettings>,
   openDataFolder: () => ipcRenderer.invoke(IPC.openDataFolder) as Promise<void>,
+  openLogFolder: () => ipcRenderer.invoke(IPC.openLogFolder) as Promise<void>,
+  copyDiagnostics: () => ipcRenderer.invoke(IPC.copyDiagnostics) as Promise<void>,
   quit: () => ipcRenderer.invoke(IPC.quit) as Promise<void>,
   getUpdateState: () => ipcRenderer.invoke(IPC.getUpdateState) as Promise<UpdateState>,
   checkForUpdates: () => ipcRenderer.invoke(IPC.checkForUpdates) as Promise<UpdateState>,

@@ -28,6 +28,7 @@ import { ActivityStore } from './activity-store'
 import { ChatStore } from './chat-store'
 import { ConfigStore } from './config'
 import { DemoService } from './demo'
+import { initLogging } from './diagnostics'
 import { registerIpc } from './ipc'
 import { resourcePath } from './paths'
 import { applySecurityPolicies, hardenWebContents } from './security'
@@ -92,6 +93,10 @@ function migrateLegacyUserData(): void {
 if (process.env.SMOKE_TEST !== '1') {
   migrateLegacyUserData()
 }
+
+// Log locale (solo sul PC dell'utente): da qui in poi console.log/warn/error
+// finiscono anche in `%APPDATA%\ChatDock\logs\chatdock.log`, senza segreti.
+initLogging()
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock()
 

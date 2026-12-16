@@ -1,7 +1,7 @@
-import { app, nativeImage } from 'electron'
+import { app, clipboard, nativeImage } from 'electron'
 import type { BrowserWindow } from 'electron'
 import { execFileSync } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { APP_FULL_NAME, APP_NAME } from '../shared/constants'
 import { resourcePath } from './paths'
@@ -776,6 +776,41 @@ export async function runSmokeTest(
     )) as string
     const updateSectionOk = aboutActive === 'Informazioni'
 
+    // Diagnostica: log locale, rimozione di chiavi/token e copia del riepilogo.
+    const diagnosticsInfo = (await overlay.webContents.executeJavaScript(
+      'window.api.getAppInfo()'
+    )) as { logPath?: string }
+    console.warn('SMOKE_DIAGNOSTICS key=SUPERSECRETO123 token=ALTROSEGRETO456')
+    const diagnosticsLog =
+      diagnosticsInfo.logPath && existsSync(diagnosticsInfo.logPath)
+        ? readFileSync(diagnosticsInfo.logPath, 'utf8')
+        : ''
+    await overlay.webContents.executeJavaScript('window.api.copyDiagnostics()')
+    await delay(250)
+    const diagnosticsClipboard = await clipboard.readText()
+    const diagnosticsOk =
+      Boolean(diagnosticsInfo.logPath) &&
+      diagnosticsLog.includes('Avvio ChatDock') &&
+      !diagnosticsLog.includes('SUPERSECRETO123') &&
+      !diagnosticsLog.includes('ALTROSEGRETO456') &&
+      diagnosticsLog.includes('[omesso]') &&
+      diagnosticsClipboard.includes('ChatDock') &&
+      diagnosticsClipboard.includes('Scorciatoie:') &&
+      diagnosticsClipboard.includes('Ultime righe del log:') &&
+      !diagnosticsClipboard.includes('SUPERSECRETO123')
+    const diagnosticsImagePath = join(
+      app.getPath('temp'),
+      'streamchat-smoke-settings-diagnostics.png'
+    )
+    await settings.webContents.executeJavaScript(
+      '(() => { const el = document.querySelector(".settings-main"); if (el) el.scrollTop = el.scrollHeight; })()'
+    )
+    await delay(300)
+    writeFileSync(
+      diagnosticsImagePath,
+      (await settings.webContents.capturePage()).toPNG()
+    )
+
     // Guida al primo avvio: si apre in una finestra propria, elenca i passaggi
     // e, chiudendola, ricorda la scelta per non riaprirla a ogni avvio.
     windows.showOnboarding()
@@ -1499,6 +1534,7 @@ export async function runSmokeTest(
         settingsUiOk &&
         updateOk &&
         updateSectionOk &&
+        diagnosticsOk &&
         onboardingOk &&
         guideSectionOk &&
         activityParserOk &&
@@ -1540,6 +1576,9 @@ export async function runSmokeTest(
         settingsAllText.includes('Aggiornamenti') &&
         settingsAllText.includes('Stato degli aggiornamenti') &&
         settingsAllText.includes('Cerca aggiornamenti') &&
+        settingsAllText.includes('Diagnostica') &&
+        settingsAllText.includes('Copia diagnostica') &&
+        settingsAllText.includes('Apri cartella log') &&
         settingsAllText.includes('Twitch') &&
         settingsAllText.includes('Icona del canale di origine') &&
         settingsAllText.includes('Messaggi sempre visibili') &&
@@ -1573,6 +1612,8 @@ export async function runSmokeTest(
       settingsNavCount,
       updateOk,
       updateSectionOk,
+      diagnosticsOk,
+      diagnosticsImagePath,
       onboardingOk,
       onboardingSteps: onboardingStepCount,
       onboardingTitles,

@@ -229,6 +229,7 @@ export function SettingsApp(): React.JSX.Element {
   const [error, setError] = useState<string | null>(null)
   const [update, setUpdate] = useState<UpdateState | null>(null)
   const [updateBusy, setUpdateBusy] = useState(false)
+  const [diagnosticsCopied, setDiagnosticsCopied] = useState(false)
   const pendingAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
   const appearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingActivityAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
@@ -652,6 +653,26 @@ export function SettingsApp(): React.JSX.Element {
       await window.api.openDataFolder()
     } catch (openError) {
       setError(openError instanceof Error ? openError.message : String(openError))
+    }
+  }
+
+  const openLogFolder = async (): Promise<void> => {
+    setError(null)
+    try {
+      await window.api.openLogFolder()
+    } catch (openError) {
+      setError(openError instanceof Error ? openError.message : String(openError))
+    }
+  }
+
+  const copyDiagnostics = async (): Promise<void> => {
+    setError(null)
+    try {
+      await window.api.copyDiagnostics()
+      setDiagnosticsCopied(true)
+      setTimeout(() => setDiagnosticsCopied(false), 2500)
+    } catch (copyError) {
+      setError(copyError instanceof Error ? copyError.message : String(copyError))
     }
   }
 
@@ -2150,6 +2171,31 @@ export function SettingsApp(): React.JSX.Element {
                     installare a mano la nuova versione scaricandola dal sito.
                   </p>
                 ) : null}
+              </section>
+
+              <section className="panel">
+                <h2>Diagnostica</h2>
+                <div className="setting-list">
+                  <div className="setting-row">
+                    <div className="setting-row-text">
+                      <div className="setting-title">File di log</div>
+                      <p className="setting-note path">{info.logPath}</p>
+                      <p className="setting-note">
+                        Resta solo sul tuo PC e non contiene password, token o chiavi. Ruota da
+                        solo quando supera 1 MB.
+                      </p>
+                    </div>
+                    <div className="button-row">
+                      <button className="button" onClick={() => void openLogFolder()}>
+                        <FolderIcon />
+                        Apri cartella log
+                      </button>
+                      <button className="button" onClick={() => void copyDiagnostics()}>
+                        {diagnosticsCopied ? 'Copiato negli appunti' : 'Copia diagnostica'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </section>
 
               <section className="panel">

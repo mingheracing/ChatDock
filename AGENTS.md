@@ -24,7 +24,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 3.6 delle modifiche: completata** (feed attività anche per YouTube e TikTok: Super Chat, Super Sticker, nuovi membri e abbonamenti regalati da YouTube; regali e abbonamenti Super Fan da TikTok; eventi raggruppati per piattaforma nelle impostazioni). Smoke test `ok: true` con `activityPlatformsOk`; installer `ChatDock-0.13.0-Setup.exe`.
 - **Ondata 3.7 delle modifiche: completata** (controllo aggiornamenti da solo a ogni apertura, prima di mostrare le finestre, con popup centrato **Aggiornamento disponibile**; l'app resta ferma finché non si risponde; nuova impostazione **Overlay trasparenti all'avvio** attiva per predefinito). Smoke test `ok: true` con `startTransparentOk`; prova completa con finto server locale; installer `ChatDock-0.14.0-Setup.exe`.
 - **Ondata 3.8 delle modifiche: completata** (menu a sei sezioni con **Aspetto della chat** dentro **Chat**; scorciatoie personalizzabili con cattura dei tasti, controllo dei doppioni e **Ripristina predefinite**; feed attività in **2 o 3 finestre indipendenti** con piattaforme, posizione, dimensione, modalità, aspetto e numero eventi propri). Smoke test `ok: true` con `settingsUiOk`, `activitySplitOk`, `activitySplitFilterOk`, `activitySettingsUiOk` e le prove sulle scorciatoie; migrazione della vecchia configurazione verificata.
-- Versione attuale: **0.15.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5 + Ondata 3.6 + Ondata 3.7 + Ondata 3.8).
+- **Collaudo finale: completato (versione 1.0.0)** (log locale con rotazione a 1 MB e rimozione di chiavi/token; scheda **Diagnostica** in **Informazioni** con **Apri cartella log** e **Copia diagnostica**; revisione sicurezza; checklist finale; installer `ChatDock-1.0.0-Setup.exe`; release v1.0.0). Smoke test `ok: true` con `diagnosticsOk`; dettagli in `docs/COLLAUDO-FINALE.md`.
+- Versione attuale: **1.0.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5 + Ondata 3.6 + Ondata 3.7 + Ondata 3.8 + collaudo finale).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -51,6 +52,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Aggiornamenti all'avvio:** controllo automatico a ogni apertura (`checkAtStartup`, timeout 6 s) prima di mostrare overlay e impostazioni; se c'è una versione nuova compare solo il popup centrato con **Installa**/**Non ora** e l'app aspetta; download solo dopo il “sì”; `startTransparent` (predefinito `true`) applica la trasparenza all'avvio solo in memoria.
 - **Eventi Twitch:** gli `USERNOTICE` arrivano davvero anche con l'utente anonimo `justinfan` (sub, resub, subgift, submysterygift, raid); i bit arrivano nei `PRIVMSG` con il tag `bits`. Gli eventi sono rari: i test automatici usano righe IRC di esempio.
 - **Dati:** configurazione JSON in `userData`; messaggi solo in memoria; nessuno storico.
+- **Log e diagnostica:** log locale in `%APPDATA%\ChatDock\logs\chatdock.log`, rotazione a 1 MB (tiene `chatdock-old.log`), nessun invio esterno. `sanitizeLogText` sostituisce con `[omesso]` valori di `key=`, `token=`, `authorization=`, `cookie=`, `signature=`, `sig=`, `Bearer …` e `Cookie: …`. **Copia diagnostica** mette negli appunti versioni, modalità di overlay/feed, stato connessioni, scorciatoie, fase aggiornamenti e ultime 60 righe del log: **senza nomi dei canali** e senza segreti. **Apri cartella log** mostra il file in Esplora file. Il file di log non contiene dati personali oltre a quello che l’utente sceglie di copiare.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
 - **Nome:** **ChatDock** per file/installer/titoli, nome esteso **ChatDock - MultiChat Overlay** nell'interfaccia. La vecchia dicitura "Chat Unificata" resta solo in `LEGACY_APP_NAMES` per importare la configurazione.
 - **Nome, rischio accettato:** la ricerca online ha mostrato che **chatdock.app** è un multichat per streamer quasi identico all'app (oltre a chatdock.io, chatdock.online e chatdock.0n3sec.com come chatbot). L'utente è stato avvisato ed ha scelto comunque **ChatDock**. Il nome è centralizzato in `src/shared/constants.ts`, quindi si può cambiare con una sola modifica.
@@ -314,6 +316,15 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Migrazione verificata:** copiando la configurazione reale 0.14.0 nella 0.15.0 escono Feed 1 con tutte le piattaforme e gli stessi valori, Feed 2 e 3 vuoti, scorciatoie predefinite.
 - **Documentazione:** `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`; README e AGENTS aggiornati.
 
+## Collaudo finale (versione 1.0.0)
+
+- **Log locale:** `src/main/diagnostics.ts` crea `logs/chatdock.log` in `userData`, ruota a 1 MB (`chatdock-old.log`), collega `console.log/warn/error` al file e passa ogni testo da `sanitizeLogText`. `initLogging()` viene chiamata in `src/main/index.ts` prima di caricare la configurazione; `readLogTail`, `getLogFilePath`, `getLogSize` servono alla diagnostica. Anche nello smoke test il log finisce nella cartella dati separata.
+- **Diagnostica:** `AppInfo.logPath`; IPC `diagnostics:open-log-folder` (`shell.showItemInFolder`) e `diagnostics:copy` (`clipboard.writeText` con `buildDiagnosticsReport` in `src/main/ipc.ts`); preload/`ChatApi` `openLogFolder`, `copyDiagnostics`; pannello **Diagnostica** in **Impostazioni → Informazioni** con **Apri cartella log** e **Copia diagnostica** (feedback “Copiato negli appunti”).
+- **Sicurezza verificata:** nessun file sensibile tracciato; scansione di `src`, `package.json`, `electron-builder.yml` senza chiavi/token; tutte le quattro finestre hanno `contextIsolation: true`, `sandbox: true`, `nodeIntegration: false`, `webSecurity: true`, `allowRunningInsecureContent: false`; CSP nell’app installata con `connect-src 'none'`; permessi negati; navigazione esterna e webview bloccate; mittente IPC verificato; nessun dato personale nel log o nella diagnostica.
+- **Test automatico:** `npm.cmd run typecheck` pulito; `npm.cmd run smoke` → `ok: true` con `diagnosticsOk = true` (intestazione di avvio nel log, `[omesso]` al posto di `key=SUPERSECRETO123 token=ALTROSEGRETO456`, appunti con versioni/stato/scorciatoie/log e senza il segreto). Screenshot `%TEMP%\streamchat-smoke-settings-diagnostics.png`.
+- **Installer e rilascio:** `npm.cmd run dist` crea `release/ChatDock-1.0.0-Setup.exe`; installato e verificato con smoke test sull’app installata (`ok: true`); release GitHub **v1.0.0** con installer e `latest.yml`; tag `v1.0.0`.
+- **Documentazione:** `docs/COLLAUDO-FINALE.md` con checklist finale; README e AGENTS aggiornati a 1.0.0.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -348,7 +359,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 13. **Ondata 3.6 delle modifiche** — completata: feed attività anche per YouTube (Super Chat, Super Sticker, membri, abbonamenti regalati) e TikTok (regali, abbonamenti Super Fan), raggruppato per piattaforma.
 14. **Ondata 3.7 delle modifiche** — completata: controllo aggiornamenti automatico all'avvio con popup centrato **Installa**/**Non ora**, overlay trasparenti all'avvio attivi per predefinito.
 15. **Ondata 3.8 delle modifiche** — completata: menu a sei sezioni con aspetto chat dentro **Chat**, scorciatoie personalizzabili, feed attività in 2 o 3 finestre indipendenti.
-16. **Collaudo finale** — diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
+16. **Collaudo finale** — completato: diagnostica, log locale senza segreti, demo mode, sicurezza, checklist finale, installer 1.0.0, README, tag v1.0.0.
 
 ## Regole di lavoro
 
@@ -372,7 +383,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/ChatDock-0.15.0-Setup.exe` e `release/latest.yml`.
+- `dist`: crea `release/ChatDock-1.0.0-Setup.exe` e `release/latest.yml`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -397,6 +408,6 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Ondata 3.7 e Ondata 3.8 completate: controllo aggiornamenti automatico all'avvio con popup centrato, overlay trasparenti all'avvio, menu a sei sezioni con aspetto chat dentro Chat, scorciatoie personalizzabili, feed attività in 2 o 3 finestre indipendenti.** Installer **0.15.0** pronto per la prova dell'utente.
+**Collaudo finale completato: versione 1.0.0 pronta.** Diagnostica e log locale senza segreti, sicurezza verificata, checklist finale superata, installer `ChatDock-1.0.0-Setup.exe`, release GitHub v1.0.0 e tag v1.0.0. In attesa della prova e dell'approvazione dell'utente.
 
-**Infine il collaudo finale:** diagnostica, log senza segreti, demo mode, sicurezza, checklist finale, installer, README, tag v1.0.0.
+**Dopo la 1.0.0:** eventuali nuove funzioni solo su richiesta esplicita dell'utente, una ondata alla volta.

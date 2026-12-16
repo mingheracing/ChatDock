@@ -1,4 +1,6 @@
 import { app, clipboard, ipcMain, shell } from 'electron'
+import { existsSync, mkdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { IPC } from '../shared/constants'
 import { normalizeTwitchChannel } from '../shared/twitch-channel'
 import { normalizeYouTubeSources } from '../shared/youtube-channel'
@@ -29,6 +31,12 @@ import type {
 import type { ActivityStore } from './activity-store'
 import type { ChatStore } from './chat-store'
 import type { ConfigStore } from './config'
+import {
+  getLogFilePath,
+  getLogSize,
+  readLogTail,
+  sanitizeLogText
+} from './diagnostics'
 import type { ShortcutManager } from './shortcuts'
 import type { TwitchService } from './twitch/service'
 import type { WindowManager } from './windows'
@@ -321,6 +329,68 @@ function parseActivityPatch(value: unknown): ActivitySettingsPatch {
   return patch
 }
 
+/**
+ * Testo del pulsante «Copia diagnostica»: versioni, stato delle finestre,
+ * delle connessioni e delle scorciatoie, più le ultime righe del log. Non
+ * contiene nomi dei canali, password, token o chiavi.
+ */
+function buildDiagnosticsReport(dependencies: IpcDependencies): string {
+  const settings = dependencies.config.get()
+  const shortcuts = dependencies.shortcuts.getStatus()
+  const update = dependencies.getUpdateState()
+  const twitch = dependencies.twitch.getStatus()
+  const youtube = dependencies.youtube.getStatus()
+  const tiktok = dependencies.tiktok.getStatus()
+  const logPath = getLogFilePath() ?? '(log non disponibile)'
+
+  const overlays = settings.overlays
+    .map(
+      (slot) =>
+        `Overlay ${slot.id}: ${slot.platforms.join(', ') || 'nessuna chat'} (${slot.mode})`
+    )
+    .join('\n')
+  const activities = settings.activity.activities
+    .map(
+      (slot) =>
+        `Feed ${slot.id}: ${slot.platforms.join(', ') || 'nessuna piattaforma'} (${slot.mode})`
+    )
+    .join('\n')
+  const shortcutLines = Object.entries(shortcuts)
+    .map(([action, info]) => `${action}: ${info.accelerator} (${info.registered ? 'attiva' : 'non attiva'})`)
+    .join('\n')
+
+  return sanitizeLogText(
+    [
+      `${app.getName()} ${app.getVersion()}`,
+      `Electron ${process.versions.electron ?? '?'} · Chrome ${process.versions.chrome ?? '?'} · Node ${process.versions.node}`,
+      `Sistema: ${process.platform} ${process.arch}`,
+      `App installata: ${app.isPackaged ? 'sì' : 'no'}`,
+      `Cartella dati: ${app.getPath('userData')}`,
+      `File di log: ${logPath} (${Math.round(getLogSize() / 1024)} KB)`,
+      '',
+      `Demo: ${settings.demoMode ? 'attiva' : 'spenta'}`,
+      `Tema: ${settings.theme} · Lingua: ${settings.language}`,
+      `Overlay trasparenti all’avvio: ${settings.startTransparent ? 'sì' : 'no'}`,
+      '',
+      overlays,
+      '',
+      activities,
+      '',
+      `Twitch: ${twitch.state}${twitch.live ? ' · live' : ''}`,
+      `YouTube: ${youtube.state}${youtube.live ? ' · live' : ''}`,
+      `TikTok: ${tiktok.state}${tiktok.live ? ' · live' : ''}`,
+      '',
+      'Scorciatoie:',
+      shortcutLines,
+      '',
+      `Aggiornamenti: ${update.phase}${update.version ? ` (${update.version})` : ''}`,
+      '',
+      'Ultime righe del log:',
+      ...readLogTail(60)
+    ].join('\n')
+  )
+}
+
 export function registerIpc(dependencies: IpcDependencies): void {
   const handle = (
     channel: string,
@@ -342,7 +412,8 @@ export function registerIpc(dependencies: IpcDependencies): void {
     node: process.versions.node,
     platform: process.platform,
     isPackaged: app.isPackaged,
-    userDataPath: app.getPath('userData')
+    userDataPath: app.getPath('userData'),
+    logPath: getLogFilePath() ?? join(app.getPath('userData'), 'logs', 'chatdock.log')
   }))
 
   handle(IPC.getSettings, (): AppSettings => dependencies.config.get())
@@ -535,6 +606,24 @@ export function registerIpc(dependencies: IpcDependencies): void {
     if (error) {
       throw new Error(error)
     }
+  })
+
+  handle(IPC.openLogFolder, async (): Promise<void> => {
+    const file = getLogFilePath()
+    if (file && existsSync(file)) {
+      shell.showItemInFolder(file)
+      return
+    }
+    const directory = join(app.getPath('userData'), 'logs')
+    mkdirSync(directory, { recursive: true })
+    const error = await shell.openPath(directory)
+    if (error) {
+      throw new Error(error)
+    }
+  })
+
+  handle(IPC.copyDiagnostics, (): void => {
+    clipboard.writeText(buildDiagnosticsReport(dependencies))
   })
 
   handle(IPC.getUpdateState, (): UpdateState => dependencies.getUpdateState())

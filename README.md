@@ -6,7 +6,9 @@
 
 ## Stato
 
-**Ondata 3.8 completata (versione 0.15.0).** Il **menu è più corto**: la sezione **Aspetto** non esiste più e anteprima e **Aspetto della chat** stanno dentro **Chat**, come per il feed attività. Le **scorciatoie sono personalizzabili**: in **Scorciatoie** ogni comando ha **Cambia** (premi la combinazione che vuoi), **Ripristina predefinite** e il controllo dei doppioni. Anche il **feed attività** si può dividere in **2 o 3 finestre indipendenti**, una per piattaforma, con posizione, dimensione, modalità, aspetto e numero di eventi propri, come le chat.
+**Collaudo finale completato (versione 1.0.0).** L’app ora tiene un **log locale** in `%APPDATA%\ChatDock\logs\chatdock.log` (resta sul tuo PC, ruota a 1 MB) e in **Impostazioni → Informazioni → Diagnostica** ci sono **Apri cartella log** e **Copia diagnostica**: copia versioni, stato di overlay/feed/connessioni, scorciatoie, aggiornamenti e ultime righe del log, senza nomi dei canali, password, token o chiavi. Tutte le verifiche sono raccolte in `docs/COLLAUDO-FINALE.md`.
+
+Restano l’**Ondata 3.8 (0.15.0)**, l’**Ondata 3.7 (0.14.0)** e l’**Ondata 3.6 (0.13.0)**. Il **menu è più corto**: la sezione **Aspetto** non esiste più e anteprima e **Aspetto della chat** stanno dentro **Chat**, come per il feed attività. Le **scorciatoie sono personalizzabili**: in **Scorciatoie** ogni comando ha **Cambia** (premi la combinazione che vuoi), **Ripristina predefinite** e il controllo dei doppioni. Anche il **feed attività** si può dividere in **2 o 3 finestre indipendenti**, una per piattaforma, con posizione, dimensione, modalità, aspetto e numero di eventi propri, come le chat.
 
 L’**Ondata 3.7 (0.14.0)** resta inclusa: il controllo degli aggiornamenti parte **da solo a ogni apertura** e, se c’è una versione nuova, **prima di mostrare qualsiasi finestra** compare un **popup al centro dello schermo** con **Installa** e **Non ora**: l’app resta ferma finché non rispondi. In **Generali** c’è l’impostazione **Overlay trasparenti all’avvio**, attiva per predefinito: chat e feed partono trasparenti anche se l’ultima volta erano in finestra nera.
 
@@ -16,6 +18,7 @@ Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali 
 
 ## Cosa c'è in questa versione
 
+- **Diagnostica e log locale:** in **Impostazioni → Informazioni → Diagnostica** trovi il percorso del log, **Apri cartella log** e **Copia diagnostica**. Il log non esce dal PC; chiavi e token vengono sostituiti con `[omesso]` anche se finissero per errore in un messaggio.
 - **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
 - **Impostazioni minimali:** via il riquadro **Come funziona**, via le descrizioni ripetute; ogni collegamento ha **un solo pulsante** — **Connetti** quando il canale è scollegato, **Scollega** quando è collegato. Il campo YouTube è una **riga sola** (per più dirette separa i link con una virgola).
 - **Messaggi sempre visibili:** in **Chat** l’interruttore **Messaggi sempre visibili** tiene la chat piena e non fa sparire i messaggi; spento, torna la **Durata dei messaggi**. Lo stesso interruttore, come **Eventi sempre visibili**, c’è nel **Feed attività**.
@@ -109,9 +112,9 @@ mentre la diretta è in corso e restano in memoria: alla chiusura dell’app spa
 
 ## Installazione
 
-L'ultima versione installabile è la **0.15.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
+L'ultima versione installabile è la **1.0.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
 
-1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-0.15.0-Setup.exe` (oppure usare la copia in `release`).
+1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-1.0.0-Setup.exe` (oppure usare la copia in `release`).
 2. Fare doppio clic sull’installer.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
@@ -128,6 +131,7 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 - **Chat separate:** **Impostazioni → Chat → Mostra in** e scegli **Overlay 1**, **2** o **3**. La finestra dell’overlay scelto compare subito; se togli tutte le chat da un overlay, quella finestra si chiude.
 - **Vedere e gestire gli overlay:** **Impostazioni → Chat → Finestre della chat**: ogni riga mostra le chat assegnate, l’interruttore **Finestra nera** e i pulsanti **Mostra/Nascondi** e **Ripristina posizione**.
 - **Tema chiaro o scuro:** **Impostazioni → Generali → Tema dell’app**, scegli **Scuro**, **Chiaro** oppure **Come Windows**. Vale solo per le finestre dell’app: l’overlay resta sempre scuro.
+- **Diagnostica:** **Impostazioni → Informazioni → Diagnostica**: **Apri cartella log** apre `%APPDATA%\ChatDock\logs\chatdock.log`; **Copia diagnostica** copia negli appunti un riepilogo (versioni, stato di overlay/feed/connessioni, scorciatoie, aggiornamenti, ultime righe del log) da incollare se chiedi aiuto. Non contiene nomi dei canali, password, token o chiavi.
 - **Passare alla finestra nera:** `Ctrl+Alt+E` (tutte le chat e il feed), l'**occhio barrato** di una finestra, la tray → **Finestra nera (tutto)** oppure l'interruttore nelle impostazioni.
 - **Tornare trasparente:** `Ctrl+Alt+E`, l'occhio barrato (che ora significa "Rendi trasparente") o l'interruttore nelle impostazioni.
 - **Partire sempre trasparente:** **Impostazioni → Generali → Overlay trasparenti all’avvio** (attivo per predefinito). Spegnendolo, l’app ricorda l’ultima modalità scelta.
@@ -237,6 +241,8 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 3.8 — **feed attività in più finestre**: YouTube spostato nel Feed 2 crea una seconda finestra; il Feed 2 mostra solo la Super Chat e il Feed 1 solo gli eventi Twitch/TikTok. Filtro tipi, massimo eventi (2 nel Feed 1 mentre il Feed 2 resta a 5), finestra nera (alfa 255), ritorno trasparente, `Ctrl+Alt+E` su tutte le finestre e rimozione della finestra svuotata: verificati con `activitySplitOk`, `activitySplitFilterOk`, `activityMaxOk`, `activityWindowModeOk`, `activityEditOnOk` e `activityWindow2Removed`; screenshot `%TEMP%\streamchat-smoke-settings-activity-split.png`.
 - Ondata 3.8 — **scorciatoie personalizzabili**: `setShortcut` cambia una scorciatoia e la registra davvero (`Control+Alt+F9` premuto con invio tasti reale), rifiuta una combinazione già usata, `resetShortcuts` riporta **Ctrl+Alt+A** e tutte le altre. Prova dal vivo con il debugger di Chromium: **Cambia** mostra “Premi i tasti…”, la pressione di `Ctrl+Alt+U` salva **Apri impostazioni** e **Ripristina predefinite** torna a `Ctrl+Alt+S`. Screenshot `%TEMP%\opencode\v015-shortcuts.png`.
 - Ondata 3.8 — **migrazione del feed**: copiando la configurazione reale della 0.14.0 (una sola finestra, modalità finestra, durata 120 s, tipi Twitch) nella 0.15.0, il Feed 1 riceve tutte le piattaforme e gli stessi valori, i Feed 2 e 3 restano vuoti e le scorciatoie prendono i valori predefiniti.
+- Versione 1.0.0 — **diagnostica e log locale**: lo smoke test scrive una riga con `key=SUPERSECRETO123 token=ALTROSEGRETO456`, verifica che nel file non restino i valori ma `[omesso]`, che il log contenga l’intestazione di avvio e che **Copia diagnostica** metta negli appunti versioni, stato di overlay/feed/connessioni e scorciatoie senza il segreto (`diagnosticsOk = true`). Screenshot `%TEMP%\streamchat-smoke-settings-diagnostics.png`.
+- Versione 1.0.0 — **sicurezza**: nessun file sensibile nel repository, nessuna chiave o token tracciati, CSP attiva nell’app installata, `contextIsolation`, `sandbox` e `nodeIntegration: false` su tutte le finestre, permessi negati e navigazione esterna bloccata; dettagli in `docs/COLLAUDO-FINALE.md`.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -268,9 +274,9 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate. Ondata 3.7 e Ondata 3.8 sono riunite nella **0.15.0**, verificata con lo smoke test e pronta per la prova dell’utente.
+**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate; Ondata 3.7, Ondata 3.8 e collaudo finale riunite nella **1.0.0**.
 
-Dettagli completi in `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+Dettagli completi in `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
 ## Limiti attuali
 
@@ -316,8 +322,10 @@ Dettagli completi in `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-
 - `docs/ONDATA-3-7-AVVIO.md` — controllo aggiornamenti all’avvio con popup centrale e impostazione **Overlay trasparenti all’avvio**.
 - `docs/ONDATA-3-3-ONBOARDING.md` — guida al primo avvio in 7 passaggi, permessi, limiti e test.
 - `docs/ONDATA-3-5-PULIZIA.md` — impostazioni minimali, un pulsante Connetti/Scollega, YouTube a una riga, messaggi sempre visibili.
+- `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md` — menu a sei sezioni, scorciatoie personalizzabili, feed attività in più finestre.
+- `docs/COLLAUDO-FINALE.md` — diagnostica, log senza segreti, demo, sicurezza, checklist finale e tag v1.0.0.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
-## Prossimo passo
+## Versione 1.0.0
 
-**Ondata 3.1, 3.2, 3.4, 3.3, 3.5, 3.6 e 3.7 completate** (nome **ChatDock**, logo “Fessura di luce”, impostazioni con barra laterale, tema chiaro/scuro, anteprima dal vivo, aggiornamenti su richiesta da GitHub Releases, guida al primo avvio, impostazioni minimali con messaggi sempre visibili, feed attività per tutte e tre le piattaforme, controllo aggiornamenti all’avvio con popup centrale, overlay trasparenti all’avvio). Prossimo passo: il collaudo finale, il README definitivo e il tag v1.0.0.
+Il progetto è alla **versione 1.0.0**: tutte le fasi e le ondate di modifiche sono completate, il collaudo finale è superato e l’installer `ChatDock-1.0.0-Setup.exe` è pubblicato su GitHub Releases. I limiti noti sono elencati qui sopra; altri cambiamenti seguiranno solo con una nuova ondata di modifiche.

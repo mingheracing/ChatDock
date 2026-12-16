@@ -248,6 +248,7 @@ export interface AppInfo {
   platform: string
   isPackaged: boolean
   userDataPath: string
+  logPath: string
 }
 
 export type ShortcutAction =
@@ -339,6 +340,8 @@ export interface ChatApi {
   completeOnboarding: () => Promise<void>
   resetOverlayPosition: (overlayId: number) => Promise<AppSettings>
   openDataFolder: () => Promise<void>
+  openLogFolder: () => Promise<void>
+  copyDiagnostics: () => Promise<void>
   quit: () => Promise<void>
   getUpdateState: () => Promise<UpdateState>
   checkForUpdates: () => Promise<UpdateState>
