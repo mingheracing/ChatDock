@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeTheme, screen } from 'electron'
+﻿import { app, BrowserWindow, nativeTheme, screen } from 'electron'
 import { join } from 'node:path'
 import { APP_NAME, IPC } from '../shared/constants'
 import type {
@@ -94,8 +94,8 @@ export class WindowManager {
   }
 
   /**
-   * Crea le finestre del feed attività che hanno almeno una piattaforma e
-   * chiude quelle rimaste vuote. Se il feed è spento non resta nessuna finestra.
+   * Crea le finestre del feed attivitÃ  che hanno almeno una piattaforma e
+   * chiude quelle rimaste vuote. Se il feed Ã¨ spento non resta nessuna finestra.
    */
   syncActivities(): void {
     const activity = this.config.get().activity
@@ -161,8 +161,8 @@ export class WindowManager {
 
   private createActivityWindow(slot: ActivitySlot): void {
     const win = this.createOverlayLikeWindow({
-      label: `Feed attività ${slot.id}`,
-      title: `${APP_NAME} - Feed attività ${slot.id}`,
+      label: `Feed attivitÃ  ${slot.id}`,
+      title: `${APP_NAME} - Feed attivitÃ  ${slot.id}`,
       bounds: this.resolveActivityBounds(slot),
       windowType: 'activity',
       activityId: slot.id,
@@ -241,7 +241,7 @@ export class WindowManager {
       }
       params.onReadyToShow()
       // All'avvio non rubare il focus: la finestra compare comunque nella
-      // barra delle applicazioni quando è in modalità finestra.
+      // barra delle applicazioni quando Ã¨ in modalitÃ  finestra.
       win.showInactive()
     })
 
@@ -263,7 +263,7 @@ export class WindowManager {
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`${params.label}: caricamento fallito (${code}) ${description} — ${url}`)
+      console.error(`${params.label}: caricamento fallito (${code}) ${description} â€” ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
@@ -298,7 +298,7 @@ export class WindowManager {
       minHeight: 560,
       title: `Impostazioni - ${APP_NAME}`,
       icon: resourcePath('icon.png'),
-      backgroundColor: light ? '#f5f4f1' : '#0b0b0c',
+      backgroundColor: light ? '#f8f8f8' : '#000000',
       autoHideMenuBar: true,
       show: false,
       webPreferences: {
@@ -338,7 +338,7 @@ export class WindowManager {
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`Impostazioni: caricamento fallito (${code}) ${description} — ${url}`)
+      console.error(`Impostazioni: caricamento fallito (${code}) ${description} â€” ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
@@ -355,7 +355,7 @@ export class WindowManager {
 
   /**
    * Avviso "aggiornamento pronto": una piccola finestra dell'app, non una
-   * notifica di Windows. Così il messaggio si vede e si installa con un clic
+   * notifica di Windows. CosÃ¬ il messaggio si vede e si installa con un clic
    * anche sui PC con le notifiche di Windows disattivate.
    */
   showUpdatePrompt(): void {
@@ -375,8 +375,8 @@ export class WindowManager {
     const win = new BrowserWindow({
       width,
       height,
-      // Al centro dello schermo: è il primo elemento che compare all'avvio
-      // quando c'è una versione nuova.
+      // Al centro dello schermo: Ã¨ il primo elemento che compare all'avvio
+      // quando c'Ã¨ una versione nuova.
       x: Math.round(workArea.x + (workArea.width - width) / 2),
       y: Math.round(workArea.y + (workArea.height - height) / 2),
       title: `Aggiornamento - ${APP_NAME}`,
@@ -389,7 +389,7 @@ export class WindowManager {
       skipTaskbar: false,
       alwaysOnTop: true,
       show: false,
-      backgroundColor: '#0b0b0c',
+      backgroundColor: '#000000',
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
@@ -424,7 +424,7 @@ export class WindowManager {
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`Aggiornamento: caricamento fallito (${code}) ${description} — ${url}`)
+      console.error(`Aggiornamento: caricamento fallito (${code}) ${description} â€” ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
@@ -486,7 +486,7 @@ export class WindowManager {
       skipTaskbar: false,
       alwaysOnTop: true,
       show: false,
-      backgroundColor: '#0b0b0c',
+      backgroundColor: '#000000',
       webPreferences: {
         preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
@@ -519,7 +519,7 @@ export class WindowManager {
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`Guida: caricamento fallito (${code}) ${description} — ${url}`)
+      console.error(`Guida: caricamento fallito (${code}) ${description} â€” ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
@@ -610,7 +610,7 @@ export class WindowManager {
     }))
   }
 
-  /** Modalità di una finestra; senza id indica se almeno una è nera. */
+  /** ModalitÃ  di una finestra; senza id indica se almeno una Ã¨ nera. */
   getOverlayMode(id?: number): OverlayMode {
     if (id !== undefined) {
       return this.config.getOverlay(id)?.mode ?? 'transparent'
@@ -724,7 +724,7 @@ export class WindowManager {
     }))
   }
 
-  /** Modalità di una finestra del feed; senza id indica se almeno una è nera. */
+  /** ModalitÃ  di una finestra del feed; senza id indica se almeno una Ã¨ nera. */
   getActivityMode(id?: number): OverlayMode {
     if (id !== undefined) {
       return this.config.getActivity(id)?.mode ?? 'transparent'

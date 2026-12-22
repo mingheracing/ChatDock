@@ -1,13 +1,13 @@
-import type { ActivityKind, Platform } from './types'
+﻿import type { ActivityKind, Platform } from './types'
 
 export const APP_NAME = 'ChatDock'
 export const APP_FULL_NAME = 'ChatDock - MultiChat Overlay'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '1.0.0'
+export const APP_VERSION = '1.1.0'
 // Repository GitHub pubblico da cui l'app scarica gli aggiornamenti.
 // Se cambia il nome utente o il nome del repository, aggiornare anche
 // publish.owner / publish.repo in electron-builder.yml.
-// Finché owner vale UPDATE_REPO_PLACEHOLDER_OWNER l'app non contatta Internet.
+// FinchÃ© owner vale UPDATE_REPO_PLACEHOLDER_OWNER l'app non contatta Internet.
 export const UPDATE_REPO = {
   owner: 'mingheracing',
   repo: 'ChatDock'
@@ -16,7 +16,7 @@ export const UPDATE_REPO_PLACEHOLDER_OWNER = 'YOUR-GITHUB-NAME'
 // Cartella della cache degli aggiornamenti sotto %LOCALAPPDATA%.
 export const UPDATER_CACHE_DIR = 'chatdock-updater'
 // Vecchi nomi usati per la cartella dati: servono a importare la configurazione
-// salvata prima del cambio nome, così l'utente non perde le impostazioni.
+// salvata prima del cambio nome, cosÃ¬ l'utente non perde le impostazioni.
 export const LEGACY_APP_NAMES = ['Chat Unificata']
 
 export const PLATFORM_META: Record<
@@ -89,7 +89,7 @@ export const ACTIVITY_KIND_META: Record<
   }
 }
 
-/** Raggruppamento degli eventi per piattaforma nella scheda Feed attività. */
+/** Raggruppamento degli eventi per piattaforma nella scheda Feed attivitÃ . */
 export const ACTIVITY_KIND_GROUPS: Array<{ label: string; kinds: ActivityKind[] }> = [
   { label: 'Twitch', kinds: ['sub', 'resub', 'subgift', 'raid', 'bits'] },
   { label: 'YouTube', kinds: ['superchat', 'member', 'membergift'] },

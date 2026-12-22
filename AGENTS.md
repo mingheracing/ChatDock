@@ -25,7 +25,8 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Ondata 3.7 delle modifiche: completata** (controllo aggiornamenti da solo a ogni apertura, prima di mostrare le finestre, con popup centrato **Aggiornamento disponibile**; l'app resta ferma finché non si risponde; nuova impostazione **Overlay trasparenti all'avvio** attiva per predefinito). Smoke test `ok: true` con `startTransparentOk`; prova completa con finto server locale; installer `ChatDock-0.14.0-Setup.exe`.
 - **Ondata 3.8 delle modifiche: completata** (menu a sei sezioni con **Aspetto della chat** dentro **Chat**; scorciatoie personalizzabili con cattura dei tasti, controllo dei doppioni e **Ripristina predefinite**; feed attività in **2 o 3 finestre indipendenti** con piattaforme, posizione, dimensione, modalità, aspetto e numero eventi propri). Smoke test `ok: true` con `settingsUiOk`, `activitySplitOk`, `activitySplitFilterOk`, `activitySettingsUiOk` e le prove sulle scorciatoie; migrazione della vecchia configurazione verificata.
 - **Collaudo finale: completato (versione 1.0.0)** (log locale con rotazione a 1 MB e rimozione di chiavi/token; scheda **Diagnostica** in **Informazioni** con **Apri cartella log** e **Copia diagnostica**; revisione sicurezza; checklist finale; installer `ChatDock-1.0.0-Setup.exe`; release v1.0.0). Smoke test `ok: true` con `diagnosticsOk`; dettagli in `docs/COLLAUDO-FINALE.md`.
-- Versione attuale: **1.0.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5 + Ondata 3.6 + Ondata 3.7 + Ondata 3.8 + collaudo finale).
+- **Ondata 4 — design Lamborghini: completata (versione 1.1.0)** (design scelto da `voltagent/awesome-design-md` per la vicinanza cromatica: nero assoluto `#000000`, pannelli `#181818`/`#202020`, oro `#FFC000` come unico accento, titoli e pulsanti maiuscoli con spaziatura ampia, angoli netti, pulsanti ghost/primari; `DESIGN.md` e `DESIGN-LICENSE.md` nella radice; tema chiaro adattato; testi di `smoke.ts` confrontati senza distinzione di maiuscole). Typecheck pulito; smoke test `ok: true`; installer `ChatDock-1.1.0-Setup.exe`; dettagli in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`.
+- Versione attuale: **1.1.0** (Fase 7 + Ondata 1 + Ondata 2.1 + Ondata 2.2 + Ondata 3.1 + Ondata 3.2 + Ondata 3.4 + Ondata 3.3 + Ondata 3.5 + Ondata 3.6 + Ondata 3.7 + Ondata 3.8 + collaudo finale + Ondata 4 design).
 - Repository Git inizializzato; commit delle Fasi 1–6 e della revisione grafica 0.2.1 presenti.
 - Git 2.56.1 e Node.js 26.14.0 LTS installati con winget.
 - `npm` funziona come `npm.cmd` (le Execution Policy di PowerShell bloccano `npm.ps1`).
@@ -55,6 +56,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Log e diagnostica:** log locale in `%APPDATA%\ChatDock\logs\chatdock.log`, rotazione a 1 MB (tiene `chatdock-old.log`), nessun invio esterno. `sanitizeLogText` sostituisce con `[omesso]` valori di `key=`, `token=`, `authorization=`, `cookie=`, `signature=`, `sig=`, `Bearer …` e `Cookie: …`. **Copia diagnostica** mette negli appunti versioni, modalità di overlay/feed, stato connessioni, scorciatoie, fase aggiornamenti e ultime 60 righe del log: **senza nomi dei canali** e senza segreti. **Apri cartella log** mostra il file in Esplora file. Il file di log non contiene dati personali oltre a quello che l’utente sceglie di copiare.
 - **Uso:** personale sul PC dell'utente; nessuna distribuzione pubblica in v1.
 - **Nome:** **ChatDock** per file/installer/titoli, nome esteso **ChatDock - MultiChat Overlay** nell'interfaccia. La vecchia dicitura "Chat Unificata" resta solo in `LEGACY_APP_NAMES` per importare la configurazione.
+- **Design (Ondata 4):** design system **Lamborghini** da `voltagent/awesome-design-md`, salvato come `DESIGN.md` (licenza MIT in `DESIGN-LICENSE.md`), scelto perché cromaticamente il più vicino: unico accento oro su tela nera. Token scuri: `--bg #000000`, `--bg-panel #181818`, `--surface #202020`, `--surface-2 #2a2a2a`, `--border #2a2a2a`, `--border-strong #494949`, `--text #ffffff`, `--muted #969696`, `--dim #7d7d7d`, `--accent #ffc000`, `--accent-strong #917300`, `--accent-ink #000000`, `--ghost rgba(255,255,255,0.5)`. Titoli, etichette, nav, segmenti e pulsanti in maiuscolo con `letter-spacing` ampio; angoli 0 px (solo toggle a pillola, puntini e avatar rotondi); pulsanti secondari ghost con bordo bianco al 50%, primari oro pieni con testo nero; campi neri con bordo Graphite; nessun gradiente/ombra. LamboType non è incluso (font proprietario): fallback `Segoe UI Variable Display, Segoe UI, Roboto, Helvetica Neue, Arial`. Il tema chiaro è un adattamento (fondo `#f8f8f8`, oro scuro `#917300`). I colori delle piattaforme, i badge e il logo “Fessura di luce” restano invariati. In `smoke.ts` i confronti sui testi dell'interfaccia usano `containsText` (case-insensitive) perché `innerText` riflette `text-transform: uppercase`.
 - **Nome, rischio accettato:** la ricerca online ha mostrato che **chatdock.app** è un multichat per streamer quasi identico all'app (oltre a chatdock.io, chatdock.online e chatdock.0n3sec.com come chatbot). L'utente è stato avvisato ed ha scelto comunque **ChatDock**. Il nome è centralizzato in `src/shared/constants.ts`, quindi si può cambiare con una sola modifica.
 - **Logo:** direzione **“Fessura di luce”**, scelta dall'utente. Quadrato nero `#0B0B0C`, bordo `#232326`, fessura diagonale ambra `#BE7A33` → `#F4CD89` con filo `#FFE9CC`, luce che si dissolve alle estremità, stile piatto. Colore d'accento UI derivato: `#E3A857`. Nomi/direzioni scartati: Spiraglio, ControLuce, Feritoia; “due fumetti” e “dock a tre tacche”.
 
@@ -325,6 +327,20 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 - **Installer e rilascio:** `npm.cmd run dist` crea `release/ChatDock-1.0.0-Setup.exe`; installato e verificato con smoke test sull’app installata (`ok: true`); release GitHub **v1.0.0** con installer e `latest.yml`; tag `v1.0.0`.
 - **Documentazione:** `docs/COLLAUDO-FINALE.md` con checklist finale; README e AGENTS aggiornati a 1.0.0.
 
+## Ondata 4 — Design Lamborghini (versione 1.1.0)
+
+- **Richiesta:** installare `voltagent/awesome-design-md` e applicare il design cromaticamente più vicino ai colori attuali (`#0B0B0C`, `#232326`, ambra `#E3A857`).
+- **Installazione:** il repository è una raccolta di file `DESIGN.md`; salvato `design-md/lamborghini/DESIGN.md` come `DESIGN.md` nella radice, licenza MIT in `DESIGN-LICENSE.md`. Confronto delle palette dei candidati scuri (Lamborghini, Bugatti, Palantir, Suno, Vercel, VoltAgent, OpenAI) in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`: vince **Lamborghini** (nero assoluto + oro `#FFC000` come unico accento).
+- **Token (`src/renderer/src/styles.css`):** `--bg #000000`, `--bg-panel #181818`, `--surface #202020`, `--surface-2 #2a2a2a`, `--border #2a2a2a`, `--border-strong #494949`, `--text #ffffff`, `--muted #969696`, `--dim #7d7d7d`, `--accent #ffc000`, `--accent-strong #917300`, `--accent-ink #000000`, `--accent-soft rgba(255,192,0,0.14)`, `--ghost rgba(255,255,255,0.5)`; tema chiaro adattato (`#f8f8f8`, oro scuro `#917300`). Grigi acromatici; restano i colori di piattaforma, badge e logo.
+- **Tipografia e forma:** titoli di pagina 26 px peso 400 maiuscoli `letter-spacing 0.08em`, titoli dei pannelli, etichette, nav, segmenti e pulsanti in maiuscolo con spaziatura ampia; angoli 0 px su pannelli, pulsanti, campi, segmenti, righe, anteprima, onboarding e overlay; badge/pillole 2 px; restano a pillola solo gli interruttori (più puntini di stato e avatar). LamboType non disponibile → fallback di sistema.
+- **Componenti:** pulsanti secondari ghost (trasparenti, bordo bianco 50%, hover `--surface-2`, niente `translateY`), primari oro pieni con testo nero e hover `#917300`; campi neri con bordo Graphite e focus oro; cursori con binario e maniglia quadrata; toggle a pillola; barra laterale con voce attiva a bordo sinistro oro; onboarding con step a bordo sinistro oro e numeri quadrati; overlay e feed con titolo maiuscolo, toolbar `#181818`, maniglie `#494949`/oro, messaggi `#f5f5f5`.
+- **Finestre (`src/main/windows.ts`):** sfondi iniziali `#000000` (impostazioni scuro, guida, avviso aggiornamento) e `#f8f8f8` (impostazioni chiaro).
+- **Anteprima (`SettingsApp.tsx`):** sfondo trasparente dell'anteprima ora `rgba(0,0,0,opacità)`.
+- **Test (`src/main/smoke.ts`):** aggiunto `containsText` (case-insensitive) per i testi dell'interfaccia, perché `innerText` restituisce il testo trasformato in maiuscolo dal CSS; usato per `guideSectionOk`, `activitySettingsUiOk`, titolo del feed, `overlayText` con `APP_NAME` e l'elenco dei testi delle impostazioni.
+- **Verifiche:** `npm.cmd run typecheck` pulito; `npm.cmd run smoke` → `ok: true` (inclusi `settingsUiOk`, `activitySettingsUiOk`, `guideSectionOk`, `diagnosticsOk`, `identityOk`, `startTransparentOk`); controllo visivo degli screenshot `%TEMP%\streamchat-smoke-settings*.png`, `-onboarding.png`, `-edit.png`.
+- **Documentazione:** `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`; README e AGENTS aggiornati a 1.1.0.
+- **Installer e release:** `release/ChatDock-1.1.0-Setup.exe` e `release/latest.yml`; release GitHub `v1.1.0`.
+
 ## Revisione grafica 0.2.1
 
 - Richiesta dell'utente: eliminare glow ed effetti visivi inutili; mostrare solo testo (autore, badge, orario, messaggio) e usare i **loghi reali** delle piattaforme.
@@ -360,6 +376,7 @@ App desktop per Windows 11 (Electron + TypeScript) che mostra in una finestra so
 14. **Ondata 3.7 delle modifiche** — completata: controllo aggiornamenti automatico all'avvio con popup centrato **Installa**/**Non ora**, overlay trasparenti all'avvio attivi per predefinito.
 15. **Ondata 3.8 delle modifiche** — completata: menu a sei sezioni con aspetto chat dentro **Chat**, scorciatoie personalizzabili, feed attività in 2 o 3 finestre indipendenti.
 16. **Collaudo finale** — completato: diagnostica, log locale senza segreti, demo mode, sicurezza, checklist finale, installer 1.0.0, README, tag v1.0.0.
+17. **Ondata 4 — design Lamborghini** — completata: design da `awesome-design-md` scelto per vicinanza cromatica, `DESIGN.md` nella radice, nuova palette/tipografia/componenti, tema chiaro adattato, installer 1.1.0, documentazione.
 
 ## Regole di lavoro
 
@@ -383,7 +400,7 @@ npm.cmd run dist
 
 - `dev`: avvio con ricarica automatica.
 - `smoke`: test automatico di avvio; risultato in `%TEMP%\streamchat-smoke.json`.
-- `dist`: crea `release/ChatDock-1.0.0-Setup.exe` e `release/latest.yml`.
+- `dist`: crea `release/ChatDock-1.1.0-Setup.exe` e `release/latest.yml`.
 - Nota: su questo PC usare `npm.cmd`, non `npm`, perché PowerShell blocca `npm.ps1`.
 - Se `git` non è nel PATH: `& 'C:\Program Files\Git\cmd\git.exe' ...`.
 
@@ -408,6 +425,6 @@ npm.cmd run dist
 
 ## Prossimo passo
 
-**Collaudo finale completato: versione 1.0.0 pronta.** Diagnostica e log locale senza segreti, sicurezza verificata, checklist finale superata, installer `ChatDock-1.0.0-Setup.exe`, release GitHub v1.0.0 e tag v1.0.0. In attesa della prova e dell'approvazione dell'utente.
+**Ondata 4 completata: versione 1.1.0 pronta.** Design Lamborghini applicato (nero assoluto, pannelli carbone, oro `#FFC000`, maiuscole spaziate, angoli netti), `DESIGN.md` nella radice, smoke test `ok: true`, installer `ChatDock-1.1.0-Setup.exe` installato e verificato, release GitHub v1.1.0 e tag v1.1.0. In attesa della prova e dell'approvazione dell'utente.
 
-**Dopo la 1.0.0:** eventuali nuove funzioni solo su richiesta esplicita dell'utente, una ondata alla volta.
+**Dopo la 1.1.0:** eventuali nuove modifiche solo su richiesta esplicita dell'utente, una ondata alla volta.

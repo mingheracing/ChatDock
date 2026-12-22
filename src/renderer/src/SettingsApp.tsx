@@ -1373,7 +1373,7 @@ export function SettingsApp(): React.JSX.Element {
                         backgroundColor:
                           appearanceSlot.mode === 'window'
                             ? '#000000'
-                            : `rgba(4, 4, 6, ${appearanceSlot.appearance.backgroundOpacity / 100})`,
+                            : `rgba(0, 0, 0, ${appearanceSlot.appearance.backgroundOpacity / 100})`,
                         fontSize: `${appearanceSlot.appearance.fontSize}px`
                       }}
                     >

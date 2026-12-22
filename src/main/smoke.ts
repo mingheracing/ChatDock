@@ -17,6 +17,11 @@ import type { WindowManager } from './windows'
 
 const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 
+// Il design Lamborghini mostra titoli, etichette e pulsanti in maiuscolo via CSS:
+// innerText restituisce il testo trasformato, quindi i confronti ignorano le maiuscole.
+const containsText = (text: string, needle: string): boolean =>
+  text.toLocaleLowerCase('it').includes(needle.toLocaleLowerCase('it'))
+
 function waitForLoad(win: BrowserWindow, timeoutMs = 12000): Promise<void> {
   if (!win.webContents.isLoading()) {
     return Promise.resolve()
@@ -872,8 +877,8 @@ export async function runSmokeTest(
     ]
     const guideSectionOk =
       typeof settingsAllText === 'string' &&
-      settingsAllText.includes('Guida al primo avvio') &&
-      settingsAllText.includes('Rivedi la guida')
+      containsText(settingsAllText, 'Guida al primo avvio') &&
+      containsText(settingsAllText, 'Rivedi la guida')
     const onboardingOk =
       onboardingWin !== null &&
       onboardingStepCount === 7 &&
@@ -1223,9 +1228,9 @@ export async function runSmokeTest(
         (await settings.webContents.capturePage()).toPNG()
       )
       activitySettingsUiOk =
-        activitySettingsText.includes('Una per finestra') &&
-        activitySettingsText.includes('Finestre del feed') &&
-        activitySettingsText.includes('Tutte insieme') &&
+        containsText(activitySettingsText, 'Una per finestra') &&
+        containsText(activitySettingsText, 'Finestre del feed') &&
+        containsText(activitySettingsText, 'Tutte insieme') &&
         activitySettingsTabs === 2
 
       // Le finestre del feed si possono togliere spostando le piattaforme.
@@ -1472,7 +1477,7 @@ export async function runSmokeTest(
     const result = {
       ok:
         typeof overlayText === 'string' &&
-        overlayText.includes(APP_NAME) &&
+        containsText(overlayText, APP_NAME) &&
         identityOk &&
         platformLogos.includes('twitch') &&
         platformLogos.includes('youtube') &&
@@ -1542,9 +1547,9 @@ export async function runSmokeTest(
         activitySplitOk &&
         activitySplitFilterOk &&
         activityItems > 0 &&
-        activityText.includes('Feed attività') &&
+        containsText(activityText, 'Feed attività') &&
         ['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit', 'Super Chat', 'Membro'].some(
-          (label) => activityText.includes(label)
+          (label) => containsText(activityText, label)
         ) &&
         activityFilterOk &&
         activityMaxOk &&
@@ -1561,29 +1566,31 @@ export async function runSmokeTest(
         activityWindowRemoved &&
         activitySettingsUiOk &&
         typeof settingsAllText === 'string' &&
-        settingsAllText.includes('Aspetto') &&
-        settingsAllText.includes('Aspetto della chat') &&
-        settingsAllText.includes('Ripristina predefinite') &&
-        settingsAllText.includes('Finestre della chat') &&
-        settingsAllText.includes('Feed attività') &&
-        settingsAllText.includes('Mostra in') &&
-        settingsAllText.includes('Finestra nera') &&
-        settingsAllText.includes('Scorciatoie globali') &&
-        settingsAllText.includes('Nascondi dalla cattura schermo') &&
-        settingsAllText.includes('Overlay trasparenti all’avvio') &&
-        settingsAllText.includes('Lingua dell’interfaccia') &&
-        settingsAllText.includes('Italiano') &&
-        settingsAllText.includes('Aggiornamenti') &&
-        settingsAllText.includes('Stato degli aggiornamenti') &&
-        settingsAllText.includes('Cerca aggiornamenti') &&
-        settingsAllText.includes('Diagnostica') &&
-        settingsAllText.includes('Copia diagnostica') &&
-        settingsAllText.includes('Apri cartella log') &&
-        settingsAllText.includes('Twitch') &&
-        settingsAllText.includes('Icona del canale di origine') &&
-        settingsAllText.includes('Messaggi sempre visibili') &&
-        settingsAllText.includes('YouTube') &&
-        settingsAllText.includes('TikTok') &&
+        [
+          'Aspetto',
+          'Aspetto della chat',
+          'Ripristina predefinite',
+          'Finestre della chat',
+          'Feed attività',
+          'Mostra in',
+          'Finestra nera',
+          'Scorciatoie globali',
+          'Nascondi dalla cattura schermo',
+          'Overlay trasparenti all’avvio',
+          'Lingua dell’interfaccia',
+          'Italiano',
+          'Aggiornamenti',
+          'Stato degli aggiornamenti',
+          'Cerca aggiornamenti',
+          'Diagnostica',
+          'Copia diagnostica',
+          'Apri cartella log',
+          'Twitch',
+          'Icona del canale di origine',
+          'Messaggi sempre visibili',
+          'YouTube',
+          'TikTok'
+        ].every((label) => containsText(settingsAllText, label)) &&
         twitchStatus.state === 'disconnected' &&
         twitchInvalidRejected &&
         youtubeStatus.state === 'disconnected' &&

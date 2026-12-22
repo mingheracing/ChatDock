@@ -6,7 +6,9 @@
 
 ## Stato
 
-**Collaudo finale completato (versione 1.0.0).** L’app ora tiene un **log locale** in `%APPDATA%\ChatDock\logs\chatdock.log` (resta sul tuo PC, ruota a 1 MB) e in **Impostazioni → Informazioni → Diagnostica** ci sono **Apri cartella log** e **Copia diagnostica**: copia versioni, stato di overlay/feed/connessioni, scorciatoie, aggiornamenti e ultime righe del log, senza nomi dei canali, password, token o chiavi. Tutte le verifiche sono raccolte in `docs/COLLAUDO-FINALE.md`.
+**Design Lamborghini (versione 1.1.0).** L’app ora segue uno dei design di [voltagent/awesome-design-md](https://github.com/voltagent/awesome-design-md), scelto perché è il più vicino ai colori che ChatDock aveva già: **tela nera assoluta** `#000000`, pannelli in scala di grigi `#181818`/`#202020` e **oro Lamborghini** `#FFC000` come unico accento. Titoli, etichette, voci del menu e pulsanti sono in **maiuscolo con spaziatura ampia**, gli angoli sono **netti** (0 px) e i pulsanti secondari sono trasparenti con bordo bianco; quello primario è oro pieno con testo nero. Il file del design è salvato come `DESIGN.md` nella radice del progetto; dettagli in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`.
+
+Resta incluso il **Collaudo finale (1.0.0)**: **log locale** in `%APPDATA%\ChatDock\logs\chatdock.log` (resta sul tuo PC, ruota a 1 MB) e in **Impostazioni → Informazioni → Diagnostica** ci sono **Apri cartella log** e **Copia diagnostica**: copia versioni, stato di overlay/feed/connessioni, scorciatoie, aggiornamenti e ultime righe del log, senza nomi dei canali, password, token o chiavi. Tutte le verifiche sono raccolte in `docs/COLLAUDO-FINALE.md`.
 
 Restano l’**Ondata 3.8 (0.15.0)**, l’**Ondata 3.7 (0.14.0)** e l’**Ondata 3.6 (0.13.0)**. Il **menu è più corto**: la sezione **Aspetto** non esiste più e anteprima e **Aspetto della chat** stanno dentro **Chat**, come per il feed attività. Le **scorciatoie sono personalizzabili**: in **Scorciatoie** ogni comando ha **Cambia** (premi la combinazione che vuoi), **Ripristina predefinite** e il controllo dei doppioni. Anche il **feed attività** si può dividere in **2 o 3 finestre indipendenti**, una per piattaforma, con posizione, dimensione, modalità, aspetto e numero di eventi propri, come le chat.
 
@@ -18,6 +20,7 @@ Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali 
 
 ## Cosa c'è in questa versione
 
+- **Nuovo design (Lamborghini):** nero assoluto, pannelli grigio carbone, oro `#FFC000` come unico accento, titoli e pulsanti in maiuscolo con spaziatura ampia, angoli netti. Il tema chiaro resta disponibile come adattamento. Dettagli in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`.
 - **Diagnostica e log locale:** in **Impostazioni → Informazioni → Diagnostica** trovi il percorso del log, **Apri cartella log** e **Copia diagnostica**. Il log non esce dal PC; chiavi e token vengono sostituiti con `[omesso]` anche se finissero per errore in un messaggio.
 - **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
 - **Impostazioni minimali:** via il riquadro **Come funziona**, via le descrizioni ripetute; ogni collegamento ha **un solo pulsante** — **Connetti** quando il canale è scollegato, **Scollega** quando è collegato. Il campo YouTube è una **riga sola** (per più dirette separa i link con una virgola).
@@ -112,9 +115,9 @@ mentre la diretta è in corso e restano in memoria: alla chiusura dell’app spa
 
 ## Installazione
 
-L'ultima versione installabile è la **1.0.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
+L'ultima versione installabile è la **1.1.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
 
-1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-1.0.0-Setup.exe` (oppure usare la copia in `release`).
+1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-1.1.0-Setup.exe` (oppure usare la copia in `release`).
 2. Fare doppio clic sull’installer.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
@@ -242,7 +245,8 @@ npm.cmd run dist     # crea l'installer in release/
 - Ondata 3.8 — **scorciatoie personalizzabili**: `setShortcut` cambia una scorciatoia e la registra davvero (`Control+Alt+F9` premuto con invio tasti reale), rifiuta una combinazione già usata, `resetShortcuts` riporta **Ctrl+Alt+A** e tutte le altre. Prova dal vivo con il debugger di Chromium: **Cambia** mostra “Premi i tasti…”, la pressione di `Ctrl+Alt+U` salva **Apri impostazioni** e **Ripristina predefinite** torna a `Ctrl+Alt+S`. Screenshot `%TEMP%\opencode\v015-shortcuts.png`.
 - Ondata 3.8 — **migrazione del feed**: copiando la configurazione reale della 0.14.0 (una sola finestra, modalità finestra, durata 120 s, tipi Twitch) nella 0.15.0, il Feed 1 riceve tutte le piattaforme e gli stessi valori, i Feed 2 e 3 restano vuoti e le scorciatoie prendono i valori predefiniti.
 - Versione 1.0.0 — **diagnostica e log locale**: lo smoke test scrive una riga con `key=SUPERSECRETO123 token=ALTROSEGRETO456`, verifica che nel file non restino i valori ma `[omesso]`, che il log contenga l’intestazione di avvio e che **Copia diagnostica** metta negli appunti versioni, stato di overlay/feed/connessioni e scorciatoie senza il segreto (`diagnosticsOk = true`). Screenshot `%TEMP%\streamchat-smoke-settings-diagnostics.png`.
-- Versione 1.0.0 — **sicurezza**: nessun file sensibile nel repository, nessuna chiave o token tracciati, CSP attiva nell’app installata, `contextIsolation`, `sandbox` e `nodeIntegration: false` su tutte le finestre, permessi negati e navigazione esterna bloccata; dettagli in `docs/COLLAUDO-FINALE.md`.
+- Versione 1.0.0 — **sicurezza**: nessun file sensibile nel repository, nessuna chiave o token tracciati, CSP attiva nell'app installata, `contextIsolation`, `sandbox` e `nodeIntegration: false` su tutte le finestre, permessi negati e navigazione esterna bloccata; dettagli in `docs/COLLAUDO-FINALE.md`.
+- Versione 1.1.0 — **design Lamborghini** da `voltagent/awesome-design-md`: tela `#000000`, pannelli `#181818`/`#202020`, oro `#FFC000` come unico accento, testi maiuscoli con spaziatura ampia, angoli netti e pulsanti ghost/primari come da `DESIGN.md`. Typecheck pulito; smoke test `ok: true` con `settingsUiOk`, `activitySettingsUiOk`, `guideSectionOk`, `diagnosticsOk`, `identityOk` e `startTransparentOk`; screenshot in `%TEMP%\streamchat-smoke-settings*.png`, `-onboarding.png` e `-edit.png`.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -274,9 +278,9 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate; Ondata 3.7, Ondata 3.8 e collaudo finale riunite nella **1.0.0**.
+**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate; Ondata 3.7, Ondata 3.8 e collaudo finale riunite nella **1.0.0**; **Ondata 4 (design Lamborghini)** nella **1.1.0**.
 
-Dettagli completi in `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+Dettagli completi in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`, `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
 ## Limiti attuali
 
@@ -304,6 +308,7 @@ Dettagli completi in `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOI
 - L'esclusione dalla cattura può non funzionare con alcuni giochi o programmi di registrazione.
 - L'overlay non è garantito sopra giochi in fullscreen esclusivo o con anti-cheat.
 - L'installer non è firmato, quindi SmartScreen mostrerà un avviso.
+- Design: il font LamboType del design Lamborghini non è incluso (è proprietario), quindi l’interfaccia usa il fallback di sistema (Segoe UI/Roboto/Helvetica/Arial); il logo “Fessura di luce” resta quello originale con l’ambra. Il tema chiaro è un adattamento, perché il design nasce solo scuro.
 
 ## Documenti
 
@@ -324,8 +329,10 @@ Dettagli completi in `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOI
 - `docs/ONDATA-3-5-PULIZIA.md` — impostazioni minimali, un pulsante Connetti/Scollega, YouTube a una riga, messaggi sempre visibili.
 - `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md` — menu a sei sezioni, scorciatoie personalizzabili, feed attività in più finestre.
 - `docs/COLLAUDO-FINALE.md` — diagnostica, log senza segreti, demo, sicurezza, checklist finale e tag v1.0.0.
+- `docs/ONDATA-4-DESIGN-LAMBORGHINI.md` — design Lamborghini da `awesome-design-md`: scelta, colori, tipografia, componenti e test.
+- `DESIGN.md` — il design system applicato (Lamborghini), con la licenza MIT originale in `DESIGN-LICENSE.md`.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
-## Versione 1.0.0
+## Versione 1.1.0
 
-Il progetto è alla **versione 1.0.0**: tutte le fasi e le ondate di modifiche sono completate, il collaudo finale è superato e l’installer `ChatDock-1.0.0-Setup.exe` è pubblicato su GitHub Releases. I limiti noti sono elencati qui sopra; altri cambiamenti seguiranno solo con una nuova ondata di modifiche.
+Il progetto è alla **versione 1.1.0**: tutte le fasi e le ondate di modifiche sono completate, il collaudo finale della 1.0.0 è superato e l’interfaccia segue il design **Lamborghini** scelto da `awesome-design-md`. L’installer `ChatDock-1.1.0-Setup.exe` è pubblicato su GitHub Releases. I limiti noti sono elencati qui sopra; altri cambiamenti seguiranno solo con una nuova ondata di modifiche.
