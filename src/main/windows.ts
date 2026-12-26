@@ -8,12 +8,13 @@ import type {
   OverlayBounds,
   OverlayMode,
   OverlayRuntimeState,
-  OverlaySlot
+  OverlaySlot,
+  PopupStates
 } from '../shared/types'
 import type { ConfigStore } from './config'
 import { resourcePath } from './paths'
 
-type WindowType = 'overlay' | 'settings' | 'activity' | 'update' | 'onboarding'
+type WindowType = 'overlay' | 'popup' | 'settings' | 'activity' | 'update' | 'onboarding'
 
 const DEFAULT_WIDTH = 420
 const DEFAULT_HEIGHT = 600
@@ -41,8 +42,12 @@ interface OverlayBoundsRect {
 export class WindowManager {
   private readonly overlays = new Map<number, BrowserWindow>()
   private readonly moveTimers = new Map<number, ReturnType<typeof setTimeout>>()
+  private readonly popups = new Map<number, BrowserWindow>()
+  private readonly popupMoveTimers = new Map<number, ReturnType<typeof setTimeout>>()
   private readonly activities = new Map<number, BrowserWindow>()
   private readonly activityMoveTimers = new Map<number, ReturnType<typeof setTimeout>>()
+  private readonly activityPopups = new Map<number, BrowserWindow>()
+  private readonly activityPopupMoveTimers = new Map<number, ReturnType<typeof setTimeout>>()
   private settingsWindow: BrowserWindow | null = null
   private updatePromptWindow: BrowserWindow | null = null
   private onboardingWindow: BrowserWindow | null = null
@@ -91,11 +96,28 @@ export class WindowManager {
         win.destroy()
       }
     }
+
+    // La Finestra normale segue le chat: se un overlay resta senza chat, la
+    // sua Finestra viene chiusa.
+    for (const [id, win] of [...this.popups]) {
+      if (active.has(id)) {
+        continue
+      }
+      this.popups.delete(id)
+      const timer = this.popupMoveTimers.get(id)
+      if (timer) {
+        clearTimeout(timer)
+        this.popupMoveTimers.delete(id)
+      }
+      if (!win.isDestroyed()) {
+        win.destroy()
+      }
+    }
   }
 
   /**
-   * Crea le finestre del feed attivitÃ  che hanno almeno una piattaforma e
-   * chiude quelle rimaste vuote. Se il feed Ã¨ spento non resta nessuna finestra.
+   * Crea le finestre del feed attività che hanno almeno una piattaforma e
+   * chiude quelle rimaste vuote. Se il feed è spento non resta nessuna finestra.
    */
   syncActivities(): void {
     const activity = this.config.get().activity
@@ -133,6 +155,22 @@ export class WindowManager {
         win.destroy()
       }
     }
+
+    // Anche la Finestra del feed si chiude se il feed viene spento o svuotato.
+    for (const [id, win] of [...this.activityPopups]) {
+      if (active.has(id)) {
+        continue
+      }
+      this.activityPopups.delete(id)
+      const timer = this.activityPopupMoveTimers.get(id)
+      if (timer) {
+        clearTimeout(timer)
+        this.activityPopupMoveTimers.delete(id)
+      }
+      if (!win.isDestroyed()) {
+        win.destroy()
+      }
+    }
   }
 
   private createOverlayWindow(id: number): BrowserWindow | null {
@@ -159,10 +197,417 @@ export class WindowManager {
     return win
   }
 
+  /**
+   * Finestra normale (stile chat popup di YouTube Studio): frame nativo di
+   * Windows/macOS, riduci a icona, ridimensiona, tutto schermo e chiudi.
+   * Non sta sempre sopra le altre e compare nella barra delle applicazioni.
+   */
+  private createPopupWindow(id: number): BrowserWindow | null {
+    const slot = this.config.getOverlay(id)
+    if (!slot || slot.platforms.length === 0) {
+      return null
+    }
+    const bounds = this.resolvePopupBounds(slot)
+    const activeCount = this.config
+      .get()
+      .overlays.filter((item) => item.platforms.length > 0).length
+    const title =
+      activeCount > 1 ? `${APP_NAME} - Overlay ${id}` : `${APP_NAME} - Chat`
+    const win = new BrowserWindow({
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      minWidth: MIN_WIDTH,
+      minHeight: MIN_HEIGHT,
+      title,
+      icon: resourcePath('icon.png'),
+      frame: true,
+      transparent: false,
+      backgroundColor: '#0b0b0b',
+      hasShadow: true,
+      resizable: true,
+      movable: true,
+      minimizable: true,
+      maximizable: true,
+      fullscreenable: true,
+      skipTaskbar: false,
+      alwaysOnTop: false,
+      show: false,
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
+        webviewTag: false,
+        navigateOnDragDrop: false,
+        backgroundThrottling: false,
+        spellcheck: false,
+        devTools: true
+      }
+    })
+
+    this.popups.set(id, win)
+    win.setMenuBarVisibility(false)
+    win.setContentProtection(this.config.get().excludeFromCapture)
+
+    win.once('ready-to-show', () => {
+      if (this.quitting || win.isDestroyed()) {
+        return
+      }
+      win.show()
+      win.focus()
+    })
+
+    win.on('moved', () => this.schedulePopupBoundsSave(id))
+    win.on('resize', () => this.schedulePopupBoundsSave(id))
+    win.on('show', () => this.onStateChanged?.())
+    win.on('hide', () => this.onStateChanged?.())
+
+    // La X nativa chiude solo questa finestra: nessun preventDefault, l'app
+    // resta attiva e la Finestra si riapre con la scorciatoia o dalle impostazioni.
+    win.on('closed', () => {
+      if (this.popups.get(id) === win) {
+        this.popups.delete(id)
+      }
+      const timer = this.popupMoveTimers.get(id)
+      if (timer) {
+        clearTimeout(timer)
+        this.popupMoveTimers.delete(id)
+      }
+      this.onStateChanged?.()
+    })
+
+    win.webContents.on('did-fail-load', (_event, code, description, url) => {
+      console.error(`Finestra ${id}: caricamento fallito (${code}) ${description} — ${url}`)
+    })
+
+    win.webContents.on('render-process-gone', (_event, details) => {
+      console.error(`Finestra ${id}: processo di rendering terminato.`, details)
+    })
+
+    win.webContents.on('preload-error', (_event, preloadPath, error) => {
+      console.error(`Finestra ${id}: errore nel preload.`, preloadPath, error)
+    })
+
+    this.loadWindow(win, 'popup', id)
+    return win
+  }
+
+  /** Finestra normale del feed attività, con frame nativo come quella delle chat. */
+  private createActivityPopupWindow(id: number): BrowserWindow | null {
+    const slot = this.config.getActivity(id)
+    if (!slot || slot.platforms.length === 0 || !this.config.get().activity.enabled) {
+      return null
+    }
+    const bounds = this.resolveActivityPopupBounds(slot)
+    const win = new BrowserWindow({
+      x: bounds.x,
+      y: bounds.y,
+      width: bounds.width,
+      height: bounds.height,
+      minWidth: MIN_WIDTH,
+      minHeight: MIN_HEIGHT,
+      title: `${APP_NAME} - Feed attività ${id}`,
+      icon: resourcePath('icon.png'),
+      frame: true,
+      transparent: false,
+      backgroundColor: '#000000',
+      hasShadow: true,
+      resizable: true,
+      movable: true,
+      minimizable: true,
+      maximizable: true,
+      fullscreenable: true,
+      skipTaskbar: false,
+      alwaysOnTop: false,
+      show: false,
+      autoHideMenuBar: true,
+      webPreferences: {
+        preload: join(__dirname, '../preload/index.js'),
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true,
+        allowRunningInsecureContent: false,
+        webviewTag: false,
+        navigateOnDragDrop: false,
+        backgroundThrottling: false,
+        spellcheck: false,
+        devTools: true
+      }
+    })
+
+    this.activityPopups.set(id, win)
+    win.setMenuBarVisibility(false)
+    win.setContentProtection(this.config.get().excludeFromCapture)
+
+    win.once('ready-to-show', () => {
+      if (this.quitting || win.isDestroyed()) {
+        return
+      }
+      win.show()
+      win.focus()
+    })
+
+    win.on('moved', () => this.scheduleActivityPopupBoundsSave(id))
+    win.on('resize', () => this.scheduleActivityPopupBoundsSave(id))
+    win.on('show', () => this.onStateChanged?.())
+    win.on('hide', () => this.onStateChanged?.())
+
+    // La X nativa chiude solo questa Finestra.
+    win.on('closed', () => {
+      if (this.activityPopups.get(id) === win) {
+        this.activityPopups.delete(id)
+      }
+      const timer = this.activityPopupMoveTimers.get(id)
+      if (timer) {
+        clearTimeout(timer)
+        this.activityPopupMoveTimers.delete(id)
+      }
+      this.onStateChanged?.()
+    })
+
+    win.webContents.on('did-fail-load', (_event, code, description, url) => {
+      console.error(`Finestra feed ${id}: caricamento fallito (${code}) ${description} — ${url}`)
+    })
+
+    win.webContents.on('render-process-gone', (_event, details) => {
+      console.error(`Finestra feed ${id}: processo di rendering terminato.`, details)
+    })
+
+    win.webContents.on('preload-error', (_event, preloadPath, error) => {
+      console.error(`Finestra feed ${id}: errore nel preload.`, preloadPath, error)
+    })
+
+    this.loadWindow(win, 'popup', undefined, undefined, id)
+    return win
+  }
+
+  /** Mostra (creando se serve) la Finestra di una chat o di tutte le chat attive. */
+  showPopup(id?: number): void {
+    this.syncOverlays()
+    const ids =
+      id !== undefined
+        ? [id]
+        : this.config
+            .get()
+            .overlays.filter((slot) => slot.platforms.length > 0)
+            .map((slot) => slot.id)
+    for (const overlayId of ids) {
+      const slot = this.config.getOverlay(overlayId)
+      if (!slot || slot.platforms.length === 0) {
+        continue
+      }
+      let win = this.popups.get(overlayId)
+      if (!win || win.isDestroyed()) {
+        win = this.createPopupWindow(overlayId) ?? undefined
+      }
+      if (!win || win.isDestroyed()) {
+        continue
+      }
+      if (win.isMinimized()) {
+        win.restore()
+      }
+      win.show()
+      win.focus()
+    }
+  }
+
+  /** Nasconde la Finestra (o tutte) senza chiuderla. */
+  hidePopup(id?: number): void {
+    const wins =
+      id !== undefined
+        ? [this.popups.get(id)]
+        : [...this.popups.values()]
+    for (const win of wins) {
+      if (win && !win.isDestroyed()) {
+        win.hide()
+      }
+    }
+  }
+
+  togglePopup(id?: number): boolean {
+    if (id !== undefined) {
+      if (this.isPopupVisible(id)) {
+        this.hidePopup(id)
+        return false
+      }
+      this.showPopup(id)
+      return true
+    }
+    if (this.isPopupVisible()) {
+      this.hidePopup()
+      return false
+    }
+    this.showPopup()
+    return true
+  }
+
+  isPopupVisible(id?: number): boolean {
+    if (id !== undefined) {
+      const win = this.popups.get(id)
+      return win !== undefined && !win.isDestroyed() && win.isVisible()
+    }
+    return [...this.popups.values()].some((win) => !win.isDestroyed() && win.isVisible())
+  }
+
+  /** Mostra la Finestra del feed attività (o tutte quelle attive). */
+  showActivityPopup(id?: number): void {
+    this.syncActivities()
+    const activity = this.config.get().activity
+    if (!activity.enabled) {
+      return
+    }
+    const ids =
+      id !== undefined
+        ? [id]
+        : activity.activities.filter((slot) => slot.platforms.length > 0).map((slot) => slot.id)
+    for (const activityId of ids) {
+      const slot = this.config.getActivity(activityId)
+      if (!slot || slot.platforms.length === 0) {
+        continue
+      }
+      let win = this.activityPopups.get(activityId)
+      if (!win || win.isDestroyed()) {
+        win = this.createActivityPopupWindow(activityId) ?? undefined
+      }
+      if (!win || win.isDestroyed()) {
+        continue
+      }
+      if (win.isMinimized()) {
+        win.restore()
+      }
+      win.show()
+      win.focus()
+    }
+  }
+
+  hideActivityPopup(id?: number): void {
+    const wins =
+      id !== undefined
+        ? [this.activityPopups.get(id)]
+        : [...this.activityPopups.values()]
+    for (const win of wins) {
+      if (win && !win.isDestroyed()) {
+        win.hide()
+      }
+    }
+  }
+
+  toggleActivityPopup(id?: number): boolean {
+    if (id !== undefined) {
+      if (this.isActivityPopupVisible(id)) {
+        this.hideActivityPopup(id)
+        return false
+      }
+      this.showActivityPopup(id)
+      return true
+    }
+    if (this.isActivityPopupVisible()) {
+      this.hideActivityPopup()
+      return false
+    }
+    this.showActivityPopup()
+    return true
+  }
+
+  isActivityPopupVisible(id?: number): boolean {
+    if (id !== undefined) {
+      const win = this.activityPopups.get(id)
+      return win !== undefined && !win.isDestroyed() && win.isVisible()
+    }
+    return [...this.activityPopups.values()].some(
+      (win) => !win.isDestroyed() && win.isVisible()
+    )
+  }
+
+  /** Tasto Finestra: se qualcosa è aperto nasconde tutto, altrimenti apre chat e feed. */
+  toggleAllPopups(): boolean {
+    if (this.isPopupVisible() || this.isActivityPopupVisible()) {
+      this.hidePopup()
+      this.hideActivityPopup()
+      return false
+    }
+    this.showPopup()
+    this.showActivityPopup()
+    return true
+  }
+
+  getOverlayPopupStates(): OverlayRuntimeState[] {
+    return this.config.get().overlays.map((slot) => ({
+      id: slot.id,
+      visible: this.isPopupVisible(slot.id)
+    }))
+  }
+
+  getActivityPopupStates(): ActivityRuntimeState[] {
+    return this.config.get().activity.activities.map((slot) => ({
+      id: slot.id,
+      visible: this.isActivityPopupVisible(slot.id)
+    }))
+  }
+
+  getPopupStates(): PopupStates {
+    return {
+      overlays: this.getOverlayPopupStates(),
+      activities: this.getActivityPopupStates()
+    }
+  }
+
+  getPopupWindow(id = 1): BrowserWindow | null {
+    const win = this.popups.get(id)
+    if (win && !win.isDestroyed()) {
+      return win
+    }
+    if (id !== 1) {
+      return null
+    }
+    for (const other of this.popups.values()) {
+      if (!other.isDestroyed()) {
+        return other
+      }
+    }
+    return null
+  }
+
+  getPopupWindows(): BrowserWindow[] {
+    return [...this.popups.values()].filter((win) => !win.isDestroyed())
+  }
+
+  hasPopupWindow(id: number): boolean {
+    const win = this.popups.get(id)
+    return win !== undefined && !win.isDestroyed()
+  }
+
+  getActivityPopupWindow(id = 1): BrowserWindow | null {
+    const win = this.activityPopups.get(id)
+    if (win && !win.isDestroyed()) {
+      return win
+    }
+    if (id !== 1) {
+      return null
+    }
+    for (const other of this.activityPopups.values()) {
+      if (!other.isDestroyed()) {
+        return other
+      }
+    }
+    return null
+  }
+
+  hasActivityPopupWindow(id: number): boolean {
+    const win = this.activityPopups.get(id)
+    return win !== undefined && !win.isDestroyed()
+  }
+
   private createActivityWindow(slot: ActivitySlot): void {
     const win = this.createOverlayLikeWindow({
-      label: `Feed attivitÃ  ${slot.id}`,
-      title: `${APP_NAME} - Feed attivitÃ  ${slot.id}`,
+      label: `Feed attività ${slot.id}`,
+      title: `${APP_NAME} - Feed attività ${slot.id}`,
       bounds: this.resolveActivityBounds(slot),
       windowType: 'activity',
       activityId: slot.id,
@@ -241,7 +686,7 @@ export class WindowManager {
       }
       params.onReadyToShow()
       // All'avvio non rubare il focus: la finestra compare comunque nella
-      // barra delle applicazioni quando Ã¨ in modalitÃ  finestra.
+      // barra delle applicazioni quando è in modalità finestra.
       win.showInactive()
     })
 
@@ -355,7 +800,7 @@ export class WindowManager {
 
   /**
    * Avviso "aggiornamento pronto": una piccola finestra dell'app, non una
-   * notifica di Windows. CosÃ¬ il messaggio si vede e si installa con un clic
+   * notifica di Windows. Così il messaggio si vede e si installa con un clic
    * anche sui PC con le notifiche di Windows disattivate.
    */
   showUpdatePrompt(): void {
@@ -375,8 +820,8 @@ export class WindowManager {
     const win = new BrowserWindow({
       width,
       height,
-      // Al centro dello schermo: Ã¨ il primo elemento che compare all'avvio
-      // quando c'Ã¨ una versione nuova.
+      // Al centro dello schermo: è il primo elemento che compare all'avvio
+      // quando c'è una versione nuova.
       x: Math.round(workArea.x + (workArea.width - width) / 2),
       y: Math.round(workArea.y + (workArea.height - height) / 2),
       title: `Aggiornamento - ${APP_NAME}`,
@@ -610,7 +1055,7 @@ export class WindowManager {
     }))
   }
 
-  /** ModalitÃ  di una finestra; senza id indica se almeno una Ã¨ nera. */
+  /** Modalità di una finestra; senza id indica se almeno una è nera. */
   getOverlayMode(id?: number): OverlayMode {
     if (id !== undefined) {
       return this.config.getOverlay(id)?.mode ?? 'transparent'
@@ -724,7 +1169,7 @@ export class WindowManager {
     }))
   }
 
-  /** ModalitÃ  di una finestra del feed; senza id indica se almeno una Ã¨ nera. */
+  /** Modalità di una finestra del feed; senza id indica se almeno una è nera. */
   getActivityMode(id?: number): OverlayMode {
     if (id !== undefined) {
       return this.config.getActivity(id)?.mode ?? 'transparent'
@@ -866,7 +1311,17 @@ export class WindowManager {
         win.setContentProtection(enabled)
       }
     }
+    for (const win of this.popups.values()) {
+      if (!win.isDestroyed()) {
+        win.setContentProtection(enabled)
+      }
+    }
     for (const win of this.activities.values()) {
+      if (!win.isDestroyed()) {
+        win.setContentProtection(enabled)
+      }
+    }
+    for (const win of this.activityPopups.values()) {
       if (!win.isDestroyed()) {
         win.setContentProtection(enabled)
       }
@@ -949,6 +1404,11 @@ export class WindowManager {
         win.webContents.send(channel, payload)
       }
     }
+    for (const win of this.popups.values()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send(channel, payload)
+      }
+    }
   }
 
   sendToActivity(channel: string, payload?: unknown): void {
@@ -957,6 +1417,11 @@ export class WindowManager {
 
   sendToActivities(channel: string, payload?: unknown): void {
     for (const win of this.activities.values()) {
+      if (!win.isDestroyed()) {
+        win.webContents.send(channel, payload)
+      }
+    }
+    for (const win of this.activityPopups.values()) {
       if (!win.isDestroyed()) {
         win.webContents.send(channel, payload)
       }
@@ -984,7 +1449,9 @@ export class WindowManager {
   isTrustedSender(webContentsId: number): boolean {
     const windows: Array<BrowserWindow | null> = [
       ...this.overlays.values(),
+      ...this.popups.values(),
       ...this.activities.values(),
+      ...this.activityPopups.values(),
       this.settingsWindow,
       this.updatePromptWindow,
       this.onboardingWindow
@@ -1155,6 +1622,32 @@ export class WindowManager {
     return this.getDefaultActivityBounds(width, height, slot.id)
   }
 
+  private resolvePopupBounds(slot: OverlaySlot): OverlayBoundsRect {
+    const stored = slot.popupBounds
+    const { width, height } = stored
+    if (
+      stored.x !== undefined &&
+      stored.y !== undefined &&
+      this.isOnScreen(stored.x, stored.y, width, height)
+    ) {
+      return { x: stored.x, y: stored.y, width, height }
+    }
+    return this.getDefaultBounds(width, height, slot.id)
+  }
+
+  private resolveActivityPopupBounds(slot: ActivitySlot): OverlayBoundsRect {
+    const stored = slot.popupBounds
+    const { width, height } = stored
+    if (
+      stored.x !== undefined &&
+      stored.y !== undefined &&
+      this.isOnScreen(stored.x, stored.y, width, height)
+    ) {
+      return { x: stored.x, y: stored.y, width, height }
+    }
+    return this.getDefaultActivityBounds(width, height, slot.id)
+  }
+
   private isOnScreen(x: number, y: number, width: number, height: number): boolean {
     return screen.getAllDisplays().some(
       ({ workArea }) =>
@@ -1232,6 +1725,57 @@ export class WindowManager {
         const [x, y] = win.getPosition()
         const [width, height] = win.getSize()
         this.config.setActivityBounds(id, { x, y, width, height })
+        this.onStateChanged?.()
+      }, 250)
+    )
+  }
+
+  private schedulePopupBoundsSave(id: number): void {
+    const existing = this.popupMoveTimers.get(id)
+    if (existing) {
+      clearTimeout(existing)
+    }
+    this.popupMoveTimers.set(
+      id,
+      setTimeout(() => {
+        this.popupMoveTimers.delete(id)
+        const win = this.popups.get(id)
+        if (!win || win.isDestroyed()) {
+          return
+        }
+        // getNormalBounds evita di salvare la dimensione "tutto schermo".
+        const normal = win.getNormalBounds()
+        this.config.setOverlayPopupBounds(id, {
+          x: normal.x,
+          y: normal.y,
+          width: normal.width,
+          height: normal.height
+        })
+        this.onStateChanged?.()
+      }, 250)
+    )
+  }
+
+  private scheduleActivityPopupBoundsSave(id: number): void {
+    const existing = this.activityPopupMoveTimers.get(id)
+    if (existing) {
+      clearTimeout(existing)
+    }
+    this.activityPopupMoveTimers.set(
+      id,
+      setTimeout(() => {
+        this.activityPopupMoveTimers.delete(id)
+        const win = this.activityPopups.get(id)
+        if (!win || win.isDestroyed()) {
+          return
+        }
+        const normal = win.getNormalBounds()
+        this.config.setActivityPopupBounds(id, {
+          x: normal.x,
+          y: normal.y,
+          width: normal.width,
+          height: normal.height
+        })
         this.onStateChanged?.()
       }, 250)
     )

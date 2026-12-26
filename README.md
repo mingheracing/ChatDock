@@ -6,20 +6,25 @@
 
 ## Stato
 
+**Finestra normale ed Edit Mode (versione 1.2.0).** Ogni overlay attivo e ogni finestra del feed attività ha ora una **Finestra** normale in stile chat popup di YouTube Studio: frame **nativo di Windows** (didascalia, riduci a icona, ingrandisci, tutto schermo, bordo ridimensionabile e X), non sempre sopra le altre e presente nella barra delle applicazioni. Dentro c’è solo la chat o il feed, su sfondo nero pieno. La **X** chiude solo quella Finestra e ChatDock resta nella tray. La vecchia **Finestra nera** si chiama ora **Edit Mode**: niente più quadrati visibili, bordo 2 px `#494949`, zone invisibili su bordi e angoli per ridimensionare. `Ctrl+Alt+W` (modificabile) apre o nasconde le Finestre; `Ctrl+Alt+E` resta per trasparente ↔ Edit Mode. Dettagli in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`.
+
 **Design Lamborghini (versione 1.1.0).** L’app ora segue uno dei design di [voltagent/awesome-design-md](https://github.com/voltagent/awesome-design-md), scelto perché è il più vicino ai colori che ChatDock aveva già: **tela nera assoluta** `#000000`, pannelli in scala di grigi `#181818`/`#202020` e **oro Lamborghini** `#FFC000` come unico accento. Titoli, etichette, voci del menu e pulsanti sono in **maiuscolo con spaziatura ampia**, gli angoli sono **netti** (0 px) e i pulsanti secondari sono trasparenti con bordo bianco; quello primario è oro pieno con testo nero. Il file del design è salvato come `DESIGN.md` nella radice del progetto; dettagli in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`.
 
 Resta incluso il **Collaudo finale (1.0.0)**: **log locale** in `%APPDATA%\ChatDock\logs\chatdock.log` (resta sul tuo PC, ruota a 1 MB) e in **Impostazioni → Informazioni → Diagnostica** ci sono **Apri cartella log** e **Copia diagnostica**: copia versioni, stato di overlay/feed/connessioni, scorciatoie, aggiornamenti e ultime righe del log, senza nomi dei canali, password, token o chiavi. Tutte le verifiche sono raccolte in `docs/COLLAUDO-FINALE.md`.
 
 Restano l’**Ondata 3.8 (0.15.0)**, l’**Ondata 3.7 (0.14.0)** e l’**Ondata 3.6 (0.13.0)**. Il **menu è più corto**: la sezione **Aspetto** non esiste più e anteprima e **Aspetto della chat** stanno dentro **Chat**, come per il feed attività. Le **scorciatoie sono personalizzabili**: in **Scorciatoie** ogni comando ha **Cambia** (premi la combinazione che vuoi), **Ripristina predefinite** e il controllo dei doppioni. Anche il **feed attività** si può dividere in **2 o 3 finestre indipendenti**, una per piattaforma, con posizione, dimensione, modalità, aspetto e numero di eventi propri, come le chat.
 
-L’**Ondata 3.7 (0.14.0)** resta inclusa: il controllo degli aggiornamenti parte **da solo a ogni apertura** e, se c’è una versione nuova, **prima di mostrare qualsiasi finestra** compare un **popup al centro dello schermo** con **Installa** e **Non ora**: l’app resta ferma finché non rispondi. In **Generali** c’è l’impostazione **Overlay trasparenti all’avvio**, attiva per predefinito: chat e feed partono trasparenti anche se l’ultima volta erano in finestra nera.
+L’**Ondata 3.7 (0.14.0)** resta inclusa: il controllo degli aggiornamenti parte **da solo a ogni apertura** e, se c’è una versione nuova, **prima di mostrare qualsiasi finestra** compare un **popup al centro dello schermo** con **Installa** e **Non ora**: l’app resta ferma finché non rispondi. In **Generali** c’è l’impostazione **Overlay trasparenti all’avvio**, attiva per predefinito: chat e feed partono trasparenti anche se l’ultima volta erano in Edit Mode.
 
 Resta l’**Ondata 3.6 (0.13.0)**: il **feed attività** raccoglie anche gli eventi di **YouTube** — Super Chat e Super Sticker, nuovi membri, abbonamenti regalati — e di **TikTok** — regali e abbonamenti Super Fan. Le impostazioni del feed sono raggruppate per piattaforma (Twitch, YouTube, TikTok) e ogni tipo si accende o si spegne da solo. Con la demo compaiono subito un evento Twitch, uno YouTube e uno TikTok.
 
-Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali senza riquadro **Come funziona**, un solo pulsante **Connetti**/**Scollega**, campo **YouTube su una riga sola**, niente avviso “Il canale non è in diretta” (lo stato resta nella pillola **Offline**), **Messaggi sempre visibili** ed **Eventi sempre visibili**. E restano la **guida al primo avvio** in 7 passaggi (Ondata 3.3), gli **aggiornamenti su richiesta** (Ondata 3.4), la grafica con **barra laterale** a sei sezioni, il **tema chiaro o scuro**, la **lingua** e l’**anteprima dal vivo**, il nome **ChatDock** con il logo “Fessura di luce” e tutte le funzioni precedenti: chat **tutte insieme** oppure **divise in 2 o 3 overlay indipendenti**, overlay **trasparente** o **finestra nera**, testo fino a **56 px**, **foto del canale** nella chat condivisa Twitch, chat di Twitch, YouTube e TikTok con il **solo nome del canale** (senza login) ed **emote di 7TV, BetterTTV e FrankerFaceZ** su Twitch.
+Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali senza riquadro **Come funziona**, un solo pulsante **Connetti**/**Scollega**, campo **YouTube su una riga sola**, niente avviso “Il canale non è in diretta” (lo stato resta nella pillola **Offline**), **Messaggi sempre visibili** ed **Eventi sempre visibili**. E restano la **guida al primo avvio** in 7 passaggi (Ondata 3.3), gli **aggiornamenti su richiesta** (Ondata 3.4), la grafica con **barra laterale** a sei sezioni, il **tema chiaro o scuro**, la **lingua** e l’**anteprima dal vivo**, il nome **ChatDock** con il logo “Fessura di luce” e tutte le funzioni precedenti: chat **tutte insieme** oppure **divise in 2 o 3 overlay indipendenti**, overlay **trasparente** o **Edit Mode** (con la Finestra normale separata), testo fino a **56 px**, **foto del canale** nella chat condivisa Twitch, chat di Twitch, YouTube e TikTok con il **solo nome del canale** (senza login) ed **emote di 7TV, BetterTTV e FrankerFaceZ** su Twitch.
 
 ## Cosa c'è in questa versione
 
+- **Finestra normale (stile chat popup di YouTube Studio):** una Finestra per ogni overlay attivo e per ogni finestra del feed attività, con frame nativo di Windows (riduci a icona, ridimensiona, tutto schermo, X), senza intestazione, toolbar o maniglie finte. Non è sempre sopra le altre ed è nella barra delle applicazioni. La X chiude solo quella Finestra; ChatDock resta nella tray. Posizione e dimensione sono salvate a parte (`popupBounds`). Dettagli in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`.
+- **Edit Mode:** la vecchia **Finestra nera** cambia nome in **Edit Mode**; niente più quadrati visibili, solo bordi e angoli invisibili da trascinare per ridimensionare, con bordo 2 px `#494949`. Si attiva con `Ctrl+Alt+E`, l’occhio barrato o l’interruttore nelle impostazioni.
+- **Nuova scorciatoia `Ctrl+Alt+W`:** apre o nasconde tutte le Finestre normali; modificabile in **Scorciatoie**. Voce **Finestra (`Ctrl+Alt+W`)** nella tray.
 - **Nuovo design (Lamborghini):** nero assoluto, pannelli grigio carbone, oro `#FFC000` come unico accento, titoli e pulsanti in maiuscolo con spaziatura ampia, angoli netti. Il tema chiaro resta disponibile come adattamento. Dettagli in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`.
 - **Diagnostica e log locale:** in **Impostazioni → Informazioni → Diagnostica** trovi il percorso del log, **Apri cartella log** e **Copia diagnostica**. Il log non esce dal PC; chiavi e token vengono sostituiti con `[omesso]` anche se finissero per errore in un messaggio.
 - **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
@@ -34,15 +39,16 @@ Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali 
 - **Feed attività in una o più finestre:** una finestra propria fuori dagli overlay delle chat, oppure **due o tre finestre** con le piattaforme divise (per esempio Twitch nel Feed 1, YouTube nel Feed 2, TikTok nel Feed 3). Ogni finestra ha posizione, dimensione, modalità e aspetto propri, massimo eventi e tipi di evento scelti da sé. Da **Twitch** arrivano **nuovi abbonamenti, rinnovi, abbonamenti regalati, raid e bit**; da **YouTube** **Super Chat**, **Super Sticker**, **nuovi membri** e **abbonamenti regalati**; da **TikTok** **regali** e **abbonamenti Super Fan**. Si apre/chiude con `Ctrl+Alt+A` o dalla tray, finestra per finestra.
 - Overlay in due modalità:
   - **trasparente** (predefinita): nessun bordo, sempre sopra le altre applicazioni, con l’opacità scelta;
-  - **finestra nera**: sfondo nero pieno, bordo visibile, intestazione, pulsanti e otto maniglie per spostare e ridimensionare.
+  - **Edit Mode**: sfondo nero pieno, bordo visibile, intestazione, pulsanti e bordi/angoli invisibili per spostare e ridimensionare.
 - La modalità scelta viene **ricordata al riavvio**.
 - **Grafica essenziale**: solo i messaggi, senza effetti, bagliori o decorazioni.
 - **Loghi reali** di Twitch, YouTube e TikTok accanto al nome dell'autore.
 - **Click-through**: in modalità trasparente i clic passano al gioco o al programma sotto.
-- **Occhio barrato** e `Ctrl+Alt+E`: passano da trasparente a finestra e viceversa su **tutte le chat e sul feed attività**. Il pulsante e la scorciatoia mostrano sempre lo stesso stato.
-- **X**: chiude solo quell’overlay; l’app resta nella tray e si riapre con `Ctrl+Alt+H` o dalla tray.
+- **Occhio barrato** e `Ctrl+Alt+E`: passano da trasparente a Edit Mode e viceversa su **tutte le chat e sul feed attività**. Il pulsante e la scorciatoia mostrano sempre lo stesso stato.
+- **X**: in Edit Mode chiude solo quell’overlay; l’app resta nella tray e si riapre con `Ctrl+Alt+H` o dalla tray. Nella **Finestra** normale la X di sistema chiude solo quella Finestra.
 - **Scorciatoie globali personalizzabili** (predefinite):
-  - `Ctrl+Alt+E` — modalità finestra / trasparente per tutte le chat e il feed attività;
+  - `Ctrl+Alt+E` — trasparente / Edit Mode per tutte le chat e il feed attività;
+  - `Ctrl+Alt+W` — mostra/nascondi le Finestre normali;
   - `Ctrl+Alt+H` — mostra/nascondi tutti gli overlay;
   - `Ctrl+Alt+1`, `Ctrl+Alt+2`, `Ctrl+Alt+3` — mostra/nascondi un singolo overlay;
   - `Ctrl+Alt+A` — mostra/nascondi le finestre del feed attività;
@@ -50,7 +56,7 @@ Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali 
   - In **Impostazioni → Scorciatoie** ogni riga ha **Cambia**: premi **Cambia**, poi la combinazione (Ctrl, Alt o Shift più un tasto). **Esc** annulla. Una combinazione già usata da ChatDock o da un altro programma viene rifiutata con un messaggio. **Ripristina predefinite** rimette tutte quelle qui sopra.
 - **Aspetto personalizzabile per ogni overlay**: opacità dello sfondo, dimensione del testo **da 12 a 56 px** e durata dei messaggi.
 - **Esclusione dalla cattura schermo** attivabile nelle impostazioni.
-- **Icona nella tray**: clic per mostrare/nascondere; menu con l’elenco degli overlay attivi, le finestre del feed attività, modalità finestra, cattura, demo, impostazioni ed esci.
+- **Icona nella tray**: clic per mostrare/nascondere; menu con l’elenco degli overlay attivi, le finestre del feed attività, Finestra (`Ctrl+Alt+W`), Edit Mode, cattura, demo, impostazioni ed esci.
 - **Messaggi demo** di Twitch, YouTube e TikTok con badge, colori e orario.
 - **Chat unificata**: i messaggi di Twitch, YouTube e TikTok compaiono nella stessa timeline, senza duplicati, e scompaiono dopo il tempo scelto.
 - **Twitch reale**:
@@ -115,9 +121,9 @@ mentre la diretta è in corso e restano in memoria: alla chiusura dell’app spa
 
 ## Installazione
 
-L'ultima versione installabile è la **1.1.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
+L'ultima versione installabile è la **1.2.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
 
-1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-1.1.0-Setup.exe` (oppure usare la copia in `release`).
+1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-1.2.0-Setup.exe` (oppure usare la copia in `release`).
 2. Fare doppio clic sull’installer.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
@@ -132,15 +138,16 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 - **Clic attraverso l'overlay:** è il comportamento della modalità **trasparente**; non serve fare nulla.
 - **Impostazioni:** la finestra ha una **barra laterale** a gruppi con sei sezioni: **Collegamenti**, **Chat**, **Feed attività**, **Scorciatoie**, **Generali**, **Informazioni**. L’aspetto della chat e l’anteprima stanno dentro **Chat**.
 - **Chat separate:** **Impostazioni → Chat → Mostra in** e scegli **Overlay 1**, **2** o **3**. La finestra dell’overlay scelto compare subito; se togli tutte le chat da un overlay, quella finestra si chiude.
-- **Vedere e gestire gli overlay:** **Impostazioni → Chat → Finestre della chat**: ogni riga mostra le chat assegnate, l’interruttore **Finestra nera** e i pulsanti **Mostra/Nascondi** e **Ripristina posizione**.
+- **Vedere e gestire gli overlay:** **Impostazioni → Chat → Finestre della chat**: ogni riga mostra le chat assegnate, l’interruttore **Edit Mode**, i pulsanti **Apri Finestra**/**Chiudi Finestra** (per la Finestra normale), **Mostra/Nascondi** e **Ripristina posizione**.
+- **Finestra normale:** **Apri Finestra** in **Impostazioni → Chat** (o **Feed attività**), `Ctrl+Alt+W`, o la voce tray **Finestra (`Ctrl+Alt+W`)**. Ha il frame nativo di Windows: riduci a icona, ridimensiona, tutto schermo e X; la X chiude solo quella Finestra. Non resta sempre sopra le altre. Posizione e dimensione sono ricordate.
 - **Tema chiaro o scuro:** **Impostazioni → Generali → Tema dell’app**, scegli **Scuro**, **Chiaro** oppure **Come Windows**. Vale solo per le finestre dell’app: l’overlay resta sempre scuro.
 - **Diagnostica:** **Impostazioni → Informazioni → Diagnostica**: **Apri cartella log** apre `%APPDATA%\ChatDock\logs\chatdock.log`; **Copia diagnostica** copia negli appunti un riepilogo (versioni, stato di overlay/feed/connessioni, scorciatoie, aggiornamenti, ultime righe del log) da incollare se chiedi aiuto. Non contiene nomi dei canali, password, token o chiavi.
-- **Passare alla finestra nera:** `Ctrl+Alt+E` (tutte le chat e il feed), l'**occhio barrato** di una finestra, la tray → **Finestra nera (tutto)** oppure l'interruttore nelle impostazioni.
+- **Passare all’Edit Mode:** `Ctrl+Alt+E` (tutte le chat e il feed), l'**occhio barrato** di una finestra, la tray → **Edit Mode (tutto)** oppure l'interruttore nelle impostazioni.
 - **Tornare trasparente:** `Ctrl+Alt+E`, l'occhio barrato (che ora significa "Rendi trasparente") o l'interruttore nelle impostazioni.
-- **Partire sempre trasparente:** **Impostazioni → Generali → Overlay trasparenti all’avvio** (attivo per predefinito). Spegnendolo, l’app ricorda l’ultima modalità scelta.
-- **Spostare:** in modalità finestra, trascinare l'intestazione "ChatDock" (o "ChatDock 2", "ChatDock 3" con più overlay).
-- **Ridimensionare:** in modalità finestra, trascinare un bordo o un angolo.
-- **Chiudere un overlay:** la **X** in alto a destra in modalità finestra. L’app resta nella tray.
+- **Partire sempre trasparente:** **Impostazioni → Generali → Overlay trasparenti all’avvio** (attivo per predefinito). Spegnendolo, l’app ricorda l’ultima modalità scelta (Edit Mode o trasparente).
+- **Spostare:** in Edit Mode, trascinare l'intestazione "ChatDock" (o "ChatDock 2", "ChatDock 3" con più overlay); nella Finestra normale, trascinare la barra del titolo di Windows.
+- **Ridimensionare:** in Edit Mode, trascinare un bordo o un angolo (le zone sono invisibili ma funzionano); nella Finestra normale, trascinare il bordo o gli angoli della finestra.
+- **Chiudere un overlay:** la **X** in alto a destra in Edit Mode (l’app resta nella tray); la **X di sistema** nella Finestra normale chiude solo quella Finestra.
 - **Nascondere/riaprire:** `Ctrl+Alt+H` per tutti, `Ctrl+Alt+1/2/3` per uno solo, oppure clic sull'icona della tray.
 - **Impostazioni:** `Ctrl+Alt+S`, ingranaggio nell'overlay in modalità finestra, oppure tray → **Impostazioni…**.
 - **Scorciatoie:** **Impostazioni → Scorciatoie**. Premi **Cambia** sulla riga che ti interessa, poi la combinazione (per esempio `Ctrl+Alt+H`); **Esc** annulla. **Ripristina predefinite** rimette tutte le scorciatoie iniziali. Se una combinazione è già usata da ChatDock o da un altro programma, Compare un messaggio e la vecchia resta attiva.
@@ -149,7 +156,7 @@ L'installazione è solo per l'utente corrente e non richiede la password di ammi
 - **Feed attività:**
   1. aprire **Impostazioni → Feed attività** e attivare l’interruttore;
   2. scegliere la **Disposizione**: **Tutte insieme** oppure **Una per finestra** (1, 2 o 3). Con i menu **Feed 1**, **Feed 2** e **Feed 3** si assegna ogni piattaforma alla finestra che si vuole;
-  3. in **Finestre del feed** ogni riga ha **Finestra nera**, **Mostra/Nascondi** e **Ripristina posizione**;
+  3. in **Finestre del feed** ogni riga ha **Edit Mode**, **Apri Finestra**/**Chiudi Finestra**, **Mostra/Nascondi** e **Ripristina posizione**;
   4. in **Eventi e aspetto** si scelgono i tipi di evento (raggruppati in **Twitch**, **YouTube** e **TikTok**), il massimo di eventi a schermo, l’opacità, il testo e la durata della finestra selezionata con le linguette;
   5. `Ctrl+Alt+A` oppure la tray mostrano/nascondono il feed, finestra per finestra; `Ctrl+Alt+E` cambia modalità alle chat e al feed insieme. Con la demo attiva compaiono subito tre eventi finti, uno per piattaforma.
 - **Collegare Twitch:**
@@ -247,6 +254,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Versione 1.0.0 — **diagnostica e log locale**: lo smoke test scrive una riga con `key=SUPERSECRETO123 token=ALTROSEGRETO456`, verifica che nel file non restino i valori ma `[omesso]`, che il log contenga l’intestazione di avvio e che **Copia diagnostica** metta negli appunti versioni, stato di overlay/feed/connessioni e scorciatoie senza il segreto (`diagnosticsOk = true`). Screenshot `%TEMP%\streamchat-smoke-settings-diagnostics.png`.
 - Versione 1.0.0 — **sicurezza**: nessun file sensibile nel repository, nessuna chiave o token tracciati, CSP attiva nell'app installata, `contextIsolation`, `sandbox` e `nodeIntegration: false` su tutte le finestre, permessi negati e navigazione esterna bloccata; dettagli in `docs/COLLAUDO-FINALE.md`.
 - Versione 1.1.0 — **design Lamborghini** da `voltagent/awesome-design-md`: tela `#000000`, pannelli `#181818`/`#202020`, oro `#FFC000` come unico accento, testi maiuscoli con spaziatura ampia, angoli netti e pulsanti ghost/primari come da `DESIGN.md`. Typecheck pulito; smoke test `ok: true` con `settingsUiOk`, `activitySettingsUiOk`, `guideSectionOk`, `diagnosticsOk`, `identityOk` e `startTransparentOk`; screenshot in `%TEMP%\streamchat-smoke-settings*.png`, `-onboarding.png` e `-edit.png`.
+- Versione 1.2.0 — **Finestra normale ed Edit Mode**: smoke test `ok: true` con `editVisualOk` (etichetta **Edit Mode**, bordo 2 px `#494949`, nessun quadrato visibile ma angolo 14 px con cursore `nesw-resize` e trascinamento che ridimensiona ancora), `popupOk` (Finestra chat con frame nativo verificato con `GetWindowLongPtr`: didascalia, bordo ridimensionabile, riduci a icona, ingrandisci, menu di sistema; non sempre sopra le altre; ridimensionabile/minimizzabile/massimizzabile/tutto schermo; titolo e URL `window=popup&overlay=1`; sfondo nero; niente intestazione/toolbar/maniglie finte; messaggi demo presenti; bounds 520×700 salvati; `Ctrl+Alt+W` nasconde e riapre; la X distrugge solo la Finestra e l’overlay resta vivo), `activityPopupOk` (stessa verifica per la Finestra del feed attività con eventi demo) e `settingsPopupOk` (pulsanti **Apri Finestra**/**Chiudi Finestra** e stato nella nota); screenshot `%TEMP%\streamchat-smoke-popup.png`, `-edit.png`, `-settings-chat.png` e `-onboarding-controls.png`. Installer `ChatDock-1.2.0-Setup.exe` installato e smoke test sull’app installata `ok: true`.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -278,9 +286,9 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-**Prova nell’app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate; Ondata 3.7, Ondata 3.8 e collaudo finale riunite nella **1.0.0**; **Ondata 4 (design Lamborghini)** nella **1.1.0**.
+**Prova nell'app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate; Ondata 3.7, Ondata 3.8 e collaudo finale riunite nella **1.0.0**; **Ondata 4 (design Lamborghini)** nella **1.1.0**; **Ondata 5 (Finestra normale ed Edit Mode)** nella **1.2.0**.
 
-Dettagli completi in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`, `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+Dettagli completi in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`, `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`, `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
 ## Limiti attuali
 
@@ -289,6 +297,8 @@ Dettagli completi in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`, `docs/COLLAUDO-FINAL
 - Feed attività: ogni piattaforma può stare in **una sola finestra del feed** alla volta; le finestre disponibili sono **3** e quelle senza piattaforme non vengono create.
 - Feed attività: gli eventi restano solo in memoria e spariscono alla chiusura dell’app; le finestre sono separate e non possono essere mostrate dentro Overlay 1–3.
 - Feed attività: la modalità finestra si cambia per ogni finestra dalla scheda **Feed attività**, dal pulsante occhio della finestra o con `Ctrl+Alt+E`, che cambia insieme le chat e tutte le finestre del feed.
+- Finestra normale: è una finestra di Windows come le altre, quindi può finire dietro ad altre applicazioni; non è trasparente e non è click-through, così il testo resta selezionabile. La **X** chiude solo quella Finestra; per riaprirla usa `Ctrl+Alt+W`, la tray o **Apri Finestra** nelle impostazioni. La Finestra parte chiusa e non si apre da sola al riavvio.
+- Edit Mode: i bordi e gli angoli da trascinare per ridimensionare sono invisibili (nessun quadrato); il bordo è di 2 px `#494949`. `Ctrl+Alt+E` non apre più la Finestra normale.
 - Scorciatoie: una combinazione senza Ctrl, Alt o Shift non è accettata; una combinazione già usata da ChatDock o da un altro programma viene rifiutata e resta attiva quella di prima.
 - Twitch: un solo canale alla volta e chat in **sola lettura** (non si possono inviare messaggi).
 - Twitch: le emote di 7TV/BetterTTV/FrankerFaceZ dipendono da servizi **non ufficiali** e possono mancare o cambiare; le emote native di Twitch restano sempre disponibili.
@@ -309,6 +319,7 @@ Dettagli completi in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`, `docs/COLLAUDO-FINAL
 - L'overlay non è garantito sopra giochi in fullscreen esclusivo o con anti-cheat.
 - L'installer non è firmato, quindi SmartScreen mostrerà un avviso.
 - Design: il font LamboType del design Lamborghini non è incluso (è proprietario), quindi l’interfaccia usa il fallback di sistema (Segoe UI/Roboto/Helvetica/Arial); il logo “Fessura di luce” resta quello originale con l’ambra. Il tema chiaro è un adattamento, perché il design nasce solo scuro.
+- Scorciatoie: se un altro programma occupa `Ctrl+Alt+W`, ChatDock lo segnala in **Scorciatoie** e la Finestra si può aprire dalla tray o dalle impostazioni.
 
 ## Documenti
 
@@ -330,9 +341,10 @@ Dettagli completi in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`, `docs/COLLAUDO-FINAL
 - `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md` — menu a sei sezioni, scorciatoie personalizzabili, feed attività in più finestre.
 - `docs/COLLAUDO-FINALE.md` — diagnostica, log senza segreti, demo, sicurezza, checklist finale e tag v1.0.0.
 - `docs/ONDATA-4-DESIGN-LAMBORGHINI.md` — design Lamborghini da `awesome-design-md`: scelta, colori, tipografia, componenti e test.
+- `docs/ONDATA-5-FINESTRA-EDIT-MODE.md` — Finestra normale con frame nativo, Edit Mode senza quadrati, nuova scorciatoia `Ctrl+Alt+W` e test.
 - `DESIGN.md` — il design system applicato (Lamborghini), con la licenza MIT originale in `DESIGN-LICENSE.md`.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
-## Versione 1.1.0
+## Versione 1.2.0
 
-Il progetto è alla **versione 1.1.0**: tutte le fasi e le ondate di modifiche sono completate, il collaudo finale della 1.0.0 è superato e l’interfaccia segue il design **Lamborghini** scelto da `awesome-design-md`. L’installer `ChatDock-1.1.0-Setup.exe` è pubblicato su GitHub Releases. I limiti noti sono elencati qui sopra; altri cambiamenti seguiranno solo con una nuova ondata di modifiche.
+Il progetto è alla **versione 1.2.0**: tutte le fasi e le ondate di modifiche sono completate, il collaudo finale della 1.0.0 è superato, l’interfaccia segue il design **Lamborghini** scelto da `awesome-design-md` e chat e feed hanno la nuova **Finestra normale** in stile chat popup di YouTube Studio, con la vecchia finestra nera rinominata **Edit Mode** e senza quadrati visibili. L’installer `ChatDock-1.2.0-Setup.exe` è pubblicato su GitHub Releases. I limiti noti sono elencati qui sopra; altri cambiamenti seguiranno solo con una nuova ondata di modifiche.

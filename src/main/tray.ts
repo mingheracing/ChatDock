@@ -22,6 +22,8 @@ export interface TrayActions {
   toggleOverlay: (id?: number) => void
   isWindowMode: () => boolean
   toggleAllOverlayModes: () => void
+  isPopupVisible: () => boolean
+  togglePopup: () => void
   activities: () => TrayActivityInfo[]
   isActivityEnabled: () => boolean
   toggleActivity: (id?: number) => void
@@ -114,7 +116,13 @@ export class TrayController {
         : []),
       { type: 'separator' },
       {
-        label: `Finestra nera (tutto)${hint('editMode')}`,
+        label: `Finestra${hint('window')}`,
+        type: 'checkbox',
+        checked: this.actions.isPopupVisible(),
+        click: () => this.actions.togglePopup()
+      },
+      {
+        label: `Edit Mode (tutto)${hint('editMode')}`,
         type: 'checkbox',
         checked: this.actions.isWindowMode(),
         click: () => this.actions.toggleAllOverlayModes()

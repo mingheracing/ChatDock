@@ -528,6 +528,14 @@ body.onboarding-window {
   white-space: nowrap;
 }
 
+.onboarding-keys-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  white-space: normal;
+}
+
 .onboarding-keys kbd {
   display: inline-block;
   min-width: 18px;
@@ -615,12 +623,13 @@ button:focus-visible {
 
 .overlay-shell.is-editing {
   border-radius: 0;
-  border-color: #202020;
+  /* Bordo più evidente dell'1 px trasparente: resta sottile ma si vede. */
+  border: 2px solid #494949;
   background: #000000;
 }
 
 .overlay-shell.is-editing .overlay-header {
-  border-bottom: 1px solid #202020;
+  border-bottom: 1px solid #2a2a2a;
   background: #000000;
 }
 
@@ -827,31 +836,16 @@ button:focus-visible {
   cursor: nesw-resize;
 }
 
-.resize-handle::after {
-  content: "";
-  position: absolute;
-  inset: 2px;
-  border-radius: 0;
-  background: transparent;
-  transition: background-color 120ms ease;
-}
-
-.resize-ne::after,
-.resize-nw::after,
-.resize-se::after,
-.resize-sw::after {
-  inset: 4px;
-  border-radius: 0;
-  background: #494949;
-}
-
-.resize-handle:hover::after {
-  background: #ffc000;
-}
+/* Le maniglie non hanno quadrati visibili: restano solo le zone invisibili
+   lungo bordi e angoli, con il cursore di ridimensionamento. */
 
 .overlay-shell.is-editing .message-list,
 .overlay-shell.is-editing .activity-list {
   padding-top: 8px;
+}
+
+.overlay-shell.is-editing .edit-toolbar {
+  border-bottom-color: #2a2a2a;
 }
 
 .message-list {
@@ -993,6 +987,31 @@ body.activity-window {
   background: transparent;
   overflow: hidden;
   user-select: none;
+}
+
+/* Finestra normale (stile chat popup di YouTube Studio): frame nativo di
+   Windows/macOS, sfondo nero pieno, niente comandi finti. */
+body.popup-window {
+  background: #000000;
+  overflow: hidden;
+  user-select: none;
+}
+
+.overlay-stage.popup-stage {
+  padding: 0;
+  background: #000000;
+}
+
+.overlay-shell.is-popup {
+  border: none;
+  border-radius: 0;
+  background: #000000;
+}
+
+.overlay-shell.is-popup .message-list,
+.overlay-shell.is-popup .activity-list {
+  padding-top: 8px;
+  user-select: text;
 }
 
 .activity-shell .overlay-title {

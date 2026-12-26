@@ -144,9 +144,12 @@ if (!gotSingleInstanceLock) {
     if (!config || !windows) {
       return
     }
+    const popups = windows.getPopupStates()
     const payload: SettingsChangedPayload = {
       settings: config.get(),
       overlayStates: windows.getOverlayStates(),
+      overlayPopups: popups.overlays,
+      activityPopups: popups.activities,
       activityStates: windows.getActivityStates(),
       shortcuts: shortcuts?.getStatus() ?? emptyShortcutsStatus(),
       twitch: twitch?.getStatus() ?? fallbackTwitchStatus(),
@@ -444,6 +447,36 @@ if (!gotSingleInstanceLock) {
     return visible
   }
 
+  const togglePopupWindow = (overlayId?: number): boolean => {
+    if (!windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const visible = windows.togglePopup(overlayId)
+    notifySettingsChanged()
+    tray?.refresh()
+    return visible
+  }
+
+  const toggleActivityPopup = (activityId?: number): boolean => {
+    if (!windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    const visible = windows.toggleActivityPopup(activityId)
+    notifySettingsChanged()
+    tray?.refresh()
+    return visible
+  }
+
+  /** Il tasto Finestra apre tutto se non c'è nulla, altrimenti nasconde tutto. */
+  const toggleAllPopups = (): void => {
+    if (!windows) {
+      throw new Error('Applicazione non ancora pronta.')
+    }
+    windows.toggleAllPopups()
+    notifySettingsChanged()
+    tray?.refresh()
+  }
+
   const setShortcut = (action: ShortcutAction, accelerator: string): ShortcutsStatus => {
     if (!shortcuts || !config) {
       throw new Error('Applicazione non ancora pronta.')
@@ -716,6 +749,9 @@ if (!gotSingleInstanceLock) {
           notifySettingsChanged()
           tray?.refresh()
         },
+        togglePopupWindow: () => {
+          toggleAllPopups()
+        },
         toggleOverlay: () => {
           windows.toggleOverlay()
           notifySettingsChanged()
@@ -752,6 +788,11 @@ if (!gotSingleInstanceLock) {
           windows.toggleAllOverlayModes()
           notifySettingsChanged()
           tray?.refresh()
+        },
+        isPopupVisible: () =>
+          windows.isPopupVisible() || windows.isActivityPopupVisible(),
+        togglePopup: () => {
+          toggleAllPopups()
         },
         isActivityEnabled: () => config.get().activity.enabled,
         activities: () =>
@@ -814,6 +855,8 @@ if (!gotSingleInstanceLock) {
         setActivityMode,
         resetActivityPosition,
         toggleActivity,
+        togglePopupWindow,
+        toggleActivityPopup,
         setTwitchChannel,
         connectTwitch,
         disconnectTwitch,

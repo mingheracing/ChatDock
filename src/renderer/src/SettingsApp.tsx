@@ -206,6 +206,8 @@ export function SettingsApp(): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [info, setInfo] = useState<AppInfo | null>(null)
   const [overlayStates, setOverlayStates] = useState<OverlayRuntimeState[]>([])
+  const [overlayPopups, setOverlayPopups] = useState<OverlayRuntimeState[]>([])
+  const [activityPopups, setActivityPopups] = useState<ActivityRuntimeState[]>([])
   const [activityStates, setActivityStates] = useState<ActivityRuntimeState[]>([])
   const [appearanceOverlayId, setAppearanceOverlayId] = useState(1)
   const [activityWindowId, setActivityWindowId] = useState(1)
@@ -250,6 +252,7 @@ export function SettingsApp(): React.JSX.Element {
           loadedYouTube,
           loadedTikTok,
           loadedActivityStates,
+          loadedPopups,
           loadedUpdate
         ] = await Promise.all([
           window.api.getSettings(),
@@ -260,6 +263,7 @@ export function SettingsApp(): React.JSX.Element {
           window.api.getYouTubeStatus(),
           window.api.getTikTokStatus(),
           window.api.getActivityStates(),
+          window.api.getPopupStates(),
           window.api.getUpdateState()
         ])
         if (!mounted) {
@@ -268,6 +272,8 @@ export function SettingsApp(): React.JSX.Element {
         setSettings(loadedSettings)
         setInfo(loadedInfo)
         setOverlayStates(loadedStates)
+        setOverlayPopups(loadedPopups.overlays)
+        setActivityPopups(loadedPopups.activities)
         setShortcuts(loadedShortcuts)
         setTwitch(loadedTwitch)
         setYouTube(loadedYouTube)
@@ -282,6 +288,8 @@ export function SettingsApp(): React.JSX.Element {
     const offSettings = window.api.onSettingsChanged((payload) => {
       setSettings(payload.settings)
       setOverlayStates(payload.overlayStates)
+      setOverlayPopups(payload.overlayPopups)
+      setActivityPopups(payload.activityPopups)
       setActivityStates(payload.activityStates)
       setShortcuts(payload.shortcuts)
       setTwitch(payload.twitch)
@@ -422,6 +430,36 @@ export function SettingsApp(): React.JSX.Element {
     try {
       await window.api.toggleOverlay(overlayId)
       setOverlayStates(await window.api.getOverlayStates())
+    } catch (toggleError) {
+      setError(toggleError instanceof Error ? toggleError.message : String(toggleError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const togglePopup = async (overlayId?: number): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await window.api.togglePopupWindow(overlayId)
+      const popups = await window.api.getPopupStates()
+      setOverlayPopups(popups.overlays)
+      setActivityPopups(popups.activities)
+    } catch (toggleError) {
+      setError(toggleError instanceof Error ? toggleError.message : String(toggleError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const toggleActivityPopupWindow = async (activityId?: number): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await window.api.toggleActivityPopup(activityId)
+      const popups = await window.api.getPopupStates()
+      setOverlayPopups(popups.overlays)
+      setActivityPopups(popups.activities)
     } catch (toggleError) {
       setError(toggleError instanceof Error ? toggleError.message : String(toggleError))
     } finally {
@@ -1268,6 +1306,8 @@ export function SettingsApp(): React.JSX.Element {
                       const active = slot.platforms.length > 0
                       const visible =
                         overlayStates.find((state) => state.id === slot.id)?.visible ?? false
+                      const popupVisible =
+                        overlayPopups.find((state) => state.id === slot.id)?.visible ?? false
                       return (
                         <div className={`overlay-row${active ? '' : ' is-empty'}`} key={slot.id}>
                           <div className="overlay-row-head">
@@ -1283,11 +1323,11 @@ export function SettingsApp(): React.JSX.Element {
                             </div>
                             {active ? (
                               <div className="overlay-mode">
-                                <span className="setting-title">Finestra nera</span>
+                                <span className="setting-title">Edit Mode</span>
                                 <Toggle
                                   checked={slot.mode === 'window'}
                                   disabled={busy}
-                                  label={`Finestra nera Overlay ${slot.id}`}
+                                  label={`Edit Mode Overlay ${slot.id}`}
                                   onChange={(checked) => {
                                     void changeOverlayMode(slot.id, checked)
                                   }}
@@ -1310,6 +1350,13 @@ export function SettingsApp(): React.JSX.Element {
                                 <button
                                   className="button"
                                   disabled={busy}
+                                  onClick={() => void togglePopup(slot.id)}
+                                >
+                                  {popupVisible ? 'Chiudi Finestra' : 'Apri Finestra'}
+                                </button>
+                                <button
+                                  className="button"
+                                  disabled={busy}
                                   onClick={() => void resetPosition(slot.id)}
                                 >
                                   <ResetIcon />
@@ -1319,8 +1366,9 @@ export function SettingsApp(): React.JSX.Element {
                               <p className="setting-note">
                                 {slot.bounds.width} × {slot.bounds.height} px ·{' '}
                                 {slot.mode === 'window'
-                                  ? 'finestra nera con bordo e maniglie'
-                                  : 'trasparente, i clic passano alle app sotto'}
+                                  ? 'Edit Mode, bordo visibile e ridimensionabile'
+                                  : 'trasparente, i clic passano alle app sotto'}{' '}
+                                · Finestra {popupVisible ? 'aperta' : 'chiusa'}
                               </p>
                             </>
                           ) : (
@@ -1336,7 +1384,8 @@ export function SettingsApp(): React.JSX.Element {
 
                 <p className="hint-line">
                   <EditIcon />
-                  <kbd>{keyLabel('editMode')}</kbd> cambia modalità alle chat e al feed attività;{' '}
+                  <kbd>{keyLabel('editMode')}</kbd> attiva o spegne Edit Mode su chat e feed
+                  attività; <kbd>{keyLabel('window')}</kbd> apre o nasconde la Finestra normale;{' '}
                   <kbd>{keyLabel('overlay1')}</kbd>, <kbd>{keyLabel('overlay2')}</kbd> e{' '}
                   <kbd>{keyLabel('overlay3')}</kbd> mostrano o nascondono un singolo overlay.
                 </p>
@@ -1362,7 +1411,7 @@ export function SettingsApp(): React.JSX.Element {
                     <h2>Anteprima</h2>
                   </div>
                   <span className="panel-badge">
-                    {appearanceSlot.mode === 'window' ? 'Finestra nera' : 'Trasparente'}
+                    {appearanceSlot.mode === 'window' ? 'Edit Mode' : 'Trasparente'}
                   </span>
                 </div>
                 <div className="preview-frame">
@@ -1625,6 +1674,9 @@ export function SettingsApp(): React.JSX.Element {
                           const visible =
                             activityStates.find((state) => state.id === slot.id)?.visible ??
                             false
+                          const popupVisible =
+                            activityPopups.find((state) => state.id === slot.id)?.visible ??
+                            false
                           return (
                             <div
                               className={`overlay-row${active ? '' : ' is-empty'}`}
@@ -1645,11 +1697,11 @@ export function SettingsApp(): React.JSX.Element {
                                 </div>
                                 {active ? (
                                   <div className="overlay-mode">
-                                    <span className="setting-title">Finestra nera</span>
+                                    <span className="setting-title">Edit Mode</span>
                                     <Toggle
                                       checked={slot.mode === 'window'}
                                       disabled={busy}
-                                      label={`Finestra nera Feed ${slot.id}`}
+                                      label={`Edit Mode Feed ${slot.id}`}
                                       onChange={(checked) => {
                                         void changeActivityMode(slot.id, checked)
                                       }}
@@ -1672,6 +1724,13 @@ export function SettingsApp(): React.JSX.Element {
                                     <button
                                       className="button"
                                       disabled={busy}
+                                      onClick={() => void toggleActivityPopupWindow(slot.id)}
+                                    >
+                                      {popupVisible ? 'Chiudi Finestra' : 'Apri Finestra'}
+                                    </button>
+                                    <button
+                                      className="button"
+                                      disabled={busy}
                                       onClick={() => void resetActivityPosition(slot.id)}
                                     >
                                       <ResetIcon />
@@ -1681,8 +1740,9 @@ export function SettingsApp(): React.JSX.Element {
                                   <p className="setting-note">
                                     {slot.bounds.width} × {slot.bounds.height} px ·{' '}
                                     {slot.mode === 'window'
-                                      ? 'finestra nera con bordo e maniglie'
-                                      : 'trasparente, i clic passano alle app sotto'}
+                                      ? 'Edit Mode, bordo visibile e ridimensionabile'
+                                      : 'trasparente, i clic passano alle app sotto'}{' '}
+                                    · Finestra {popupVisible ? 'aperta' : 'chiusa'}
                                   </p>
                                 </>
                               ) : (
@@ -1991,7 +2051,7 @@ export function SettingsApp(): React.JSX.Element {
                       <div className="setting-title">Overlay trasparenti all’avvio</div>
                       <p className="setting-note">
                         All’apertura di ChatDock chat e feed partono trasparenti, anche se l’ultima
-                        volta erano in finestra nera.
+                        volta erano in Edit Mode.
                       </p>
                     </div>
                     <Toggle

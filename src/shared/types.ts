@@ -1,6 +1,6 @@
 export type Platform = 'twitch' | 'youtube' | 'tiktok'
 
-/** Modalità dell'overlay: trasparente sopra le app oppure finestra nera con bordi. */
+/** Modalità dell'overlay: trasparente sopra le app oppure Edit Mode (nero con bordo). */
 export type OverlayMode = 'transparent' | 'window'
 
 /** Tema delle finestre dell'app (l'overlay resta sempre scuro). */
@@ -106,6 +106,8 @@ export interface OverlaySlot {
   mode: OverlayMode
   /** Posizione e dimensione scelte per questa finestra. */
   bounds: OverlayBounds
+  /** Posizione e dimensione della Finestra normale (stile chat popup) di questa chat. */
+  popupBounds: OverlayBounds
   /** Opacità, testo e durata dei messaggi di questa finestra. */
   appearance: OverlayAppearance
 }
@@ -157,6 +159,8 @@ export interface ActivitySlot {
   mode: OverlayMode
   /** Posizione e dimensione scelte per questa finestra. */
   bounds: OverlayBounds
+  /** Posizione e dimensione della Finestra normale (stile chat popup) del feed. */
+  popupBounds: OverlayBounds
   /** Opacità, testo e durata degli eventi di questa finestra. */
   appearance: OverlayAppearance
   /** Quanti eventi restano visibili insieme, da 1 a 10. */
@@ -178,6 +182,12 @@ export interface ActivityRuntimeState {
   visible: boolean
 }
 
+/** Stato delle Finestre normali (stile chat popup) di chat e feed. */
+export interface PopupStates {
+  overlays: OverlayRuntimeState[]
+  activities: ActivityRuntimeState[]
+}
+
 export interface ActivitySettingsPatch {
   maxEvents?: number
   events?: Partial<Record<ActivityKind, boolean>>
@@ -194,7 +204,7 @@ export interface AppSettings {
   language: AppLanguage
   /** Mostra la foto del canale di origine nei messaggi della chat condivisa Twitch. */
   twitchSharedChatIcons: boolean
-  /** All'avvio chat e feed partono in modalità trasparente, senza finestra nera. */
+  /** All'avvio chat e feed partono in modalità trasparente, senza Edit Mode. */
   startTransparent: boolean
   /** Le tre finestre disponibili; quelle senza piattaforme non vengono create. */
   overlays: OverlaySlot[]
@@ -253,6 +263,7 @@ export interface AppInfo {
 
 export type ShortcutAction =
   | 'editMode'
+  | 'window'
   | 'toggleOverlay'
   | 'openSettings'
   | 'overlay1'
@@ -274,6 +285,10 @@ export type ShortcutsStatus = Record<ShortcutAction, ShortcutInfo>
 export interface SettingsChangedPayload {
   settings: AppSettings
   overlayStates: OverlayRuntimeState[]
+  /** Stato delle Finestre normali (stile chat popup) delle chat. */
+  overlayPopups: OverlayRuntimeState[]
+  /** Stato delle Finestre normali (stile chat popup) del feed attività. */
+  activityPopups: ActivityRuntimeState[]
   activityStates: ActivityRuntimeState[]
   shortcuts: ShortcutsStatus
   twitch: TwitchStatus
@@ -296,6 +311,11 @@ export interface ChatApi {
   setPlatformOverlay: (platform: Platform, overlayId: number) => Promise<AppSettings>
   updateAppearance: (overlayId: number, patch: Partial<OverlayAppearance>) => Promise<AppSettings>
   getOverlayStates: () => Promise<OverlayRuntimeState[]>
+  /** Apre, mostra o nasconde la Finestra normale (stile chat popup) di una chat. */
+  togglePopupWindow: (overlayId?: number) => Promise<boolean>
+  /** Apre, mostra o nasconde la Finestra normale (stile chat popup) del feed. */
+  toggleActivityPopup: (activityId?: number) => Promise<boolean>
+  getPopupStates: () => Promise<PopupStates>
   setOverlayMode: (overlayId: number, mode: OverlayMode) => Promise<AppSettings>
   getOverlayBounds: (overlayId: number) => Promise<OverlayBounds>
   setOverlayBounds: (overlayId: number, bounds: OverlayBounds) => Promise<OverlayBounds>

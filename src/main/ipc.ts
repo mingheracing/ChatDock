@@ -21,6 +21,7 @@ import type {
   OverlayMode,
   OverlayRuntimeState,
   Platform,
+  PopupStates,
   ShortcutAction,
   ShortcutsStatus,
   TikTokStatus,
@@ -66,6 +67,8 @@ export interface IpcDependencies {
   setActivityMode: (activityId: number, mode: OverlayMode) => AppSettings
   resetActivityPosition: (activityId: number) => AppSettings
   toggleActivity: (activityId?: number) => boolean
+  togglePopupWindow: (overlayId?: number) => boolean
+  toggleActivityPopup: (activityId?: number) => boolean
   setShortcut: (action: ShortcutAction, accelerator: string) => ShortcutsStatus
   resetShortcuts: () => ShortcutsStatus
   setTwitchChannel: (channel: string) => Promise<TwitchStatus>
@@ -343,17 +346,19 @@ function buildDiagnosticsReport(dependencies: IpcDependencies): string {
   const tiktok = dependencies.tiktok.getStatus()
   const logPath = getLogFilePath() ?? '(log non disponibile)'
 
+  const popups = dependencies.windows.getPopupStates()
+  const modeLabel = (mode: string): string => (mode === 'window' ? 'Edit Mode' : 'trasparente')
   const overlays = settings.overlays
-    .map(
-      (slot) =>
-        `Overlay ${slot.id}: ${slot.platforms.join(', ') || 'nessuna chat'} (${slot.mode})`
-    )
+    .map((slot) => {
+      const popup = popups.overlays.find((item) => item.id === slot.id)
+      return `Overlay ${slot.id}: ${slot.platforms.join(', ') || 'nessuna chat'} (${modeLabel(slot.mode)}) · Finestra: ${popup?.visible ? 'aperta' : 'chiusa'}`
+    })
     .join('\n')
   const activities = settings.activity.activities
-    .map(
-      (slot) =>
-        `Feed ${slot.id}: ${slot.platforms.join(', ') || 'nessuna piattaforma'} (${slot.mode})`
-    )
+    .map((slot) => {
+      const popup = popups.activities.find((item) => item.id === slot.id)
+      return `Feed ${slot.id}: ${slot.platforms.join(', ') || 'nessuna piattaforma'} (${modeLabel(slot.mode)}) · Finestra: ${popup?.visible ? 'aperta' : 'chiusa'}`
+    })
     .join('\n')
   const shortcutLines = Object.entries(shortcuts)
     .map(([action, info]) => `${action}: ${info.accelerator} (${info.registered ? 'attiva' : 'non attiva'})`)
@@ -526,6 +531,16 @@ export function registerIpc(dependencies: IpcDependencies): void {
   handle(IPC.isActivityVisible, (activityId): boolean =>
     dependencies.windows.isActivityVisible(parseOptionalActivityId(activityId))
   )
+
+  handle(IPC.togglePopupWindow, (overlayId): boolean =>
+    dependencies.togglePopupWindow(parseOptionalOverlayId(overlayId))
+  )
+
+  handle(IPC.toggleActivityPopup, (activityId): boolean =>
+    dependencies.toggleActivityPopup(parseOptionalActivityId(activityId))
+  )
+
+  handle(IPC.getPopupStates, (): PopupStates => dependencies.windows.getPopupStates())
 
   handle(IPC.getRecentActivity, (): ActivityEvent[] => dependencies.activityStore.getAll())
 

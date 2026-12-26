@@ -43,6 +43,7 @@ const FALLBACK_SLOT: ActivitySlot = {
   platforms: ['twitch', 'youtube', 'tiktok'],
   mode: 'transparent',
   bounds: { width: 380, height: 420 },
+  popupBounds: { width: 380, height: 440 },
   appearance: FALLBACK_APPEARANCE,
   maxEvents: 5,
   events: {
@@ -176,9 +177,11 @@ function visibleEvents(
 
 interface ActivityAppProps {
   activityId: number
+  /** Finestra normale con frame nativo (stile chat popup): niente comandi finti. */
+  popup?: boolean
 }
 
-export function ActivityApp({ activityId }: ActivityAppProps): React.JSX.Element {
+export function ActivityApp({ activityId, popup = false }: ActivityAppProps): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [events, setEvents] = useState<ActivityEvent[]>([])
   const [bounds, setBounds] = useState<OverlayBounds | null>(null)
@@ -190,7 +193,7 @@ export function ActivityApp({ activityId }: ActivityAppProps): React.JSX.Element
     activity.activities[0] ??
     FALLBACK_SLOT
   const appearance = slot.appearance
-  const editMode = slot.mode === 'window'
+  const editMode = !popup && slot.mode === 'window'
   const demoMode = settings?.demoMode ?? false
   const platformLabel = slot.platforms
     .map((platform) => PLATFORM_META[platform].label)
@@ -202,7 +205,7 @@ export function ActivityApp({ activityId }: ActivityAppProps): React.JSX.Element
 
   useEffect(() => {
     document.title = `${APP_NAME} - Feed attività ${activityId}`
-  }, [activityId])
+  }, [activityId, popup])
 
   useEffect(() => {
     let mounted = true
@@ -223,7 +226,7 @@ export function ActivityApp({ activityId }: ActivityAppProps): React.JSX.Element
         slotRef.current = loadedSlot
         setSettings(loadedSettings)
         setEvents(recent)
-        if (loadedSlot.mode === 'window') {
+        if (!popup && loadedSlot.mode === 'window') {
           setBounds(await window.api.getActivityBounds(loadedSlot.id))
         }
       } catch (error) {
@@ -259,9 +262,10 @@ export function ActivityApp({ activityId }: ActivityAppProps): React.JSX.Element
       offClear()
       offSettings()
     }
-  }, [])
+  }, [activityId, popup])
 
   // Rimuove gli eventi scaduti, così il feed si svuota da solo (con durata 0 resta tutto).
+  // Il controllo vale anche per la Finestra: il feed del popup si svuota da solo.
   useEffect(() => {
     const prune = (): void => {
       const duration = slotRef.current.appearance.messageDurationSeconds
@@ -394,16 +398,19 @@ export function ActivityApp({ activityId }: ActivityAppProps): React.JSX.Element
   const shown = visibleEvents(events, slot)
 
   const shellStyle = {
-    '--panel-alpha': editMode ? '1' : (appearance.backgroundOpacity / 100).toFixed(2),
+    '--panel-alpha': editMode || popup ? '1' : (appearance.backgroundOpacity / 100).toFixed(2),
     '--message-font-size': `${appearance.fontSize}px`
   } as CSSProperties
 
   return (
-    <div className={`overlay-stage${editMode ? ' is-editing' : ''}`}>
+    <div
+      className={`overlay-stage${popup ? ' popup-stage' : ''}${editMode ? ' is-editing' : ''}`}
+    >
       <div
-        className={`overlay-shell activity-shell${editMode ? ' is-editing' : ''}`}
+        className={`overlay-shell activity-shell${popup ? ' is-popup' : ''}${editMode ? ' is-editing' : ''}`}
         style={shellStyle}
       >
+        {popup ? null : (
         <header className="overlay-header">
           <div className="overlay-title">
             <span className="activity-title-icon">
@@ -443,12 +450,13 @@ export function ActivityApp({ activityId }: ActivityAppProps): React.JSX.Element
             ) : null}
           </div>
         </header>
+        )}
 
         {editMode ? (
           <div className="edit-toolbar">
             <span className="edit-label">
               <EditIcon />
-              Finestra
+              Edit Mode
             </span>
             <div className="edit-group" aria-label="Dimensione testo">
               <IconButton label="Riduci testo" onClick={() => void adjustFontSize(-1)}>

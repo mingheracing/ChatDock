@@ -13,6 +13,7 @@ import type {
   OverlayMode,
   OverlayRuntimeState,
   Platform,
+  PopupStates,
   SettingsChangedPayload,
   ShortcutAction,
   ShortcutsStatus,
@@ -69,6 +70,11 @@ const api: ChatApi = {
     ipcRenderer.invoke(IPC.toggleActivity, activityId) as Promise<boolean>,
   isActivityVisible: (activityId) =>
     ipcRenderer.invoke(IPC.isActivityVisible, activityId) as Promise<boolean>,
+  togglePopupWindow: (overlayId) =>
+    ipcRenderer.invoke(IPC.togglePopupWindow, overlayId) as Promise<boolean>,
+  toggleActivityPopup: (activityId) =>
+    ipcRenderer.invoke(IPC.toggleActivityPopup, activityId) as Promise<boolean>,
+  getPopupStates: () => ipcRenderer.invoke(IPC.getPopupStates) as Promise<PopupStates>,
   getRecentActivity: () => ipcRenderer.invoke(IPC.getRecentActivity) as Promise<ActivityEvent[]>,
   getShortcuts: () => ipcRenderer.invoke(IPC.getShortcuts) as Promise<ShortcutsStatus>,
   setShortcut: (action, accelerator) =>

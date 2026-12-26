@@ -3,6 +3,7 @@ import type { ShortcutAction, ShortcutMap } from './types'
 /** Ordine con cui le scorciatoie compaiono nelle impostazioni. */
 export const SHORTCUT_ACTIONS: ShortcutAction[] = [
   'editMode',
+  'window',
   'toggleOverlay',
   'overlay1',
   'overlay2',
@@ -12,7 +13,8 @@ export const SHORTCUT_ACTIONS: ShortcutAction[] = [
 ]
 
 export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
-  editMode: 'Finestra nera o trasparente (tutto)',
+  editMode: 'Edit Mode (trasparente o modifica)',
+  window: 'Mostra/nascondi la Finestra',
   toggleOverlay: 'Mostra/nascondi tutti gli overlay',
   overlay1: 'Mostra/nascondi Overlay 1',
   overlay2: 'Mostra/nascondi Overlay 2',
@@ -23,6 +25,7 @@ export const SHORTCUT_LABELS: Record<ShortcutAction, string> = {
 
 export const DEFAULT_SHORTCUTS: ShortcutMap = {
   editMode: 'Control+Alt+E',
+  window: 'Control+Alt+W',
   toggleOverlay: 'Control+Alt+H',
   openSettings: 'Control+Alt+S',
   overlay1: 'Control+Alt+1',

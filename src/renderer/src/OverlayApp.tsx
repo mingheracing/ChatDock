@@ -88,9 +88,11 @@ function computeResize(
 
 interface OverlayAppProps {
   overlayId: number
+  /** Finestra normale con frame nativo (stile chat popup): niente comandi finti. */
+  popup?: boolean
 }
 
-export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
+export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React.JSX.Element {
   const [settings, setSettings] = useState<AppSettings | null>(null)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [shortcuts, setShortcuts] = useState<ShortcutsStatus | null>(null)
@@ -108,9 +110,15 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
   const appearance = slot?.appearance ?? FALLBACK_APPEARANCE
   const platformList = slot?.platforms ?? []
   const platformsKey = platformList.join(',')
-  const editMode = slot?.mode === 'window'
+  const editMode = !popup && slot?.mode === 'window'
   const activeOverlays = settings?.overlays.filter((item) => item.platforms.length > 0) ?? []
-  const windowTitle = activeOverlays.length > 1 ? `${APP_NAME} ${overlayId}` : APP_NAME
+  const windowTitle = popup
+    ? activeOverlays.length > 1
+      ? `${APP_NAME} - Overlay ${overlayId}`
+      : `${APP_NAME} - Chat`
+    : activeOverlays.length > 1
+      ? `${APP_NAME} ${overlayId}`
+      : APP_NAME
 
   useEffect(() => {
     platformsRef.current = platformsKey
@@ -188,7 +196,7 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
             .slice(-MAX_RENDERED)
         )
         requestAnimationFrame(scrollToBottom)
-        if (loadedSlot?.mode === 'window') {
+        if (!popup && loadedSlot?.mode === 'window') {
           setBounds(await window.api.getOverlayBounds(overlayId))
         }
       } catch (error) {
@@ -275,7 +283,7 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
       offClear()
       offSettings()
     }
-  }, [overlayId, scrollToBottom])
+  }, [overlayId, popup, scrollToBottom])
 
   useEffect(() => {
     durationRef.current = appearance.messageDurationSeconds
@@ -428,13 +436,19 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
   )
 
   const shellStyle = {
-    '--panel-alpha': editMode ? '1' : (appearance.backgroundOpacity / 100).toFixed(2),
+    '--panel-alpha': editMode || popup ? '1' : (appearance.backgroundOpacity / 100).toFixed(2),
     '--message-font-size': `${appearance.fontSize}px`
   } as CSSProperties
 
   return (
-    <div className={`overlay-stage${editMode ? ' is-editing' : ''}`}>
-      <div className={`overlay-shell${editMode ? ' is-editing' : ''}`} style={shellStyle}>
+    <div
+      className={`overlay-stage${popup ? ' popup-stage' : ''}${editMode ? ' is-editing' : ''}`}
+    >
+      <div
+        className={`overlay-shell${popup ? ' is-popup' : ''}${editMode ? ' is-editing' : ''}`}
+        style={shellStyle}
+      >
+        {popup ? null : (
         <header className="overlay-header">
           <div className="overlay-title">{windowTitle}</div>
           <div className="header-actions">
@@ -471,12 +485,13 @@ export function OverlayApp({ overlayId }: OverlayAppProps): React.JSX.Element {
             ) : null}
           </div>
         </header>
+        )}
 
         {editMode ? (
           <div className="edit-toolbar">
             <span className="edit-label">
               <EditIcon />
-              Finestra
+              Edit Mode
             </span>
             <div className="edit-group" aria-label="Dimensione testo">
               <IconButton label="Riduci testo" onClick={() => void adjustFontSize(-1)}>

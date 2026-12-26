@@ -121,6 +121,57 @@ if (($style -band 0x20) -ne 0) { 'true' } else { 'false' }
   }
 }
 
+/**
+ * Legge lo stile base della finestra Windows (GWL_STYLE) per verificare il
+ * frame nativo: didascalia, bordo ridimensionabile, riduci a icona, ingrandisci
+ * e menu di sistema.
+ */
+function nativeWindowStyle(win: BrowserWindow): number | null {
+  try {
+    const handle = win.getNativeWindowHandle().readBigUInt64LE(0).toString()
+    const script = `
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public static class ChatDockStyleProbe {
+  [DllImport("user32.dll", EntryPoint="GetWindowLongPtrW", SetLastError=true)]
+  public static extern IntPtr GetWindowLongPtr(IntPtr hWnd, int nIndex);
+}
+"@
+$style = [ChatDockStyleProbe]::GetWindowLongPtr([IntPtr]${handle}, -16).ToInt64()
+$style
+`
+    const output = execFileSync(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', script],
+      { encoding: 'utf8', timeout: 15000 }
+    ).trim()
+    const value = Number(output)
+    return Number.isFinite(value) ? value : null
+  } catch (error) {
+    console.error('Impossibile leggere lo stile della finestra.', error)
+    return null
+  }
+}
+
+function hasNativeFrame(style: number | null): boolean {
+  if (style === null) {
+    return false
+  }
+  const WS_CAPTION = 0x00c00000
+  const WS_THICKFRAME = 0x00040000
+  const WS_MINIMIZEBOX = 0x00020000
+  const WS_MAXIMIZEBOX = 0x00010000
+  const WS_SYSMENU = 0x00080000
+  return (
+    (style & WS_CAPTION) === WS_CAPTION &&
+    (style & WS_THICKFRAME) !== 0 &&
+    (style & WS_MINIMIZEBOX) !== 0 &&
+    (style & WS_MAXIMIZEBOX) !== 0 &&
+    (style & WS_SYSMENU) !== 0
+  )
+}
+
 /** Legge il canale alfa di un pixel dello screenshot (0 = trasparente, 255 = pieno). */
 function pixelAlpha(image: Electron.NativeImage, x: number, y: number): number {
   const size = image.getSize()
@@ -146,6 +197,7 @@ export async function runSmokeTest(
   const settingsImagePath = join(app.getPath('temp'), 'streamchat-smoke-settings.png')
   const splitSettingsImagePath = join(app.getPath('temp'), 'streamchat-smoke-settings-split.png')
   const activityImagePath = join(app.getPath('temp'), 'streamchat-smoke-activity.png')
+  const popupImagePath = join(app.getPath('temp'), 'streamchat-smoke-popup.png')
 
   try {
     const overlay = windows.getOverlayWindow()
@@ -456,6 +508,45 @@ export async function runSmokeTest(
     writeFileSync(editImagePath, editImage.toPNG())
     const windowModeCornerAlpha = pixelAlpha(editImage, 2, 2)
 
+    // Edit Mode: etichetta nuova, bordo un po' più spesso e maniglie senza
+    // quadrati visibili (restano solo le zone invisibili per ridimensionare).
+    const editVisual = (await overlay.webContents.executeJavaScript(
+      `(() => {
+        const shell = document.querySelector('.overlay-shell')
+        const label = document.querySelector('.edit-label')
+        const corner = document.querySelector('.resize-ne')
+        if (!shell || !label || !corner) return null
+        const shellStyle = getComputedStyle(shell)
+        const afterStyle = getComputedStyle(corner, '::after')
+        const cornerStyle = getComputedStyle(corner)
+        return {
+          label: label.textContent ?? '',
+          borderWidth: shellStyle.borderTopWidth,
+          borderColor: shellStyle.borderTopColor,
+          afterContent: afterStyle.content,
+          afterBackground: afterStyle.backgroundColor,
+          cornerCursor: cornerStyle.cursor,
+          cornerWidth: cornerStyle.width
+        }
+      })()`
+    )) as {
+      label: string
+      borderWidth: string
+      borderColor: string
+      afterContent: string
+      afterBackground: string
+      cornerCursor: string
+      cornerWidth: string
+    } | null
+    const editVisualOk =
+      editVisual !== null &&
+      containsText(editVisual.label, 'Edit Mode') &&
+      editVisual.borderWidth === '2px' &&
+      editVisual.borderColor === 'rgb(73, 73, 73)' &&
+      editVisual.afterContent === 'none' &&
+      editVisual.cornerCursor === 'nesw-resize' &&
+      editVisual.cornerWidth === '14px'
+
     const dragStart = windows.getOverlayBounds(1)
     const dragResult = (await overlay.webContents.executeJavaScript(
       `(async () => {
@@ -721,6 +812,154 @@ export async function runSmokeTest(
     )) as string
     const multiRestoredOk = multiRestoredPlatforms === 'twitch,youtube,tiktok'
 
+    // Finestra normale delle chat: frame nativo di Windows (didascalia,
+    // riduci a icona, ingrandisci, chiudi), non sempre sopra le altre, senza
+    // comandi finti, con la X che chiude solo quella finestra e la scorciatoia
+    // Ctrl+Alt+W che la nasconde e la riapre.
+    let popupCreated = false
+    let popupNativeFrame = false
+    let popupWindowOk = false
+    let popupDomOk = false
+    let popupBoundsSaved = false
+    let popupStatesOk = false
+    let popupHiddenByShortcut = false
+    let popupShownByShortcut = false
+    let popupClosedByX = false
+    let popupReopenedByShortcut = false
+    const popupInfo: Record<string, unknown> = {}
+    const popupToggleSent = (await overlay.webContents.executeJavaScript(
+      'window.api.togglePopupWindow(1)'
+    )) as boolean
+    await delay(1000)
+    const popupWin = windows.getPopupWindow(1)
+    if (popupWin) {
+      await waitForLoad(popupWin)
+      const popupDeadline = Date.now() + 10000
+      let popupMessages = 0
+      while (Date.now() < popupDeadline) {
+        popupMessages = (await popupWin.webContents.executeJavaScript(
+          'document.querySelectorAll(".message").length'
+        )) as number
+        if (popupMessages > 0) {
+          break
+        }
+        await delay(400)
+      }
+      const popupStyle = nativeWindowStyle(popupWin)
+      popupNativeFrame = hasNativeFrame(popupStyle)
+      const popupDom = (await popupWin.webContents.executeJavaScript(
+        `(() => {
+          const shell = document.querySelector('.overlay-shell')
+          if (!shell) return null
+          const shellStyle = getComputedStyle(shell)
+          return {
+            bodyClass: document.body.className,
+            hasHeader: document.querySelector('.overlay-header') !== null,
+            hasToolbar: document.querySelector('.edit-toolbar') !== null,
+            handles: document.querySelectorAll('.resize-handle').length,
+            isPopup: shell.classList.contains('is-popup'),
+            shellBorderWidth: shellStyle.borderTopWidth,
+            shellBackground: shellStyle.backgroundColor,
+            bodyBackground: getComputedStyle(document.body).backgroundColor,
+            messages: document.querySelectorAll('.message').length
+          }
+        })()`
+      )) as {
+        bodyClass: string
+        hasHeader: boolean
+        hasToolbar: boolean
+        handles: number
+        isPopup: boolean
+        shellBorderWidth: string
+        shellBackground: string
+        bodyBackground: string
+        messages: number
+      } | null
+      const popupStates = (await overlay.webContents.executeJavaScript(
+        'window.api.getPopupStates()'
+      )) as {
+        overlays: Array<{ id: number; visible: boolean }>
+        activities: Array<{ id: number; visible: boolean }>
+      }
+      const popupUrl = popupWin.webContents.getURL()
+      popupCreated = popupToggleSent && popupWin.isVisible()
+      popupWindowOk =
+        popupWin.isAlwaysOnTop() === false &&
+        popupWin.isResizable() === true &&
+        popupWin.isMovable() === true &&
+        popupWin.isMinimizable() === true &&
+        popupWin.isMaximizable() === true &&
+        popupWin.isFullScreenable() === true &&
+        popupWin.getTitle() === `${APP_NAME} - Chat` &&
+        popupUrl.includes('window=popup') &&
+        popupUrl.includes('overlay=1') &&
+        isClickThrough(popupWin) === false
+      popupStatesOk =
+        popupStates.overlays.find((state) => state.id === 1)?.visible === true
+      popupDomOk =
+        popupDom !== null &&
+        popupDom.bodyClass.includes('popup-window') &&
+        popupDom.hasHeader === false &&
+        popupDom.hasToolbar === false &&
+        popupDom.handles === 0 &&
+        popupDom.isPopup === true &&
+        popupDom.shellBorderWidth === '0px' &&
+        popupDom.shellBackground === 'rgb(0, 0, 0)' &&
+        popupDom.bodyBackground === 'rgb(0, 0, 0)' &&
+        popupDom.messages > 0
+      popupInfo.title = popupWin.getTitle()
+      popupInfo.url = popupUrl
+      popupInfo.style = popupStyle
+      popupInfo.dom = popupDom
+      popupInfo.states = popupStates
+      writeFileSync(popupImagePath, (await popupWin.webContents.capturePage()).toPNG())
+
+      popupWin.setBounds({ x: 120, y: 140, width: 520, height: 700 })
+      await delay(700)
+      const savedPopupBounds = config
+        .get()
+        .overlays.find((slot) => slot.id === 1)?.popupBounds
+      popupBoundsSaved =
+        savedPopupBounds?.width === 520 && savedPopupBounds?.height === 700
+
+      const popupHideSent = pressGlobalShortcut(0x57)
+      await delay(700)
+      popupHiddenByShortcut =
+        popupHideSent && windows.isPopupVisible() === false && windows.hasPopupWindow(1)
+      const popupShowSent = pressGlobalShortcut(0x57)
+      await delay(700)
+      popupShownByShortcut = popupShowSent && windows.isPopupVisible() === true
+
+      popupWin.close()
+      await delay(800)
+      popupClosedByX =
+        windows.getPopupWindow(1) === null &&
+        !overlay.isDestroyed() &&
+        windows.getOverlayWindow(1) === overlay
+      const popupReopenSent = pressGlobalShortcut(0x57)
+      await delay(1300)
+      const reopenedPopup = windows.getPopupWindow(1)
+      popupReopenedByShortcut =
+        popupReopenSent && reopenedPopup !== null && reopenedPopup.isVisible()
+      if (reopenedPopup) {
+        await waitForLoad(reopenedPopup)
+        await delay(300)
+        reopenedPopup.close()
+        await delay(600)
+      }
+    }
+    const popupOk =
+      popupCreated &&
+      popupNativeFrame &&
+      popupWindowOk &&
+      popupDomOk &&
+      popupBoundsSaved &&
+      popupStatesOk &&
+      popupHiddenByShortcut &&
+      popupShownByShortcut &&
+      popupClosedByX &&
+      popupReopenedByShortcut
+
     const settings = windows.getSettingsWindow() ?? windows.openSettings()
     await waitForLoad(settings)
     await delay(700)
@@ -913,7 +1152,7 @@ export async function runSmokeTest(
     )) as number
     const settingsModeToggle = (await settings.webContents.executeJavaScript(
       `(async () => {
-        const button = document.querySelector('button[aria-label="Finestra nera Overlay 2"]')
+        const button = document.querySelector('button[aria-label="Edit Mode Overlay 2"]')
         if (!button) return null
         const read = () => window.api.getSettings().then((settings) => settings.overlays.find((slot) => slot.id === 2).mode)
         const before = await read()
@@ -926,6 +1165,44 @@ export async function runSmokeTest(
         return { before, first, second }
       })()`
     )) as { before: string; first: string; second: string } | null
+
+    await openSection('Chat')
+    const settingsPopupToggle = (await settings.webContents.executeJavaScript(
+      `(async () => {
+        const row = document.querySelector('.overlay-row')
+        if (!row) return null
+        const find = (label) => Array.from(row.querySelectorAll('button')).find((button) => button.textContent.includes(label))
+        const open = find('Apri Finestra')
+        if (!open) return { found: false }
+        open.click()
+        await new Promise((resolve) => setTimeout(resolve, 1300))
+        const afterOpen = {
+          states: await window.api.getPopupStates(),
+          text: row.innerText
+        }
+        find('Chiudi Finestra')?.click()
+        await new Promise((resolve) => setTimeout(resolve, 800))
+        const afterClose = {
+          states: await window.api.getPopupStates(),
+          text: row.innerText
+        }
+        return { found: true, afterOpen, afterClose }
+      })()`
+    )) as {
+      found: boolean
+      afterOpen?: { states: { overlays: Array<{ id: number; visible: boolean }> }; text: string }
+      afterClose?: { states: { overlays: Array<{ id: number; visible: boolean }> }; text: string }
+    } | null
+    const settingsPopupOk =
+      settingsPopupToggle?.found === true &&
+      settingsPopupToggle.afterOpen?.states.overlays.find((state) => state.id === 1)?.visible ===
+        true &&
+      containsText(settingsPopupToggle.afterOpen?.text ?? '', 'Finestra aperta') &&
+      settingsPopupToggle.afterClose?.states.overlays.find((state) => state.id === 1)?.visible ===
+        false &&
+      containsText(settingsPopupToggle.afterClose?.text ?? '', 'Finestra chiusa')
+    windows.getPopupWindow(1)?.close()
+    await delay(600)
 
     await openSection('Chat')
     const settingsAppearanceTabs = (await settings.webContents.executeJavaScript(
@@ -1023,7 +1300,8 @@ export async function runSmokeTest(
       settingsModeToggle.first !== settingsModeToggle.before &&
       settingsModeToggle.second === settingsModeToggle.before &&
       settingsPerOverlayAppearance?.overlay2 === 40 &&
-      settingsPerOverlayAppearance?.overlay1 === 16
+      settingsPerOverlayAppearance?.overlay1 === 16 &&
+      settingsPopupOk
 
     // Prova del feed attività: più finestre separate, eventi demo, filtro per
     // finestra, finestra nera, click-through e scorciatoie personalizzabili.
@@ -1057,6 +1335,9 @@ export async function runSmokeTest(
     let activityEditOffOk = false
     let activitySettingsUiOk = false
     let activityWindow2Removed = false
+    let activityPopupCreated = false
+    let activityPopupOk = false
+    let activityPopupInfo: Record<string, unknown> = {}
     if (activityWindow && activityWindow2) {
       await waitForLoad(activityWindow)
       await waitForLoad(activityWindow2)
@@ -1096,6 +1377,100 @@ export async function runSmokeTest(
         activityText2.includes('Super Chat') &&
         !activityText.includes('Super Chat') &&
         wantedLabels.some((label) => activityText.includes(label))
+
+      // Finestra normale del feed attività: frame nativo, niente comandi
+      // finti, eventi in diretta e X che chiude solo quella finestra.
+      const activityPopupToggle = (await overlay.webContents.executeJavaScript(
+        'window.api.toggleActivityPopup(1)'
+      )) as boolean
+      await delay(1000)
+      const activityPopup = windows.getActivityPopupWindow(1)
+      if (activityPopup) {
+        await waitForLoad(activityPopup)
+        const feedPopupDeadline = Date.now() + 10000
+        let feedPopupItems = 0
+        while (Date.now() < feedPopupDeadline) {
+          feedPopupItems = (await activityPopup.webContents.executeJavaScript(
+            'document.querySelectorAll(".activity-item").length'
+          )) as number
+          if (feedPopupItems > 0) {
+            break
+          }
+          await delay(400)
+        }
+        const feedPopupStyle = nativeWindowStyle(activityPopup)
+        const feedPopupDom = (await activityPopup.webContents.executeJavaScript(
+          `(() => {
+            const shell = document.querySelector('.overlay-shell')
+            if (!shell) return null
+            const shellStyle = getComputedStyle(shell)
+            return {
+              bodyClass: document.body.className,
+              hasHeader: document.querySelector('.overlay-header') !== null,
+              hasToolbar: document.querySelector('.edit-toolbar') !== null,
+              handles: document.querySelectorAll('.resize-handle').length,
+              isPopup: shell.classList.contains('is-popup'),
+              shellBorderWidth: shellStyle.borderTopWidth,
+              shellBackground: shellStyle.backgroundColor,
+              bodyBackground: getComputedStyle(document.body).backgroundColor,
+              items: document.querySelectorAll('.activity-item').length
+            }
+          })()`
+        )) as {
+          bodyClass: string
+          hasHeader: boolean
+          hasToolbar: boolean
+          handles: number
+          isPopup: boolean
+          shellBorderWidth: string
+          shellBackground: string
+          bodyBackground: string
+          items: number
+        } | null
+        const feedPopupStates = (await overlay.webContents.executeJavaScript(
+          'window.api.getPopupStates()'
+        )) as {
+          overlays: Array<{ id: number; visible: boolean }>
+          activities: Array<{ id: number; visible: boolean }>
+        }
+        const feedPopupUrl = activityPopup.webContents.getURL()
+        activityPopupCreated = activityPopupToggle && activityPopup.isVisible()
+        activityPopupOk =
+          activityPopupCreated &&
+          hasNativeFrame(feedPopupStyle) &&
+          activityPopup.isAlwaysOnTop() === false &&
+          activityPopup.isResizable() === true &&
+          activityPopup.isMinimizable() === true &&
+          activityPopup.isMaximizable() === true &&
+          activityPopup.getTitle() === `${APP_NAME} - Feed attività 1` &&
+          feedPopupUrl.includes('window=popup') &&
+          feedPopupUrl.includes('activity=1') &&
+          isClickThrough(activityPopup) === false &&
+          feedPopupDom !== null &&
+          feedPopupDom.bodyClass.includes('popup-window') &&
+          feedPopupDom.hasHeader === false &&
+          feedPopupDom.hasToolbar === false &&
+          feedPopupDom.handles === 0 &&
+          feedPopupDom.isPopup === true &&
+          feedPopupDom.shellBorderWidth === '0px' &&
+          feedPopupDom.shellBackground === 'rgb(0, 0, 0)' &&
+          feedPopupDom.bodyBackground === 'rgb(0, 0, 0)' &&
+          feedPopupDom.items > 0 &&
+          feedPopupStates.activities.find((state) => state.id === 1)?.visible === true
+        activityPopupInfo = {
+          title: activityPopup.getTitle(),
+          url: feedPopupUrl,
+          style: feedPopupStyle,
+          dom: feedPopupDom,
+          states: feedPopupStates
+        }
+        activityPopup.close()
+        await delay(700)
+        activityPopupOk =
+          activityPopupOk &&
+          windows.getActivityPopupWindow(1) === null &&
+          windows.getActivityWindow(1) !== null
+      }
 
       // Filtro: spegnendo i nuovi abbonamenti deve sparire solo quel tipo
       // nella finestra 1, senza toccare la finestra 2.
@@ -1496,6 +1871,7 @@ export async function runSmokeTest(
         editingClass === true &&
         windowBackground === 'rgb(0, 0, 0)' &&
         windowModeCornerAlpha === 255 &&
+        editVisualOk &&
         modeAfterEnter === 'window' &&
         clickThroughEditing === false &&
         dragResizeApplied &&
@@ -1535,6 +1911,7 @@ export async function runSmokeTest(
         singleShowOk &&
         multiWindowRemoved &&
         multiRestoredOk &&
+        popupOk &&
         settingsMultiOk &&
         settingsUiOk &&
         updateOk &&
@@ -1546,6 +1923,8 @@ export async function runSmokeTest(
         activityPlatformsOk &&
         activitySplitOk &&
         activitySplitFilterOk &&
+        activityPopupCreated &&
+        activityPopupOk &&
         activityItems > 0 &&
         containsText(activityText, 'Feed attività') &&
         ['Abbonamento', 'Rinnovo', 'Regalo', 'Raid', 'Bit', 'Super Chat', 'Membro'].some(
@@ -1573,7 +1952,8 @@ export async function runSmokeTest(
           'Finestre della chat',
           'Feed attività',
           'Mostra in',
-          'Finestra nera',
+          'Edit Mode',
+          'Apri Finestra',
           'Scorciatoie globali',
           'Nascondi dalla cattura schermo',
           'Overlay trasparenti all’avvio',
@@ -1686,6 +2066,8 @@ export async function runSmokeTest(
       editingClass,
       windowBackground,
       windowModeCornerAlpha,
+      editVisual,
+      editVisualOk,
       modeAfterEnter,
       clickThroughEditing,
       editSizeText,
@@ -1731,10 +2113,18 @@ export async function runSmokeTest(
       singleShowOk,
       multiWindowRemoved,
       multiRestoredOk,
+      popupOk,
+      popupInfo,
+      popupImagePath,
       settingsMultiOk,
+      settingsPopupOk,
+      settingsPopupToggle,
       activityWindowsCreated,
       activitySplitOk,
       activitySplitFilterOk,
+      activityPopupCreated,
+      activityPopupOk,
+      activityPopupInfo,
       activityItems,
       activityText,
       activityText2,

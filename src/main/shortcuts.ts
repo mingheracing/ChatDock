@@ -3,8 +3,10 @@ import { DEFAULT_SHORTCUTS, SHORTCUT_ACTIONS } from '../shared/shortcuts'
 import type { ShortcutAction, ShortcutMap, ShortcutsStatus } from '../shared/types'
 
 export interface ShortcutActions {
-  /** Rende tutti gli overlay neri oppure trasparenti. */
+  /** Entra o esce da Edit Mode per chat e feed. */
   toggleAllOverlaysMode: () => void
+  /** Mostra o nasconde la Finestra normale della chat. */
+  togglePopupWindow: () => void
   /** Mostra o nasconde tutti gli overlay. */
   toggleOverlay: () => void
   /** Mostra o nasconde un singolo overlay (1, 2 o 3). */
@@ -38,6 +40,7 @@ export class ShortcutManager {
 
     const handlers: Record<ShortcutAction, () => void> = {
       editMode: this.actions.toggleAllOverlaysMode,
+      window: this.actions.togglePopupWindow,
       toggleOverlay: this.actions.toggleOverlay,
       openSettings: this.actions.openSettings,
       overlay1: () => this.actions.toggleOverlayById(1),

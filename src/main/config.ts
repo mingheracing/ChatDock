@@ -23,6 +23,8 @@ import { normalizeYouTubeSources } from '../shared/youtube-channel'
 import { normalizeTikTokUsername } from '../shared/tiktok-username'
 
 const DEFAULT_BOUNDS: OverlayBounds = { width: 420, height: 600 }
+const DEFAULT_POPUP_BOUNDS: OverlayBounds = { width: 420, height: 640 }
+const DEFAULT_ACTIVITY_POPUP_BOUNDS: OverlayBounds = { width: 380, height: 440 }
 
 const PLATFORMS: Platform[] = ['twitch', 'youtube', 'tiktok']
 const OVERLAY_IDS = [1, 2, 3]
@@ -68,6 +70,7 @@ function emptyActivitySlot(id: number): ActivitySlot {
     platforms: [],
     mode: 'transparent',
     bounds: { width: 380, height: 420 },
+    popupBounds: { ...DEFAULT_ACTIVITY_POPUP_BOUNDS },
     appearance: { ...DEFAULT_ACTIVITY_APPEARANCE },
     maxEvents: 5,
     events: defaultActivityEvents()
@@ -107,6 +110,21 @@ function sanitizeBounds(value: unknown): OverlayBounds {
   const raw = (value ?? {}) as Partial<OverlayBounds>
   const width = clamp(Math.round(finiteNumber(raw.width) ?? DEFAULT_BOUNDS.width), 280, 1000)
   const height = clamp(Math.round(finiteNumber(raw.height) ?? DEFAULT_BOUNDS.height), 220, 1400)
+  const x = finiteNumber(raw.x)
+  const y = finiteNumber(raw.y)
+  return {
+    width,
+    height,
+    ...(x !== undefined ? { x: Math.round(x) } : {}),
+    ...(y !== undefined ? { y: Math.round(y) } : {})
+  }
+}
+
+/** La Finestra normale è ridimensionabile come qualsiasi finestra di Windows. */
+function sanitizePopupBounds(value: unknown, fallback: OverlayBounds): OverlayBounds {
+  const raw = (value ?? {}) as Partial<OverlayBounds>
+  const width = clamp(Math.round(finiteNumber(raw.width) ?? fallback.width), 280, 3840)
+  const height = clamp(Math.round(finiteNumber(raw.height) ?? fallback.height), 220, 2160)
   const x = finiteNumber(raw.x)
   const y = finiteNumber(raw.y)
   return {
@@ -167,6 +185,7 @@ function sanitizeActivitySlot(value: unknown, id: number): ActivitySlot {
       : [],
     mode: sanitizeOverlayMode(raw.mode),
     bounds: sanitizeBounds(raw.bounds ?? fallback.bounds),
+    popupBounds: sanitizePopupBounds(raw.popupBounds, DEFAULT_ACTIVITY_POPUP_BOUNDS),
     appearance: sanitizeAppearance(raw.appearance ?? fallback.appearance),
     maxEvents: clamp(Math.round(finiteNumber(raw.maxEvents) ?? fallback.maxEvents), 1, 10),
     events
@@ -243,6 +262,7 @@ function emptySlot(id: number): OverlaySlot {
     platforms: [],
     mode: 'transparent',
     bounds: { ...DEFAULT_BOUNDS },
+    popupBounds: { ...DEFAULT_POPUP_BOUNDS },
     appearance: { ...DEFAULT_APPEARANCE }
   }
 }
@@ -283,6 +303,7 @@ function sanitizeOverlays(value: unknown, legacy: LegacyOverlaySettings = {}): O
       platforms,
       mode: sanitizeOverlayMode(raw?.mode ?? (isLegacySlot ? legacy.overlayMode : undefined)),
       bounds: sanitizeBounds(raw?.bounds ?? (isLegacySlot ? legacy.overlayBounds : undefined)),
+      popupBounds: sanitizePopupBounds(raw?.popupBounds, DEFAULT_POPUP_BOUNDS),
       appearance: sanitizeAppearance(
         raw?.appearance ?? (isLegacySlot ? legacy.appearance : undefined)
       )
@@ -434,6 +455,17 @@ export class ConfigStore {
     return this.get()
   }
 
+  setOverlayPopupBounds(id: number, bounds: OverlayBounds): AppSettings {
+    const slots = this.data.overlays.map((slot) =>
+      slot.id === id
+        ? { ...slot, popupBounds: sanitizePopupBounds(bounds, DEFAULT_POPUP_BOUNDS) }
+        : slot
+    )
+    this.data = { ...this.data, overlays: slots }
+    this.save()
+    return this.get()
+  }
+
   getActivity(id: number): ActivitySlot | null {
     return this.data.activity.activities.find((slot) => slot.id === id) ?? null
   }
@@ -509,6 +541,17 @@ export class ConfigStore {
   setActivityBounds(id: number, bounds: OverlayBounds): AppSettings {
     const activities = this.data.activity.activities.map((slot) =>
       slot.id === id ? { ...slot, bounds: sanitizeBounds(bounds) } : slot
+    )
+    this.data = { ...this.data, activity: { ...this.data.activity, activities } }
+    this.save()
+    return this.get()
+  }
+
+  setActivityPopupBounds(id: number, bounds: OverlayBounds): AppSettings {
+    const activities = this.data.activity.activities.map((slot) =>
+      slot.id === id
+        ? { ...slot, popupBounds: sanitizePopupBounds(bounds, DEFAULT_ACTIVITY_POPUP_BOUNDS) }
+        : slot
     )
     this.data = { ...this.data, activity: { ...this.data.activity, activities } }
     this.save()
@@ -592,4 +635,4 @@ function sanitizeSettings(settings: AppSettings): AppSettings {
   }
 }
 
-export { DEFAULT_BOUNDS }
+export { DEFAULT_BOUNDS, DEFAULT_POPUP_BOUNDS, DEFAULT_ACTIVITY_POPUP_BOUNDS }

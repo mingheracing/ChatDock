@@ -505,8 +505,17 @@ export function OnboardingApp(): React.JSX.Element {
                     <kbd>{keyOf('editMode')}</kbd>
                   </span>
                   <span>
-                    Passa da trasparente a finestra nera (con bordo, pulsanti e maniglie) per
-                    spostare e ridimensionare l’overlay.
+                    Attiva o spegne Edit Mode: bordo visibile per spostare e ridimensionare
+                    l’overlay.
+                  </span>
+                </div>
+                <div className="onboarding-control">
+                  <span className="onboarding-keys">
+                    <kbd>{keyOf('window')}</kbd>
+                  </span>
+                  <span>
+                    Apre o nasconde la Finestra normale, con i pulsanti di Windows (riduci a
+                    icona, ingrandisci, chiudi).
                   </span>
                 </div>
                 <div className="onboarding-control">
@@ -516,8 +525,9 @@ export function OnboardingApp(): React.JSX.Element {
                   <span>Mostra o nasconde tutti gli overlay.</span>
                 </div>
                 <div className="onboarding-control">
-                  <span className="onboarding-keys">
-                    <kbd>{keyOf('overlay1')}</kbd> / <kbd>{keyOf('overlay2')}</kbd> /{' '}
+                  <span className="onboarding-keys onboarding-keys-stack">
+                    <kbd>{keyOf('overlay1')}</kbd>
+                    <kbd>{keyOf('overlay2')}</kbd>
                     <kbd>{keyOf('overlay3')}</kbd>
                   </span>
                   <span>Mostra o nasconde una singola finestra della chat.</span>

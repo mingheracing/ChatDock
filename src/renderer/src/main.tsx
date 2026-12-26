@@ -18,12 +18,17 @@ const windowType =
         ? 'update'
         : windowParam === 'onboarding'
           ? 'onboarding'
-          : 'overlay'
+          : windowParam === 'popup'
+            ? 'popup'
+            : 'overlay'
 const overlayParam = Number(params.get('overlay') ?? '1')
 const overlayId = Number.isInteger(overlayParam) && overlayParam >= 1 && overlayParam <= 3 ? overlayParam : 1
 const activityParam = Number(params.get('activity') ?? '1')
 const activityId =
   Number.isInteger(activityParam) && activityParam >= 1 && activityParam <= 3 ? activityParam : 1
+// La Finestra normale del feed attività arriva con ?window=popup&activity=N,
+// quella di una chat con ?window=popup&overlay=N.
+const popupIsActivity = windowType === 'popup' && params.get('activity') !== null
 document.body.classList.add(
   windowType === 'settings'
     ? 'settings-window'
@@ -33,13 +38,21 @@ document.body.classList.add(
         ? 'update-window'
         : windowType === 'onboarding'
           ? 'onboarding-window'
-          : 'overlay-window'
+          : windowType === 'popup'
+            ? 'popup-window'
+            : 'overlay-window'
 )
 
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   <React.StrictMode>
     {windowType === 'settings' ? (
       <SettingsApp />
+    ) : windowType === 'popup' ? (
+      popupIsActivity ? (
+        <ActivityApp activityId={activityId} popup />
+      ) : (
+        <OverlayApp overlayId={overlayId} popup />
+      )
     ) : windowType === 'activity' ? (
       <ActivityApp activityId={activityId} />
     ) : windowType === 'update' ? (
