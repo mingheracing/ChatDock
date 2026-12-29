@@ -672,6 +672,41 @@ export async function runSmokeTest(
         )) as boolean)
       : false
 
+    // Riquadri dei messaggi: si spengono e si riaccendono per il singolo overlay.
+    const readMessageBox = async (): Promise<{ background: string; plain: boolean } | null> =>
+      (await overlay.webContents.executeJavaScript(
+        `(() => {
+          const item = document.querySelector('.message')
+          const shell = document.querySelector('.overlay-shell')
+          if (!item || !shell) return null
+          return {
+            background: getComputedStyle(item).backgroundColor,
+            plain: shell.classList.contains('is-plain')
+          }
+        })()`
+      )) as { background: string; plain: boolean } | null
+    const messageBoxDefault = await readMessageBox()
+    await overlay.webContents.executeJavaScript(
+      'window.api.updateAppearance(1, { showMessageBackground: false })'
+    )
+    await delay(500)
+    const messageBoxOff = await readMessageBox()
+    await overlay.webContents.executeJavaScript(
+      'window.api.updateAppearance(1, { showMessageBackground: true })'
+    )
+    await delay(500)
+    const messageBoxRestored = await readMessageBox()
+    const messageBackgroundOk =
+      messageBoxDefault !== null &&
+      !messageBoxDefault.plain &&
+      messageBoxDefault.background === 'rgba(255, 255, 255, 0.07)' &&
+      messageBoxOff !== null &&
+      messageBoxOff.plain &&
+      messageBoxOff.background === 'rgba(0, 0, 0, 0)' &&
+      messageBoxRestored !== null &&
+      !messageBoxRestored.plain &&
+      messageBoxRestored.background === 'rgba(255, 255, 255, 0.07)'
+
     await overlay.webContents.executeJavaScript(
       'window.api.updateAppearance(1, { fontSize: 16, backgroundOpacity: 45, messageDurationSeconds: 60 })'
     )
@@ -1301,6 +1336,10 @@ export async function runSmokeTest(
         // sulla trasparenza ridotta (che spegne il filtro a livello di rendering).
         let sidebarGlass = ''
         let headGlass = ''
+        let buttonGlass = ''
+        let updateGlass = ''
+        let editHeaderGlass = ''
+        let editToolbarGlass = ''
         const matches = (rule, selector) =>
           typeof rule.selectorText === 'string' &&
           rule.selectorText.split(',').map((part) => part.trim()).includes(selector)
@@ -1310,6 +1349,10 @@ export async function runSmokeTest(
           for (const rule of rules) {
             if (matches(rule, '.sidebar')) sidebarGlass = rule.style.backdropFilter || rule.style.webkitBackdropFilter || ''
             if (matches(rule, '.page-head')) headGlass = rule.style.backdropFilter || rule.style.webkitBackdropFilter || ''
+            if (matches(rule, '.button')) buttonGlass = rule.style.backdropFilter || rule.style.webkitBackdropFilter || ''
+            if (matches(rule, '.update-prompt')) updateGlass = rule.style.backdropFilter || rule.style.webkitBackdropFilter || ''
+            if (matches(rule, '.overlay-shell.is-editing .overlay-header')) editHeaderGlass = rule.style.backdropFilter || rule.style.webkitBackdropFilter || ''
+            if (matches(rule, '.edit-toolbar')) editToolbarGlass = rule.style.backdropFilter || rule.style.webkitBackdropFilter || ''
           }
         }
         return {
@@ -1320,6 +1363,10 @@ export async function runSmokeTest(
           sidebarBackground: style(sidebar).backgroundColor,
           sidebarGlass,
           headGlass,
+          buttonGlass,
+          updateGlass,
+          editHeaderGlass,
+          editToolbarGlass,
           headBackdrop: style(head).backdropFilter || style(head).webkitBackdropFilter || '',
           headRadius: style(head).borderTopLeftRadius,
           headTransform: style(head.querySelector('h1')).textTransform,
@@ -1341,6 +1388,10 @@ export async function runSmokeTest(
       sidebarBackground: string
       sidebarGlass: string
       headGlass: string
+      buttonGlass: string
+      updateGlass: string
+      editHeaderGlass: string
+      editToolbarGlass: string
       headBackdrop: string
       headRadius: string
       headTransform: string
@@ -1355,11 +1406,15 @@ export async function runSmokeTest(
     } | null
     const appleStyleOk =
       appleStyle !== null &&
-      appleStyle.accent === '#0a84ff' &&
+      appleStyle.accent === '#ffc000' &&
       /Segoe UI|apple-system/i.test(appleStyle.fontFamily) &&
       appleStyle.sidebarGlass.includes('blur(24px)') &&
       appleStyle.sidebarGlass.includes('saturate(180%)') &&
       appleStyle.headGlass.includes('blur(24px)') &&
+      appleStyle.buttonGlass.includes('blur(24px)') &&
+      appleStyle.updateGlass.includes('blur(24px)') &&
+      appleStyle.editHeaderGlass === '' &&
+      appleStyle.editToolbarGlass === '' &&
       (appleStyle.reducedTransparency
         ? appleStyle.sidebarBackdrop === 'none' &&
           appleStyle.sidebarBackground === 'rgb(28, 28, 30)'
@@ -1376,8 +1431,8 @@ export async function runSmokeTest(
       appleStyle.trackRadius === '9px' &&
       appleStyle.segRadius === '7px' &&
       appleStyle.selectRadius === '10px' &&
-      settingsTheme.lightAccent === '#007aff' &&
-      settingsTheme.darkAccent === '#0a84ff' &&
+      settingsTheme.lightAccent === '#917300' &&
+      settingsTheme.darkAccent === '#ffc000' &&
       settingsTheme.lightBackground === 'rgb(242, 242, 247)' &&
       settingsTheme.darkBackground === 'rgb(0, 0, 0)'
 
@@ -1424,6 +1479,10 @@ export async function runSmokeTest(
     let activityText2 = ''
     let activitySplitFilterOk = false
     let activityFilterOk = false
+    let activityBackgroundOk = false
+    let activityBoxDefault: { background: string; plain: boolean } | null = null
+    let activityBoxOff: { background: string; plain: boolean } | null = null
+    let activityBoxRestored: { background: string; plain: boolean } | null = null
     let activityMaxOk = false
     let activityWindowModeOk = false
     let activityTransparentOk = false
@@ -1480,6 +1539,41 @@ export async function runSmokeTest(
         activityText2.includes('Super Chat') &&
         !activityText.includes('Super Chat') &&
         wantedLabels.some((label) => activityText.includes(label))
+
+      // Riquadri degli eventi: spenti e riaccesi per la singola finestra del feed.
+      const readActivityBox = async (): Promise<{ background: string; plain: boolean } | null> =>
+        (await activityWindow.webContents.executeJavaScript(
+          `(() => {
+            const item = document.querySelector('.activity-item')
+            const shell = document.querySelector('.overlay-shell')
+            if (!item || !shell) return null
+            return {
+              background: getComputedStyle(item).backgroundColor,
+              plain: shell.classList.contains('is-plain')
+            }
+          })()`
+        )) as { background: string; plain: boolean } | null
+      activityBoxDefault = await readActivityBox()
+      await overlay.webContents.executeJavaScript(
+        'window.api.updateActivitySettings(1, { appearance: { showMessageBackground: false } })'
+      )
+      await delay(600)
+      activityBoxOff = await readActivityBox()
+      await overlay.webContents.executeJavaScript(
+        'window.api.updateActivitySettings(1, { appearance: { showMessageBackground: true } })'
+      )
+      await delay(600)
+      activityBoxRestored = await readActivityBox()
+      activityBackgroundOk =
+        activityBoxDefault !== null &&
+        !activityBoxDefault.plain &&
+        activityBoxDefault.background === 'rgba(255, 255, 255, 0.07)' &&
+        activityBoxOff !== null &&
+        activityBoxOff.plain &&
+        activityBoxOff.background === 'rgba(0, 0, 0, 0)' &&
+        activityBoxRestored !== null &&
+        !activityBoxRestored.plain &&
+        activityBoxRestored.background === 'rgba(255, 255, 255, 0.07)'
 
       // Finestra normale del feed attività: frame nativo, niente comandi
       // finti, eventi in diretta e X che chiude solo quella finestra.
@@ -1709,6 +1803,7 @@ export async function runSmokeTest(
         containsText(activitySettingsText, 'Una per finestra') &&
         containsText(activitySettingsText, 'Finestre del feed') &&
         containsText(activitySettingsText, 'Tutte insieme') &&
+        containsText(activitySettingsText, 'Riquadri degli eventi') &&
         activitySettingsTabs === 2
 
       // Le finestre del feed si possono togliere spostando le piattaforme.
@@ -1991,6 +2086,7 @@ export async function runSmokeTest(
         oldestGone &&
         expiry.allRecent &&
         neverExpires === true &&
+        messageBackgroundOk &&
         largeFontOk &&
         editModeOff &&
         handlesAfter === 0 &&
@@ -2035,6 +2131,7 @@ export async function runSmokeTest(
           (label) => containsText(activityText, label)
         ) &&
         activityFilterOk &&
+        activityBackgroundOk &&
         activityMaxOk &&
         activityWindowModeOk &&
         activityTransparentOk &&
@@ -2072,6 +2169,7 @@ export async function runSmokeTest(
           'Twitch',
           'Icona del canale di origine',
           'Messaggi sempre visibili',
+          'Riquadri dei messaggi',
           'YouTube',
           'TikTok'
         ].every((label) => containsText(settingsAllText, label)) &&
@@ -2092,6 +2190,7 @@ export async function runSmokeTest(
         (app.isPackaged ? loginItemEnabled && loginItemRestored : true),
       overlayText,
       settingsText,
+      settingsAllText,
       identity: {
         brandName,
         appIconSize,
@@ -2192,6 +2291,9 @@ export async function runSmokeTest(
       oldestGone,
       expiry,
       neverExpires,
+      messageBackgroundOk,
+      messageBoxDefault,
+      messageBoxOff,
       largeText,
       largeFontOk,
       largeImagePath,
@@ -2235,6 +2337,9 @@ export async function runSmokeTest(
       activityText,
       activityText2,
       activityFilterOk,
+      activityBackgroundOk,
+      activityBoxDefault,
+      activityBoxOff,
       activityMaxOk,
       activityWindowModeOk,
       activityTransparentOk,

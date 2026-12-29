@@ -246,6 +246,14 @@ function parseAppearancePatch(value: unknown): Partial<OverlayAppearance> {
     patch[key] = number
   }
 
+  if ('showMessageBackground' in raw) {
+    const show = raw.showMessageBackground
+    if (typeof show !== 'boolean') {
+      throw new Error('Valore non valido per showMessageBackground.')
+    }
+    patch.showMessageBackground = show
+  }
+
   if (Object.keys(patch).length === 0) {
     throw new Error('Nessuna impostazione dell’aspetto da aggiornare.')
   }

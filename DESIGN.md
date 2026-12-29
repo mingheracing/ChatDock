@@ -1,9 +1,16 @@
 # Design di ChatDock — Apple HIG e Liquid Glass
 
 Questo documento descrive il design system usato da ChatDock dalla versione
-**1.3.0**. Segue le **Apple Human Interface Guidelines** (colori semantici,
-tipografia di sistema, controlli familiari) e il linguaggio **Liquid Glass**
-della skill `apple-design`, adattato a un'app desktop Windows/Electron.
+**1.3.0**, aggiornato nella **1.4.0**. Segue le **Apple Human Interface
+Guidelines** (colori semantici, tipografia di sistema, controlli familiari) e
+il linguaggio **Liquid Glass** delle skill `apple-design` e
+`claude-liquid-glass`, adattato a un'app desktop Windows/Electron (dove non
+esistono le API native iOS, il vetro è CSS con fallback opaco).
+
+Dalla 1.4.0 l'unico accento cromatico torna l'**oro** `#FFC000` (tema chiaro:
+oro scuro `#917300`), non il blu; il vetro copre tutta l'app (impostazioni,
+guida, avviso di aggiornamento) ma **non** le Finestre normali né gli overlay
+di chat e feed, che restano scuri e opachi.
 
 Fonti e licenze sono in `DESIGN-LICENSE.md`. Il design precedente (Lamborghini,
 versione 1.1.0) è documentato in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md` e resta
@@ -46,9 +53,9 @@ Token in `src/renderer/src/styles.css`. Il tema scuro è il predefinito
 | `--switch-off` | `#39393d` | `#e9e9eb` | interruttore spento |
 | `--segment-track` | `rgba(118,118,128,0.24)` | `rgba(118,118,128,0.12)` | binario segmenti |
 | `--segment-selected` | `#636366` | `#ffffff` | segmento attivo |
-| `--accent` | `#0a84ff` | `#007aff` | accento (focus, slider) |
-| `--accent-fill` | `#0974df` | `#0071ec` | pulsante primario |
-| `--accent-text` | `#3f9eff` | `#0062ce` | testo blu cliccabile |
+| `--accent` | `#ffc000` | `#917300` | accento oro (focus, slider, evidenza) |
+| `--accent-fill` | `#ffc000` | `#e0a800` | riempimento oro di pulsanti primari e numeri attivi |
+| `--accent-text` | `#ffd166` | `#7a5600` | testo oro su sfondo scuro/chiaro |
 | `--red` / `--red-fill` | `#ff453a` / `#d83b31` | `#ff3b30` / `#de332a` | eliminazione |
 | `--green` | `#30d158` | `#34c759` | interruttore acceso, stato ok |
 | `--orange` | `#ff9f0a` | `#ff9500` | attenzione |
@@ -74,11 +81,16 @@ box-shadow: inset 0 1px 0 var(--glass-highlight);
 | `--glass-border` | `rgba(255,255,255,0.12)` | `rgba(255,255,255,0.6)` |
 | `--glass-highlight` | `rgba(255,255,255,0.12)` | `rgba(255,255,255,0.7)` |
 
-Dove si usa il vetro: `.sidebar`, `.page-head`, `.onboarding-head`,
-`.onboarding-steps`, `.onboarding-foot`, `.overlay-shell.is-editing .overlay-header`,
-`.edit-toolbar`. Con `prefers-reduced-transparency: reduce` il filtro si spegne
-e resta il colore pieno `--bg-elevated` (su questo PC Windows ha gli effetti di
-trasparenza disattivati, quindi il fallback è quello attivo).
+Dove si usa il vetro (livello funzionale, mai dietro testi lunghi):
+`.sidebar`, `.page-head`, `.onboarding-head`, `.onboarding-steps`,
+`.onboarding-foot`, `.update-prompt`, `.button` (secondario, primario oro e
+distruttivo), `.segmented`, `.text-input`, `.select-input`, `.status-pill`.
+Il vetro è **escluso** da Finestre normali (`.overlay-shell.is-popup`,
+`body.popup-window`) e dagli overlay di chat e feed (`.overlay-shell`,
+`.overlay-header` in Edit Mode, `.edit-toolbar`, messaggi ed eventi): lì
+restano superfici nere piene. Con `prefers-reduced-transparency: reduce` il
+filtro si spegne e i controlli tornano superfici piene (su questo PC Windows ha
+gli effetti di trasparenza disattivati, quindi il fallback è quello attivo).
 
 ## 3. Tipografia
 
@@ -115,24 +127,30 @@ valori degli slider, versioni).
 - **Pannelli e liste raggruppate:** card `--bg-cell`, raggio 22 px, righe con
   minimo 44 px, filetto 0,5 px `--separator`.
 - **Pulsanti:** raggio 14 px, minimo 38 px in altezza (28 px il minimo desktop
-  delle HIG, 44 px il minimo touch); primario `--accent-fill` con testo bianco
-  e peso 600; secondario `--fill-2`; distruttivo `--red-fill`.
-- **Segmenti:** binario `--segment-track` raggio 9 px, padding 2 px; segmento
-  raggio 7 px, minimo 32 px; attivo `--segment-selected` con ombra leggera.
+  delle HIG, 44 px il minimo touch), in vetro; primario oro `--accent-fill`
+  con **testo nero** e peso 600; secondario in vetro; distruttivo rosso con
+  tinta semantica.
+- **Segmenti:** binario in vetro, raggio 9 px, padding 2 px; segmento raggio
+  7 px, minimo 32 px; attivo in vetro selezionato con ombra leggera.
 - **Interruttore:** 51×31 px, pillola, spento `--switch-off`, acceso `--green`,
   manopola bianca da 27 px spostata di 20 px.
-- **Campi:** riempimento `--fill-2`, raggio 14 px (select 10 px), fuoco blu
+- **Campi:** in vetro, raggio 14 px (select 10 px), fuoco oro
   `2px solid var(--accent)`.
 - **Cursori:** binario da 4 px, manopola bianca tonda da 22 px con ombra minima.
 - **Focus:** contorno da 3 px `var(--accent)` con offset 2 px.
 - **Overlay:** trasparente con angoli da 22 px e bordo appena visibile; in
   **Edit Mode** bordo nero-2 px `#494949`, angoli 18 px, sfondo nero pieno.
 - **Finestra normale (popup):** frame nativo Windows, sfondo nero pieno, niente
-  intestazione finta.
+  intestazione finta; nessun vetro.
+- **Riquadri di messaggi ed eventi:** ogni overlay di chat (**Riquadri dei
+  messaggi**) e ogni finestra del feed (**Riquadri degli eventi**) può tenere o
+  spegnere il riquadro stondato dietro ogni riga; spento, resta solo il testo.
+  L'impostazione è salvata in `appearance.showMessageBackground` (predefinita
+  attiva) e si riflette anche nell'anteprima.
 
 ## 6. Accessibilità
 
-- Contrasto: testo bianco su `--accent-fill` ≥ 4,5:1 in entrambi i temi.
+- Contrasto: testo nero su `--accent-fill` oro ≥ 4,5:1 in entrambi i temi.
 - `prefers-reduced-motion`: animazioni e transizioni quasi istantanee.
 - `prefers-reduced-transparency`: vetro spento, superfici piene.
 - `prefers-contrast: more`: testi secondari e filetti più marcati, contorno sui
@@ -144,5 +162,6 @@ valori degli slider, versioni).
 | --- | --- |
 | `src/renderer/src/styles.css` | token, temi, vetro, componenti, adattamenti |
 | `src/main/windows.ts` | sfondi iniziali delle finestre (`#000000` scuro, `#f2f2f7` chiaro) |
-| `src/main/smoke.ts` | controllo `appleStyleOk` (vetro, raggi, accento, switch, font) |
-| `docs/RESTYLE-APPLE.md` | resoconto del restyle e verifiche |
+| `src/main/smoke.ts` | controlli `appleStyleOk` (vetro, raggi, oro, switch, font), `messageBackgroundOk`, `activityBackgroundOk` |
+| `docs/RESTYLE-APPLE.md` | resoconto del restyle 1.3.0 e verifiche |
+| `docs/ONDATA-6-LIQUID-GLASS-ORO.md` | oro, vetro esteso, riquadri dei messaggi/eventi e verifiche 1.4.0 |

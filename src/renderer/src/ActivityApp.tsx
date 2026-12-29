@@ -35,7 +35,8 @@ const MAX_RENDERED = 100
 const FALLBACK_APPEARANCE: OverlayAppearance = {
   backgroundOpacity: 45,
   fontSize: 16,
-  messageDurationSeconds: 20
+  messageDurationSeconds: 20,
+  showMessageBackground: true
 }
 
 const FALLBACK_SLOT: ActivitySlot = {
@@ -407,7 +408,9 @@ export function ActivityApp({ activityId, popup = false }: ActivityAppProps): Re
       className={`overlay-stage${popup ? ' popup-stage' : ''}${editMode ? ' is-editing' : ''}`}
     >
       <div
-        className={`overlay-shell activity-shell${popup ? ' is-popup' : ''}${editMode ? ' is-editing' : ''}`}
+        className={`overlay-shell activity-shell${popup ? ' is-popup' : ''}${editMode ? ' is-editing' : ''}${
+          appearance.showMessageBackground === false ? ' is-plain' : ''
+        }`}
         style={shellStyle}
       >
         {popup ? null : (

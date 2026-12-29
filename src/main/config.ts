@@ -32,13 +32,15 @@ const OVERLAY_IDS = [1, 2, 3]
 export const DEFAULT_APPEARANCE: OverlayAppearance = {
   backgroundOpacity: 45,
   fontSize: 16,
-  messageDurationSeconds: 60
+  messageDurationSeconds: 60,
+  showMessageBackground: true
 }
 
 export const DEFAULT_ACTIVITY_APPEARANCE: OverlayAppearance = {
   backgroundOpacity: 45,
   fontSize: 16,
-  messageDurationSeconds: 20
+  messageDurationSeconds: 20,
+  showMessageBackground: true
 }
 
 export const ACTIVITY_KIND_VALUES: ActivityKind[] = [
@@ -154,7 +156,9 @@ function sanitizeAppearance(value: unknown): OverlayAppearance {
       ),
       0,
       300
-    )
+    ),
+    showMessageBackground:
+      typeof raw.showMessageBackground === 'boolean' ? raw.showMessageBackground : true
   }
 }
 

@@ -1,9 +1,9 @@
 # Fonti e licenze del design
 
 `DESIGN.md` è un documento originale del progetto ChatDock, basato sulle
-**Apple Human Interface Guidelines** pubbliche e sulla skill `apple-design`
-(licenza MIT). Le skill sono installate fuori dal repository, in
-`%USERPROFILE%\.config\opencode\skills\`.
+**Apple Human Interface Guidelines** pubbliche e sulle skill `apple-design` e
+`claude-liquid-glass` (licenza MIT). Le skill sono installate fuori dal
+repository, in `%USERPROFILE%\.config\opencode\skills\`.
 
 ## Skill usate
 
@@ -11,11 +11,17 @@
 | --- | --- | --- | --- |
 | `apple-design` | https://github.com/dickwu/apple-design-skill | Peilin Wu, © 2026 | MIT |
 | `apple-ux-writing` | https://github.com/rshankras/claude-code-apple-skills | Ravishankar, © 2025 | MIT |
+| `claude-liquid-glass` | https://github.com/zakisheriff/Claude-Liquid-Glass-Skill | Zaki Sheriff | MIT (dichiarata nel README; nessun file LICENSE nel repository) |
 
 Le regole di token, vetro Liquid Glass, raggi, tipografia e accessibilità di
 `src/renderer/src/styles.css` derivano dalla skill `apple-design`; i criteri
 di scrittura dell'interfaccia (Title Case, testi brevi, niente gergo) dalla
-skill `apple-ux-writing`.
+skill `apple-ux-writing`; l'estensione del vetro al livello funzionale e le
+verifiche con trasparenza/movimento ridotti e contrasto maggiore dalla skill
+`claude-liquid-glass`. Quest'ultima è pensata per iOS 26 nativo: su Electron
+Windows sono stati adattati i principi (vetro solo su navigazione e controlli,
+contenuti opachi, tinta solo semantica, fallback opaco) e non le API native
+(`glassEffect`, `GlassView`, haptic), che non esistono su desktop.
 
 ## Licenza MIT (testo comune alle due skill)
 

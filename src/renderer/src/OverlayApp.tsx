@@ -23,7 +23,8 @@ const MIN_HEIGHT = 220
 const FALLBACK_APPEARANCE: OverlayAppearance = {
   backgroundOpacity: 45,
   fontSize: 16,
-  messageDurationSeconds: 60
+  messageDurationSeconds: 60,
+  showMessageBackground: true
 }
 
 type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
@@ -445,7 +446,9 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
       className={`overlay-stage${popup ? ' popup-stage' : ''}${editMode ? ' is-editing' : ''}`}
     >
       <div
-        className={`overlay-shell${popup ? ' is-popup' : ''}${editMode ? ' is-editing' : ''}`}
+        className={`overlay-shell${popup ? ' is-popup' : ''}${editMode ? ' is-editing' : ''}${
+          appearance.showMessageBackground === false ? ' is-plain' : ''
+        }`}
         style={shellStyle}
       >
         {popup ? null : (

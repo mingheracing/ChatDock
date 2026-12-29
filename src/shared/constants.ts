@@ -3,7 +3,7 @@
 export const APP_NAME = 'ChatDock'
 export const APP_FULL_NAME = 'ChatDock - MultiChat Overlay'
 export const APP_ID = 'com.streamchat.overlay'
-export const APP_VERSION = '1.3.0'
+export const APP_VERSION = '1.4.0'
 // Repository GitHub pubblico da cui l'app scarica gli aggiornamenti.
 // Se cambia il nome utente o il nome del repository, aggiornare anche
 // publish.owner / publish.repo in electron-builder.yml.

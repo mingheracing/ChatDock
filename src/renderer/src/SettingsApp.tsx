@@ -49,13 +49,15 @@ import { Toggle } from './components/Toggle'
 const DEFAULT_APPEARANCE: OverlayAppearance = {
   backgroundOpacity: 45,
   fontSize: 16,
-  messageDurationSeconds: 60
+  messageDurationSeconds: 60,
+  showMessageBackground: true
 }
 
 const DEFAULT_ACTIVITY_APPEARANCE: OverlayAppearance = {
   backgroundOpacity: 45,
   fontSize: 16,
-  messageDurationSeconds: 20
+  messageDurationSeconds: 20,
+  showMessageBackground: true
 }
 
 type SectionId = 'links' | 'chats' | 'activity' | 'shortcuts' | 'general' | 'about'
@@ -1417,7 +1419,9 @@ export function SettingsApp(): React.JSX.Element {
                 <div className="preview-frame">
                   <div className="preview-desktop">
                     <div
-                      className="preview-chat"
+                      className={`preview-chat${
+                        appearanceSlot.appearance.showMessageBackground === false ? ' is-plain' : ''
+                      }`}
                       style={{
                         backgroundColor:
                           appearanceSlot.mode === 'window'
@@ -1528,6 +1532,19 @@ export function SettingsApp(): React.JSX.Element {
                         changeAppearance(appearanceSlot.id, {
                           messageDurationSeconds: checked ? 0 : 60
                         })
+                      }
+                    />
+                  </div>
+                  <div className="setting-row">
+                    <div className="setting-row-text">
+                      <div className="setting-title">Riquadri dei messaggi</div>
+                    </div>
+                    <Toggle
+                      checked={appearanceSlot.appearance.showMessageBackground !== false}
+                      disabled={busy}
+                      label="Riquadri dei messaggi"
+                      onChange={(checked) =>
+                        changeAppearance(appearanceSlot.id, { showMessageBackground: checked })
                       }
                     />
                   </div>
@@ -1846,6 +1863,21 @@ export function SettingsApp(): React.JSX.Element {
                           onChange={(checked) =>
                             changeActivityAppearance(activitySlot.id, {
                               messageDurationSeconds: checked ? 0 : 20
+                            })
+                          }
+                        />
+                      </div>
+                      <div className="setting-row">
+                        <div className="setting-row-text">
+                          <div className="setting-title">Riquadri degli eventi</div>
+                        </div>
+                        <Toggle
+                          checked={activitySlot.appearance.showMessageBackground !== false}
+                          disabled={busy}
+                          label="Riquadri degli eventi"
+                          onChange={(checked) =>
+                            changeActivityAppearance(activitySlot.id, {
+                              showMessageBackground: checked
                             })
                           }
                         />

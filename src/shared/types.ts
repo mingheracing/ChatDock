@@ -94,6 +94,8 @@ export interface OverlayAppearance {
   fontSize: number
   /** Dopo quanti secondi un messaggio scompare, da 10 a 300. */
   messageDurationSeconds: number
+  /** Mostra il riquadro stondato dietro ogni messaggio o evento. */
+  showMessageBackground: boolean
 }
 
 /** Una finestra della chat. Le piattaforme sono divise tra gli overlay. */
