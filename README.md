@@ -6,9 +6,11 @@
 
 ## Stato
 
-**Finestra normale ed Edit Mode (versione 1.2.0).** Ogni overlay attivo e ogni finestra del feed attività ha ora una **Finestra** normale in stile chat popup di YouTube Studio: frame **nativo di Windows** (didascalia, riduci a icona, ingrandisci, tutto schermo, bordo ridimensionabile e X), non sempre sopra le altre e presente nella barra delle applicazioni. Dentro c’è solo la chat o il feed, su sfondo nero pieno. La **X** chiude solo quella Finestra e ChatDock resta nella tray. La vecchia **Finestra nera** si chiama ora **Edit Mode**: niente più quadrati visibili, bordo 2 px `#494949`, zone invisibili su bordi e angoli per ridimensionare. `Ctrl+Alt+W` (modificabile) apre o nasconde le Finestre; `Ctrl+Alt+E` resta per trasparente ↔ Edit Mode. Dettagli in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`.
+**Design Apple con Liquid Glass (versione 1.3.0).** ChatDock ora segue le **Apple Human Interface Guidelines** e il linguaggio **Liquid Glass**: superfici opache per i contenuti (pannelli, righe, messaggi) e vetro sfocato **solo** su barra laterale, barra del titolo, testate e toolbar; **colori semantici** con tema scuro (`#000000`, accento `#0a84ff`) e chiaro (`#f2f2f7`, accento `#007aff`); **angoli stondati** 10 / 14 / 22 px; font di sistema; interruttore Apple 51×31 px, segmenti, campi e slider arrotondati; niente più maiuscolo spaziato. Il blu Apple sostituisce l’oro Lamborghini ovunque (restano i colori dei loghi delle piattaforme e il logo “Fessura di luce”). Il design è descritto in `DESIGN.md`, i dettagli in `docs/RESTYLE-APPLE.md`. Due skill trovate online e installate per il lavoro sono citate in `DESIGN-LICENSE.md` (MIT).
 
-**Design Lamborghini (versione 1.1.0).** L’app ora segue uno dei design di [voltagent/awesome-design-md](https://github.com/voltagent/awesome-design-md), scelto perché è il più vicino ai colori che ChatDock aveva già: **tela nera assoluta** `#000000`, pannelli in scala di grigi `#181818`/`#202020` e **oro Lamborghini** `#FFC000` come unico accento. Titoli, etichette, voci del menu e pulsanti sono in **maiuscolo con spaziatura ampia**, gli angoli sono **netti** (0 px) e i pulsanti secondari sono trasparenti con bordo bianco; quello primario è oro pieno con testo nero. Il file del design è salvato come `DESIGN.md` nella radice del progetto; dettagli in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`.
+**Finestra normale ed Edit Mode (versione 1.2.0, inclusa).** Ogni overlay attivo e ogni finestra del feed attività ha una **Finestra** normale in stile chat popup di YouTube Studio: frame **nativo di Windows** (didascalia, riduci a icona, ingrandisci, tutto schermo, bordo ridimensionabile e X), non sempre sopra le altre e presente nella barra delle applicazioni. Dentro c’è solo la chat o il feed, su sfondo nero pieno. La **X** chiude solo quella Finestra e ChatDock resta nella tray. La vecchia **Finestra nera** si chiama ora **Edit Mode**: niente più quadrati visibili, bordo 2 px `#494949`, zone invisibili su bordi e angoli per ridimensionare. `Ctrl+Alt+W` (modificabile) apre o nasconde le Finestre; `Ctrl+Alt+E` resta per trasparente ↔ Edit Mode. Dettagli in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`.
+
+**Design precedente — Lamborghini (versione 1.1.0).** Nero assoluto, pannelli `#181818`/`#202020`, oro `#FFC000`, maiuscolo spaziato e angoli netti sono stati sostituiti dallo stile Apple nella 1.3.0; il documento storico resta in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`.
 
 Resta incluso il **Collaudo finale (1.0.0)**: **log locale** in `%APPDATA%\ChatDock\logs\chatdock.log` (resta sul tuo PC, ruota a 1 MB) e in **Impostazioni → Informazioni → Diagnostica** ci sono **Apri cartella log** e **Copia diagnostica**: copia versioni, stato di overlay/feed/connessioni, scorciatoie, aggiornamenti e ultime righe del log, senza nomi dei canali, password, token o chiavi. Tutte le verifiche sono raccolte in `docs/COLLAUDO-FINALE.md`.
 
@@ -25,7 +27,7 @@ Restano tutte le funzioni dell’**Ondata 3.5 (0.12.2)**: impostazioni minimali 
 - **Finestra normale (stile chat popup di YouTube Studio):** una Finestra per ogni overlay attivo e per ogni finestra del feed attività, con frame nativo di Windows (riduci a icona, ridimensiona, tutto schermo, X), senza intestazione, toolbar o maniglie finte. Non è sempre sopra le altre ed è nella barra delle applicazioni. La X chiude solo quella Finestra; ChatDock resta nella tray. Posizione e dimensione sono salvate a parte (`popupBounds`). Dettagli in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`.
 - **Edit Mode:** la vecchia **Finestra nera** cambia nome in **Edit Mode**; niente più quadrati visibili, solo bordi e angoli invisibili da trascinare per ridimensionare, con bordo 2 px `#494949`. Si attiva con `Ctrl+Alt+E`, l’occhio barrato o l’interruttore nelle impostazioni.
 - **Nuova scorciatoia `Ctrl+Alt+W`:** apre o nasconde tutte le Finestre normali; modificabile in **Scorciatoie**. Voce **Finestra (`Ctrl+Alt+W`)** nella tray.
-- **Nuovo design (Lamborghini):** nero assoluto, pannelli grigio carbone, oro `#FFC000` come unico accento, titoli e pulsanti in maiuscolo con spaziatura ampia, angoli netti. Il tema chiaro resta disponibile come adattamento. Dettagli in `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`.
+- **Design Apple con Liquid Glass:** barra laterale, barra del titolo, testate e toolbar in vetro sfocato; contenuti su pannelli opachi con angoli da 22 px; pulsanti, campi, interruttore Apple 51×31, segmenti e slider arrotondati; accento blu di sistema; temi scuro e chiaro; rispetto di movimento ridotto, trasparenza ridotta e contrasto maggiore. Se Windows ha gli **effetti di trasparenza** spenti, il vetro diventa automaticamente una superficie piena. Dettagli in `DESIGN.md` e `docs/RESTYLE-APPLE.md`.
 - **Diagnostica e log locale:** in **Impostazioni → Informazioni → Diagnostica** trovi il percorso del log, **Apri cartella log** e **Copia diagnostica**. Il log non esce dal PC; chiavi e token vengono sostituiti con `[omesso]` anche se finissero per errore in un messaggio.
 - **Nome e logo nuovi:** l’app si chiama **ChatDock** e usa il logo “Fessura di luce” nell’installer, nella finestra, nella barra delle icone e nella tray.
 - **Impostazioni minimali:** via il riquadro **Come funziona**, via le descrizioni ripetute; ogni collegamento ha **un solo pulsante** — **Connetti** quando il canale è scollegato, **Scollega** quando è collegato. Il campo YouTube è una **riga sola** (per più dirette separa i link con una virgola).
@@ -121,9 +123,9 @@ mentre la diretta è in corso e restano in memoria: alla chiusura dell’app spa
 
 ## Installazione
 
-L'ultima versione installabile è la **1.2.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
+L'ultima versione installabile è la **1.3.0**, scaricabile da **https://github.com/mingheracing/ChatDock/releases/latest**. Gli aggiornamenti successivi vengono proposti dall’app.
 
-1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-1.2.0-Setup.exe` (oppure usare la copia in `release`).
+1. Aprire la pagina **Releases** del repository e scaricare `ChatDock-1.3.0-Setup.exe` (oppure usare la copia in `release`).
 2. Fare doppio clic sull’installer.
 3. Se Windows mostra l'avviso SmartScreen: cliccare **Ulteriori informazioni** e poi **Esegui comunque** (l'installer non è firmato).
 4. Scegliere la cartella di installazione e completare.
@@ -255,6 +257,7 @@ npm.cmd run dist     # crea l'installer in release/
 - Versione 1.0.0 — **sicurezza**: nessun file sensibile nel repository, nessuna chiave o token tracciati, CSP attiva nell'app installata, `contextIsolation`, `sandbox` e `nodeIntegration: false` su tutte le finestre, permessi negati e navigazione esterna bloccata; dettagli in `docs/COLLAUDO-FINALE.md`.
 - Versione 1.1.0 — **design Lamborghini** da `voltagent/awesome-design-md`: tela `#000000`, pannelli `#181818`/`#202020`, oro `#FFC000` come unico accento, testi maiuscoli con spaziatura ampia, angoli netti e pulsanti ghost/primari come da `DESIGN.md`. Typecheck pulito; smoke test `ok: true` con `settingsUiOk`, `activitySettingsUiOk`, `guideSectionOk`, `diagnosticsOk`, `identityOk` e `startTransparentOk`; screenshot in `%TEMP%\streamchat-smoke-settings*.png`, `-onboarding.png` e `-edit.png`.
 - Versione 1.2.0 — **Finestra normale ed Edit Mode**: smoke test `ok: true` con `editVisualOk` (etichetta **Edit Mode**, bordo 2 px `#494949`, nessun quadrato visibile ma angolo 14 px con cursore `nesw-resize` e trascinamento che ridimensiona ancora), `popupOk` (Finestra chat con frame nativo verificato con `GetWindowLongPtr`: didascalia, bordo ridimensionabile, riduci a icona, ingrandisci, menu di sistema; non sempre sopra le altre; ridimensionabile/minimizzabile/massimizzabile/tutto schermo; titolo e URL `window=popup&overlay=1`; sfondo nero; niente intestazione/toolbar/maniglie finte; messaggi demo presenti; bounds 520×700 salvati; `Ctrl+Alt+W` nasconde e riapre; la X distrugge solo la Finestra e l’overlay resta vivo), `activityPopupOk` (stessa verifica per la Finestra del feed attività con eventi demo) e `settingsPopupOk` (pulsanti **Apri Finestra**/**Chiudi Finestra** e stato nella nota); screenshot `%TEMP%\streamchat-smoke-popup.png`, `-edit.png`, `-settings-chat.png` e `-onboarding-controls.png`. Installer `ChatDock-1.2.0-Setup.exe` installato e smoke test sull’app installata `ok: true`.
+- Versione 1.3.0 — **restyle Apple con Liquid Glass**: token semantici scuro/chiaro, vetro su sidebar e barra del titolo (`blur(24px) saturate(180%)`), superfici opache con raggio 22 px, pulsanti 14 px, switch 51×31 px, segmenti 9/7 px, select 10 px, `h1` senza maiuscolo forzato, font di sistema, accenti `#0a84ff` (scuro) e `#007aff` (chiaro), sfondi impostazioni `rgb(0, 0, 0)` e `rgb(242, 242, 247)`; controllo `appleStyleOk` nello smoke test (`ok: true`), con fallback opaco verificato quando Windows segnala trasparenza ridotta. Screenshot `%TEMP%\streamchat-smoke-settings*.png`, `-settings-light.png`, `-onboarding.png`, `-edit.png`, `-popup.png`, `-activity.png`.
 - Twitch — controllo TypeScript, compilazione e test automatico: superati.
 - Twitch — connessione IRC anonima reale al canale `pgl`: 25 messaggi ricevuti in 20 secondi.
 - Twitch — conversione di messaggi reali: autore, colore, orario, badge e testo corretti.
@@ -286,9 +289,9 @@ npm.cmd run dist     # crea l'installer in release/
 - Emote — URL reali controllati: `200 image/webp`.
 - Emote — test automatico con diretta reale: emote 7TV mostrata nell’overlay (`cdn.7tv.app`), risultato `ok: true`.
 
-**Prova nell'app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate; Ondata 3.7, Ondata 3.8 e collaudo finale riunite nella **1.0.0**; **Ondata 4 (design Lamborghini)** nella **1.1.0**; **Ondata 5 (Finestra normale ed Edit Mode)** nella **1.2.0**, approvata dall’utente.
+**Prova nell'app installata:** Twitch, YouTube, TikTok, Ondata 1, Ondata 2.1, Ondata 2.2, Ondata 3.1, Ondata 3.2, Ondata 3.4, Ondata 3.3, Ondata 3.5 e Ondata 3.6 completate e approvate; Ondata 3.7, Ondata 3.8 e collaudo finale riunite nella **1.0.0**; **Ondata 4 (design Lamborghini)** nella **1.1.0**; **Ondata 5 (Finestra normale ed Edit Mode)** nella **1.2.0**, approvata dall’utente; **Restyle Apple con Liquid Glass** nella **1.3.0**.
 
-Dettagli completi in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`, `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`, `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
+Dettagli completi in `docs/RESTYLE-APPLE.md`, `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`, `docs/ONDATA-4-DESIGN-LAMBORGHINI.md`, `docs/COLLAUDO-FINALE.md`, `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md`, `docs/ONDATA-3-7-AVVIO.md`, `docs/ONDATA-3-6-FEED-ATTIVITA.md`, `docs/ONDATA-2-2-ACTIVITY-FEED.md`, `docs/ONDATA-2-1-CHAT-SEPARATE.md`, `docs/ONDATA-1-MODIFICHE.md`, `docs/FASE-7-EMOTE.md`, `docs/FASE-6-TIKTOK.md`, `docs/FASE-5-YOUTUBE.md`, `docs/FASE-4-TWITCH.md` e `docs/FASE-3-INTERATTIVO.md`.
 
 ## Limiti attuali
 
@@ -318,7 +321,7 @@ Dettagli completi in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`, `docs/ONDATA-4-DESIG
 - L'esclusione dalla cattura può non funzionare con alcuni giochi o programmi di registrazione.
 - L'overlay non è garantito sopra giochi in fullscreen esclusivo o con anti-cheat.
 - L'installer non è firmato, quindi SmartScreen mostrerà un avviso.
-- Design: il font LamboType del design Lamborghini non è incluso (è proprietario), quindi l’interfaccia usa il fallback di sistema (Segoe UI/Roboto/Helvetica/Arial); il logo “Fessura di luce” resta quello originale con l’ambra. Il tema chiaro è un adattamento, perché il design nasce solo scuro.
+- Design: lo stile Apple usa il font di sistema (su Windows Segoe UI; nessun font Apple scaricato) e il logo “Fessura di luce” resta quello originale con l’ambra. Con gli **effetti di trasparenza** di Windows spenti il vetro sfocato si sostituisce con una superficie piena, come previsto dall’accessibilità Apple.
 - Scorciatoie: se un altro programma occupa `Ctrl+Alt+W`, ChatDock lo segnala in **Scorciatoie** e la Finestra si può aprire dalla tray o dalle impostazioni.
 
 ## Documenti
@@ -340,11 +343,12 @@ Dettagli completi in `docs/ONDATA-5-FINESTRA-EDIT-MODE.md`, `docs/ONDATA-4-DESIG
 - `docs/ONDATA-3-5-PULIZIA.md` — impostazioni minimali, un pulsante Connetti/Scollega, YouTube a una riga, messaggi sempre visibili.
 - `docs/ONDATA-3-8-MENU-SCORCIATOIE-FEED.md` — menu a sei sezioni, scorciatoie personalizzabili, feed attività in più finestre.
 - `docs/COLLAUDO-FINALE.md` — diagnostica, log senza segreti, demo, sicurezza, checklist finale e tag v1.0.0.
-- `docs/ONDATA-4-DESIGN-LAMBORGHINI.md` — design Lamborghini da `awesome-design-md`: scelta, colori, tipografia, componenti e test.
+- `docs/ONDATA-4-DESIGN-LAMBORGHINI.md` — design Lamborghini da `awesome-design-md`: scelta, colori, tipografia, componenti e test (storico).
 - `docs/ONDATA-5-FINESTRA-EDIT-MODE.md` — Finestra normale con frame nativo, Edit Mode senza quadrati, nuova scorciatoia `Ctrl+Alt+W` e test.
-- `DESIGN.md` — il design system applicato (Lamborghini), con la licenza MIT originale in `DESIGN-LICENSE.md`.
+- `docs/RESTYLE-APPLE.md` — restyle Apple con Liquid Glass: ricerca e skill installate, token, componenti, accessibilità e verifiche.
+- `DESIGN.md` — il design system applicato (Apple HIG e Liquid Glass), con fonti e licenze in `DESIGN-LICENSE.md`.
 - `AGENTS.md` — decisioni tecniche e stato del progetto.
 
-## Versione 1.2.0
+## Versione 1.3.0
 
-Il progetto è alla **versione 1.2.0**: tutte le fasi e le ondate di modifiche sono completate, il collaudo finale della 1.0.0 è superato, l’interfaccia segue il design **Lamborghini** scelto da `awesome-design-md` e chat e feed hanno la nuova **Finestra normale** in stile chat popup di YouTube Studio, con la vecchia finestra nera rinominata **Edit Mode** e senza quadrati visibili. L’installer `ChatDock-1.2.0-Setup.exe` è pubblicato su GitHub Releases. I limiti noti sono elencati qui sopra; altri cambiamenti seguiranno solo con una nuova ondata di modifiche.
+Il progetto è alla **versione 1.3.0**: tutte le fasi e le ondate di modifiche sono completate, il collaudo finale della 1.0.0 è superato, chat e feed hanno la **Finestra normale** in stile chat popup di YouTube Studio con la vecchia finestra nera rinominata **Edit Mode** e l’interfaccia segue le **Apple Human Interface Guidelines** con **Liquid Glass** (token semantici, angoli stondati, controlli Apple, accento blu). L’installer `ChatDock-1.3.0-Setup.exe` è pubblicato su GitHub Releases. I limiti noti sono elencati qui sopra; altri cambiamenti seguiranno solo con una nuova ondata di modifiche.

@@ -1251,18 +1251,22 @@ export async function runSmokeTest(
         await new Promise((resolve) => setTimeout(resolve, 500))
         const light = document.documentElement.dataset.theme
         const lightBackground = getComputedStyle(document.body).backgroundColor
+        const lightAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
         findSegment('Scuro')?.click()
         await new Promise((resolve) => setTimeout(resolve, 500))
         const dark = document.documentElement.dataset.theme
         const darkBackground = getComputedStyle(document.body).backgroundColor
-        return { initial, light, lightBackground, dark, darkBackground }
+        const darkAccent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()
+        return { initial, light, lightBackground, lightAccent, dark, darkBackground, darkAccent }
       })()`
     )) as {
       initial: string
       light: string
       lightBackground: string
+      lightAccent: string
       dark: string
       darkBackground: string
+      darkAccent: string
     }
 
     // Istantanea del tema chiaro, poi ritorno allo scuro.
@@ -1277,6 +1281,105 @@ export async function runSmokeTest(
     )
     await delay(400)
     await openSection('Chat')
+
+    // Stile Apple: Liquid Glass sul livello funzionale, superfici opache con
+    // angoli stondati, controlli di sistema (switch 51×31, segmenti, campi).
+    const appleStyle = (await settings.webContents.executeJavaScript(
+      `(() => {
+        const root = getComputedStyle(document.documentElement)
+        const sidebar = document.querySelector('.sidebar')
+        const head = document.querySelector('.page-head')
+        const panel = document.querySelector('.panel')
+        const toggle = document.querySelector('.toggle')
+        const button = document.querySelector('.button')
+        const track = document.querySelector('.segmented')
+        const seg = document.querySelector('.segment.is-active')
+        const select = document.querySelector('.select-input')
+        if (!sidebar || !head || !panel || !toggle || !button || !track || !seg || !select) return null
+        const style = (el) => getComputedStyle(el)
+        // La regola CSS di Liquid Glass, indipendente dalla preferenza di sistema
+        // sulla trasparenza ridotta (che spegne il filtro a livello di rendering).
+        let sidebarGlass = ''
+        let headGlass = ''
+        const matches = (rule, selector) =>
+          typeof rule.selectorText === 'string' &&
+          rule.selectorText.split(',').map((part) => part.trim()).includes(selector)
+        for (const sheet of Array.from(document.styleSheets)) {
+          let rules = []
+          try { rules = Array.from(sheet.cssRules) } catch { /* foglio non accessibile */ }
+          for (const rule of rules) {
+            if (matches(rule, '.sidebar')) sidebarGlass = rule.style.backdropFilter || rule.style.webkitBackdropFilter || ''
+            if (matches(rule, '.page-head')) headGlass = rule.style.backdropFilter || rule.style.webkitBackdropFilter || ''
+          }
+        }
+        return {
+          accent: root.getPropertyValue('--accent').trim(),
+          fontFamily: root.fontFamily,
+          reducedTransparency: window.matchMedia('(prefers-reduced-transparency: reduce)').matches,
+          sidebarBackdrop: style(sidebar).backdropFilter || style(sidebar).webkitBackdropFilter || '',
+          sidebarBackground: style(sidebar).backgroundColor,
+          sidebarGlass,
+          headGlass,
+          headBackdrop: style(head).backdropFilter || style(head).webkitBackdropFilter || '',
+          headRadius: style(head).borderTopLeftRadius,
+          headTransform: style(head.querySelector('h1')).textTransform,
+          panelRadius: style(panel).borderTopLeftRadius,
+          panelBackground: style(panel).backgroundColor,
+          toggleWidth: style(toggle).width,
+          toggleHeight: style(toggle).height,
+          buttonRadius: style(button).borderTopLeftRadius,
+          trackRadius: style(track).borderTopLeftRadius,
+          segRadius: style(seg).borderTopLeftRadius,
+          selectRadius: style(select).borderTopLeftRadius
+        }
+      })()`
+    )) as {
+      accent: string
+      fontFamily: string
+      reducedTransparency: boolean
+      sidebarBackdrop: string
+      sidebarBackground: string
+      sidebarGlass: string
+      headGlass: string
+      headBackdrop: string
+      headRadius: string
+      headTransform: string
+      panelRadius: string
+      panelBackground: string
+      toggleWidth: string
+      toggleHeight: string
+      buttonRadius: string
+      trackRadius: string
+      segRadius: string
+      selectRadius: string
+    } | null
+    const appleStyleOk =
+      appleStyle !== null &&
+      appleStyle.accent === '#0a84ff' &&
+      /Segoe UI|apple-system/i.test(appleStyle.fontFamily) &&
+      appleStyle.sidebarGlass.includes('blur(24px)') &&
+      appleStyle.sidebarGlass.includes('saturate(180%)') &&
+      appleStyle.headGlass.includes('blur(24px)') &&
+      (appleStyle.reducedTransparency
+        ? appleStyle.sidebarBackdrop === 'none' &&
+          appleStyle.sidebarBackground === 'rgb(28, 28, 30)'
+        : appleStyle.sidebarBackdrop.includes('blur(24px)') &&
+          appleStyle.sidebarBackdrop.includes('saturate(180%)') &&
+          appleStyle.headBackdrop.includes('blur(24px)')) &&
+      appleStyle.headRadius === '22px' &&
+      appleStyle.headTransform === 'none' &&
+      appleStyle.panelRadius === '22px' &&
+      appleStyle.panelBackground === 'rgb(28, 28, 30)' &&
+      appleStyle.toggleWidth === '51px' &&
+      appleStyle.toggleHeight === '31px' &&
+      appleStyle.buttonRadius === '14px' &&
+      appleStyle.trackRadius === '9px' &&
+      appleStyle.segRadius === '7px' &&
+      appleStyle.selectRadius === '10px' &&
+      settingsTheme.lightAccent === '#007aff' &&
+      settingsTheme.darkAccent === '#0a84ff' &&
+      settingsTheme.lightBackground === 'rgb(242, 242, 247)' &&
+      settingsTheme.darkBackground === 'rgb(0, 0, 0)'
 
     const settingsUiOk =
       settingsNavCount === 6 &&
@@ -1914,6 +2017,7 @@ export async function runSmokeTest(
         popupOk &&
         settingsMultiOk &&
         settingsUiOk &&
+        appleStyleOk &&
         updateOk &&
         updateSectionOk &&
         diagnosticsOk &&
@@ -1996,6 +2100,8 @@ export async function runSmokeTest(
       },
       identityOk,
       settingsUiOk,
+      appleStyle,
+      appleStyleOk,
       settingsNavCount,
       updateOk,
       updateSectionOk,

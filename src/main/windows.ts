@@ -224,7 +224,7 @@ export class WindowManager {
       icon: resourcePath('icon.png'),
       frame: true,
       transparent: false,
-      backgroundColor: '#0b0b0b',
+      backgroundColor: '#000000',
       hasShadow: true,
       resizable: true,
       movable: true,
@@ -708,7 +708,7 @@ export class WindowManager {
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`${params.label}: caricamento fallito (${code}) ${description} â€” ${url}`)
+      console.error(`${params.label}: caricamento fallito (${code}) ${description} — ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
@@ -743,7 +743,7 @@ export class WindowManager {
       minHeight: 560,
       title: `Impostazioni - ${APP_NAME}`,
       icon: resourcePath('icon.png'),
-      backgroundColor: light ? '#f8f8f8' : '#000000',
+      backgroundColor: light ? '#f2f2f7' : '#000000',
       autoHideMenuBar: true,
       show: false,
       webPreferences: {
@@ -783,7 +783,7 @@ export class WindowManager {
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`Impostazioni: caricamento fallito (${code}) ${description} â€” ${url}`)
+      console.error(`Impostazioni: caricamento fallito (${code}) ${description} — ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
@@ -869,7 +869,7 @@ export class WindowManager {
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`Aggiornamento: caricamento fallito (${code}) ${description} â€” ${url}`)
+      console.error(`Aggiornamento: caricamento fallito (${code}) ${description} — ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
@@ -964,7 +964,7 @@ export class WindowManager {
     })
 
     win.webContents.on('did-fail-load', (_event, code, description, url) => {
-      console.error(`Guida: caricamento fallito (${code}) ${description} â€” ${url}`)
+      console.error(`Guida: caricamento fallito (${code}) ${description} — ${url}`)
     })
 
     win.webContents.on('render-process-gone', (_event, details) => {
