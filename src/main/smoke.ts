@@ -3,7 +3,7 @@ import type { BrowserWindow } from 'electron'
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { APP_FULL_NAME, APP_NAME } from '../shared/constants'
+import { APP_FULL_NAME, APP_NAME, IPC } from '../shared/constants'
 import { resourcePath } from './paths'
 import type { ShortcutManager } from './shortcuts'
 import { mapIrcActivity } from './twitch/activity'
@@ -1500,6 +1500,8 @@ export async function runSmokeTest(
     let activityPopupCreated = false
     let activityPopupOk = false
     let activityPopupInfo: Record<string, unknown> = {}
+    let smoothnessInfo: Record<string, unknown> = {}
+    let smoothnessOk = false
     if (activityWindow && activityWindow2) {
       await waitForLoad(activityWindow)
       await waitForLoad(activityWindow2)
@@ -1811,6 +1813,96 @@ export async function runSmokeTest(
       await delay(1000)
       activityWindow2Removed =
         windows.getActivityWindow(2) === null && windows.getActivityWindow(1) !== null
+
+      // Fluidità: il feed si porta in fondo con uno scorrimento breve quando
+      // arrivano eventi, gli eventi entrano con l'animazione activity-in e le
+      // sezioni delle impostazioni con panel-in. La finestra viene rimpicciolita
+      // per avere di sicuro una barra di scorrimento.
+      if (windows.getActivityWindow(1) !== null) {
+        const originalActivityBounds = windows.getActivityBounds(1)
+        windows.setActivityBounds(1, {
+          x: originalActivityBounds.x ?? 100,
+          y: originalActivityBounds.y ?? 100,
+          width: 380,
+          height: 200
+        })
+        await delay(400)
+        const now = Date.now()
+        for (let index = 0; index < 5; index += 1) {
+          windows.sendToActivities(IPC.activityEvent, {
+            id: `smoke-smooth-${now}-${index}`,
+            platform: 'twitch',
+            kind: 'bits',
+            author: 'ProvaFluidita',
+            text: `Evento di prova fluidità ${index + 1}`,
+            amount: 100,
+            timestamp: now - (5 - index) * 100
+          })
+        }
+        await delay(900)
+        const activitySmooth = (await activityWindow.webContents.executeJavaScript(
+          `(() => {
+            const list = document.querySelector('.activity-list')
+            const items = Array.from(document.querySelectorAll('.activity-item'))
+            if (!list || items.length === 0) return null
+            const last = items[items.length - 1]
+            return {
+              count: items.length,
+              scrollHeight: list.scrollHeight,
+              clientHeight: list.clientHeight,
+              scrollTop: list.scrollTop,
+              atBottom:
+                list.scrollHeight > list.clientHeight &&
+                list.scrollHeight - list.scrollTop - list.clientHeight <= 2,
+              animationName: getComputedStyle(last).animationName,
+              animationDuration: getComputedStyle(last).animationDuration,
+              hasTest: items.some((item) =>
+                item.innerText.includes('Evento di prova fluidità')
+              )
+            }
+          })()`
+        )) as {
+          count: number
+          scrollHeight: number
+          clientHeight: number
+          scrollTop: number
+          atBottom: boolean
+          animationName: string
+          animationDuration: string
+          hasTest: boolean
+        } | null
+        const messageAnimation = (await overlay.webContents.executeJavaScript(
+          `(() => {
+            const item = document.querySelector('.message')
+            return item ? getComputedStyle(item).animationName : null
+          })()`
+        )) as string | null
+        const panelAnimation = (await settings.webContents.executeJavaScript(
+          `(() => {
+            const panel = document.querySelector('.settings-page > .panel')
+            return panel ? getComputedStyle(panel).animationName : null
+          })()`
+        )) as string | null
+        windows.setActivityBounds(1, originalActivityBounds)
+        await delay(300)
+        smoothnessInfo = {
+          activity: activitySmooth,
+          messageAnimation,
+          panelAnimation,
+          reducedMotion: (await activityWindow.webContents.executeJavaScript(
+            "window.matchMedia('(prefers-reduced-motion: reduce)').matches"
+          )) as boolean
+        }
+        smoothnessOk =
+          activitySmooth !== null &&
+          activitySmooth.count >= 5 &&
+          activitySmooth.atBottom &&
+          activitySmooth.animationName === 'activity-in' &&
+          activitySmooth.animationDuration === '0.32s' &&
+          activitySmooth.hasTest &&
+          messageAnimation === 'message-in' &&
+          panelAnimation === 'panel-in'
+      }
     }
 
     await overlay.webContents.executeJavaScript('window.api.setActivityEnabled(false)')
@@ -2145,6 +2237,7 @@ export async function runSmokeTest(
         activityWindow2Removed &&
         activityWindowRemoved &&
         activitySettingsUiOk &&
+        smoothnessOk &&
         typeof settingsAllText === 'string' &&
         [
           'Aspetto',
@@ -2355,6 +2448,8 @@ export async function runSmokeTest(
       activityWindow2Removed,
       activityWindowRemoved,
       activitySettingsUiOk,
+      smoothness: smoothnessInfo,
+      smoothnessOk,
       activityImagePath,
       settingsOverlayRows,
       settingsAppearanceTabs,

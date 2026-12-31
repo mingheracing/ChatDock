@@ -297,7 +297,7 @@ export function OnboardingApp(): React.JSX.Element {
           ))}
         </nav>
 
-        <div className="onboarding-content">
+        <div className="onboarding-content" key={step.id}>
           <div className="onboarding-step-head">
             {step.id === 'twitch' || step.id === 'youtube' || step.id === 'tiktok' ? (
               <span className={`onboarding-logo is-${step.id}`}>

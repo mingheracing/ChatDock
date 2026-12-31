@@ -15,6 +15,11 @@ import { DEFAULT_SHORTCUTS, formatAccelerator } from '../../shared/shortcuts'
 import { IconButton } from './components/IconButton'
 import { CloseIcon, EditIcon, EyeOffIcon, MinusIcon, PlusIcon, SettingsIcon } from './components/Icons'
 import { MessageItem } from './components/MessageItem'
+import {
+  cancelSmoothScroll,
+  isSmoothScrolling,
+  scrollToBottom
+} from './lib/smoothScroll'
 
 const MAX_RENDERED = 100
 const MIN_WIDTH = 280
@@ -103,6 +108,7 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
   const [bounds, setBounds] = useState<OverlayBounds | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const stickToBottom = useRef(true)
+  const didInitialScroll = useRef(false)
   const durationRef = useRef(FALLBACK_APPEARANCE.messageDurationSeconds)
   const platformsRef = useRef<string>('')
   const platformsKeyRef = useRef<string>('')
@@ -151,13 +157,6 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
           ? 'Online'
           : 'Offline'
 
-  const scrollToBottom = useCallback((): void => {
-    const element = listRef.current
-    if (element) {
-      element.scrollTop = element.scrollHeight
-    }
-  }, [])
-
   useEffect(() => {
     document.title = windowTitle
   }, [windowTitle])
@@ -196,7 +195,6 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
             .filter((message) => platforms.includes(message.platform) && message.timestamp >= cutoff)
             .slice(-MAX_RENDERED)
         )
-        requestAnimationFrame(scrollToBottom)
         if (!popup && loadedSlot?.mode === 'window') {
           setBounds(await window.api.getOverlayBounds(overlayId))
         }
@@ -270,9 +268,10 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
           })
         })
       } else {
-        setMessages((current) =>
-          current.filter((message) => nextPlatforms.includes(message.platform))
-        )
+        setMessages((current) => {
+          const next = current.filter((message) => nextPlatforms.includes(message.platform))
+          return next.length === current.length ? current : next
+        })
       }
     })
 
@@ -284,7 +283,7 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
       offClear()
       offSettings()
     }
-  }, [overlayId, popup, scrollToBottom])
+  }, [overlayId, popup])
 
   useEffect(() => {
     durationRef.current = appearance.messageDurationSeconds
@@ -306,11 +305,17 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
     return () => clearInterval(timer)
   }, [appearance.messageDurationSeconds])
 
+  // Scorre in fondo con un'animazione breve solo quando arrivano messaggi
+  // nuovi; al primo caricamento salta subito in fondo.
   useEffect(() => {
-    if (stickToBottom.current) {
-      scrollToBottom()
+    if (messages.length === 0) {
+      return
     }
-  }, [messages, scrollToBottom])
+    if (stickToBottom.current) {
+      scrollToBottom(listRef.current, { smooth: didInitialScroll.current })
+    }
+    didInitialScroll.current = true
+  }, [messages])
 
   useEffect(() => {
     if (!editMode) {
@@ -329,11 +334,15 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
 
   const handleScroll = (): void => {
     const element = listRef.current
-    if (!element) {
+    if (!element || isSmoothScrolling(element)) {
       return
     }
     const distance = element.scrollHeight - element.scrollTop - element.clientHeight
     stickToBottom.current = distance < 48
+  }
+
+  const stopAutoScroll = (): void => {
+    cancelSmoothScroll(listRef.current)
   }
 
   const makeTransparent = async (): Promise<void> => {
@@ -520,6 +529,9 @@ export function OverlayApp({ overlayId, popup = false }: OverlayAppProps): React
           className="message-list"
           ref={listRef}
           onScroll={handleScroll}
+          onWheel={stopAutoScroll}
+          onPointerDown={stopAutoScroll}
+          onTouchStart={stopAutoScroll}
           role="log"
           aria-live="polite"
           aria-label="Messaggi della chat"

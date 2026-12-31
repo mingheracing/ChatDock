@@ -1,7 +1,7 @@
 # Design di ChatDock — Apple HIG e Liquid Glass
 
 Questo documento descrive il design system usato da ChatDock dalla versione
-**1.3.0**, aggiornato nella **1.4.0**. Segue le **Apple Human Interface
+**1.3.0**, aggiornato nella **1.5.0**. Segue le **Apple Human Interface
 Guidelines** (colori semantici, tipografia di sistema, controlli familiari) e
 il linguaggio **Liquid Glass** delle skill `apple-design` e
 `claude-liquid-glass`, adattato a un'app desktop Windows/Electron (dove non
@@ -29,8 +29,12 @@ nella cronologia Git.
 - **Angoli generosi e coerenti.** 10 / 14 / 22 px e pillola; i controlli hanno
   forme riconoscibili (switch a pillola, segmenti, campi arrotondati).
 - **Movimento breve e naturale.** `cubic-bezier(0.32, 0.72, 0, 1)`, 0,35 s per
-  le transizioni di base e 0,15 s per hover/pressione. Rispetta
-  `prefers-reduced-motion`, `prefers-reduced-transparency` e `prefers-contrast`.
+  le transizioni di base e 0,15 s per hover/pressione; comparse di messaggi,
+  eventi e pannelli fra 0,28 e 0,32 s, scorrimento automatico fra 140 e 240 ms.
+  Dalla 1.5.0 le animazioni restano attive anche con `prefers-reduced-motion`
+  (su questo PC Windows ha gli effetti di animazione spenti): sono brevi e
+  leggere, solo `opacity` e `transform`. Restano attivi
+  `prefers-reduced-transparency` e `prefers-contrast`.
 - **Niente marchi Apple.** Nessun logo, font proprietario o trademark Apple:
   si usa il font di sistema e il logo “Fessura di luce” di ChatDock.
 
@@ -120,7 +124,15 @@ valori degli slider, versioni).
 - Spaziature: 4 / 8 / 12 / 16 / 20 / 24 / 32 px.
 - Movimento: `--ease-sheet: cubic-bezier(0.32, 0.72, 0, 1)`, `--dur-base: 0.35s`,
   `--dur-fast: 0.15s`.
-- Pressione: i pulsanti si riducono a `scale(0.97)`.
+- Pressione: i pulsanti e i segmenti si riducono a `scale(0.97)`, i pulsanti
+  icona a `scale(0.9)`, le voci laterali a `scale(0.985)`, la manopola degli
+  interruttori a `scale(0.92)`; i cursori ingrandiscono la manopola a 1,08.
+- Comparse: `message-in` (0,28 s, opacità + 6 px), `activity-in` (0,32 s,
+  opacità + 10 px + scala 0,98→1), `panel-in` (0,3 s, opacità + 6 px) per
+  pannelli delle impostazioni e passaggi della guida.
+- Scorrimento: chat e feed si portano in fondo con `requestAnimationFrame`
+  (140–240 ms, ease-out cubico) solo se si era già in fondo; rotella, tocco o
+  clic interrompono subito l'animazione. Vedi `src/renderer/src/lib/smoothScroll.ts`.
 
 ## 5. Componenti
 
@@ -151,7 +163,9 @@ valori degli slider, versioni).
 ## 6. Accessibilità
 
 - Contrasto: testo nero su `--accent-fill` oro ≥ 4,5:1 in entrambi i temi.
-- `prefers-reduced-motion`: animazioni e transizioni quasi istantanee.
+- Movimento: le animazioni restano attive anche con `prefers-reduced-motion`
+  perché la fluidità è stata chiesta per questo PC (che segnala movimento
+  ridotto); sono tutte sotto 0,35 s e non usano proprietà di layout.
 - `prefers-reduced-transparency`: vetro spento, superfici piene.
 - `prefers-contrast: more`: testi secondari e filetti più marcati, contorno sui
   pannelli.
@@ -160,8 +174,11 @@ valori degli slider, versioni).
 
 | File | Ruolo |
 | --- | --- |
-| `src/renderer/src/styles.css` | token, temi, vetro, componenti, adattamenti |
+| `src/renderer/src/styles.css` | token, temi, vetro, componenti, animazioni, adattamenti |
+| `src/renderer/src/lib/smoothScroll.ts` | scorrimento morbido condiviso di chat e feed |
+| `src/renderer/src/components/ActivityItem.tsx` | evento del feed memoizzato |
 | `src/main/windows.ts` | sfondi iniziali delle finestre (`#000000` scuro, `#f2f2f7` chiaro) |
-| `src/main/smoke.ts` | controlli `appleStyleOk` (vetro, raggi, oro, switch, font), `messageBackgroundOk`, `activityBackgroundOk` |
+| `src/main/smoke.ts` | controlli `appleStyleOk` (vetro, raggi, oro, switch, font), `messageBackgroundOk`, `activityBackgroundOk`, `smoothnessOk` |
 | `docs/RESTYLE-APPLE.md` | resoconto del restyle 1.3.0 e verifiche |
 | `docs/ONDATA-6-LIQUID-GLASS-ORO.md` | oro, vetro esteso, riquadri dei messaggi/eventi e verifiche 1.4.0 |
+| `docs/ONDATA-7-FLUIDITA.md` | scorrimento morbido, comparsa, ottimizzazioni del feed e verifiche 1.5.0 |

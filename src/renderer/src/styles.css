@@ -482,6 +482,7 @@ summary:focus-visible {
   padding: 28px 32px 20px;
   overflow-y: auto;
   user-select: text;
+  animation: panel-in 0.3s var(--ease-sheet) both;
 }
 
 .onboarding-step-head {
@@ -836,12 +837,19 @@ summary:focus-visible {
   background: transparent;
   color: var(--label-2);
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease-out, color var(--dur-fast) ease-out;
+  transition:
+    background-color var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out,
+    transform var(--dur-fast) ease-out;
 }
 
 .icon-button:hover {
   background: var(--fill-2);
   color: var(--label);
+}
+
+.icon-button:active {
+  transform: scale(0.9);
 }
 
 .icon-button svg {
@@ -1030,6 +1038,7 @@ summary:focus-visible {
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.07);
   transition: background-color var(--dur-fast) ease-out;
+  animation: message-in 0.28s var(--ease-sheet) both;
 }
 
 .message:last-child {
@@ -1205,6 +1214,7 @@ summary:focus-visible {
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.07);
   transition: background-color var(--dur-fast) ease-out;
+  animation: activity-in 0.32s var(--ease-sheet) both;
 }
 
 .activity-item:hover {
@@ -1463,7 +1473,14 @@ body.settings-window ::-webkit-scrollbar-track {
   letter-spacing: 0;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease-out, color var(--dur-fast) ease-out;
+  transition:
+    background-color var(--dur-fast) ease-out,
+    color var(--dur-fast) ease-out,
+    transform var(--dur-fast) ease-out;
+}
+
+.nav-item:active {
+  transform: scale(0.985);
 }
 
 .nav-item svg {
@@ -1579,6 +1596,12 @@ body.settings-window ::-webkit-scrollbar-track {
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--bg-cell);
+}
+
+/* Le sezioni entrano con una comparsa breve quando si cambia voce. */
+.settings-page > .panel,
+.settings-page > .alert {
+  animation: panel-in 0.3s var(--ease-sheet) both;
 }
 
 .panel h2 {
@@ -1925,7 +1948,13 @@ body.settings-window ::-webkit-scrollbar-track {
   color: var(--label);
   font: inherit;
   font-size: 14px;
-  transition: background-color var(--dur-fast) ease-out;
+  transition:
+    background-color var(--dur-fast) ease-out,
+    border-color var(--dur-fast) ease-out;
+}
+
+.text-input:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--label) 24%, transparent);
 }
 
 .text-input::placeholder {
@@ -1958,6 +1987,13 @@ body.settings-window ::-webkit-scrollbar-track {
   font: inherit;
   font-size: 13px;
   cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease-out,
+    border-color var(--dur-fast) ease-out;
+}
+
+.select-input:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--label) 24%, transparent);
 }
 
 .select-input:focus {
@@ -2008,6 +2044,14 @@ body.settings-window ::-webkit-scrollbar-track {
 .button:active:not(:disabled) {
   opacity: 0.85;
   transform: scale(0.97);
+}
+
+.icon-button:focus-visible,
+.nav-item:focus-visible,
+.segment:focus-visible,
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .button:disabled {
@@ -2085,7 +2129,12 @@ body.settings-window ::-webkit-scrollbar-track {
   cursor: pointer;
   transition:
     background-color var(--dur-fast) ease-out,
-    box-shadow var(--dur-fast) ease-out;
+    box-shadow var(--dur-fast) ease-out,
+    transform var(--dur-fast) ease-out;
+}
+
+.segment:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .segment svg {
@@ -2332,6 +2381,16 @@ kbd {
   box-shadow:
     0 3px 8px rgba(0, 0, 0, 0.18),
     0 1px 1px rgba(0, 0, 0, 0.16);
+  transition:
+    transform var(--dur-fast) ease-out,
+    box-shadow var(--dur-fast) ease-out;
+}
+
+.range-field input[type="range"]:active::-webkit-slider-thumb {
+  transform: scale(1.08);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.24),
+    0 1px 2px rgba(0, 0, 0, 0.18);
 }
 
 .range-field input[type="range"]:focus-visible {
@@ -2378,9 +2437,17 @@ kbd {
   transition: transform 0.25s var(--ease-sheet);
 }
 
+.toggle:active:not(:disabled) .toggle-knob {
+  transform: scale(0.92);
+}
+
 .toggle.is-on .toggle-knob {
   background: #ffffff;
   transform: translateX(20px);
+}
+
+.toggle.is-on:active:not(:disabled) .toggle-knob {
+  transform: translateX(20px) scale(0.92);
 }
 
 /* Scorciatoie ------------------------------------------------------ */
@@ -2567,18 +2634,49 @@ kbd {
   }
 }
 
-/* Accessibilità: movimento ridotto, trasparenza ridotta, contrasto --- */
+/* Fluidità: comparsa morbida di messaggi, eventi e sezioni ----------- */
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+@keyframes message-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
+
+@keyframes activity-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Accessibilità: movimento ridotto, trasparenza ridotta, contrasto --- */
+
+/*
+ * Movimento: su questo PC Windows ha gli effetti di animazione spenti, quindi
+ * Chromium segnala "prefers-reduced-motion: reduce". La fluidità è stata
+ * chiesta esplicitamente e le animazioni restano comunque attive, ma sono
+ * tutte brevi (al massimo 0,32 s) e leggere (solo opacity e transform).
+ */
 
 @media (prefers-reduced-transparency: reduce) {
   .sidebar,

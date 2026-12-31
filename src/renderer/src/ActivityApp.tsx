@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { CSSProperties, PointerEvent as ReactPointerEvent, SVGProps } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import type {
   ActivityEvent,
   ActivityKind,
@@ -10,23 +10,22 @@ import type {
   OverlayBounds
 } from '../../shared/types'
 import { APP_NAME, PLATFORM_META } from '../../shared/constants'
+import { ActivityItem } from './components/ActivityItem'
 import { IconButton } from './components/IconButton'
 import {
-  BitsIcon,
   CloseIcon,
-  CoinIcon,
   EditIcon,
   EyeOffIcon,
-  GiftIcon,
   MinusIcon,
   PlusIcon,
-  RaidIcon,
-  RefreshIcon,
   SettingsIcon,
-  StarIcon,
-  UserPlusIcon
+  StarIcon
 } from './components/Icons'
-import { PlatformIcon } from './components/PlatformIcon'
+import {
+  cancelSmoothScroll,
+  isSmoothScrolling,
+  scrollToBottom
+} from './lib/smoothScroll'
 
 const MIN_WIDTH = 240
 const MIN_HEIGHT = 180
@@ -66,31 +65,18 @@ const FALLBACK_ACTIVITY: ActivitySettings = {
   activities: [FALLBACK_SLOT]
 }
 
-const KIND_ICON: Record<ActivityKind, React.ComponentType<SVGProps<SVGSVGElement>>> = {
-  sub: StarIcon,
-  resub: RefreshIcon,
-  subgift: GiftIcon,
-  raid: RaidIcon,
-  bits: BitsIcon,
-  superchat: CoinIcon,
-  member: UserPlusIcon,
-  membergift: GiftIcon,
-  gift: GiftIcon,
-  subTiktok: StarIcon
-}
-
-const KIND_LABEL: Record<ActivityKind, string> = {
-  sub: 'Abbonamento',
-  resub: 'Rinnovo',
-  subgift: 'Regalo',
-  raid: 'Raid',
-  bits: 'Bit',
-  superchat: 'Super Chat',
-  member: 'Membro',
-  membergift: 'Regalo membri',
-  gift: 'Regalo',
-  subTiktok: 'Abbonamento'
-}
+const ACTIVITY_KINDS: ActivityKind[] = [
+  'sub',
+  'resub',
+  'subgift',
+  'raid',
+  'bits',
+  'superchat',
+  'member',
+  'membergift',
+  'gift',
+  'subTiktok'
+]
 
 type ResizeDirection = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
@@ -147,33 +133,35 @@ function computeResize(
   }
 }
 
-function formatTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString('it-IT', {
-    hour: '2-digit',
-    minute: '2-digit'
-  })
-}
-
 /** Con durata 0 gli eventi non scadono mai: il taglio parte dall'inizio dei tempi. */
 function cutoffFor(durationSeconds: number): number {
   return durationSeconds > 0 ? Date.now() - durationSeconds * 1000 : 0
 }
 
-/** Filtra gli eventi: piattaforma e tipo accesi, non scaduti, al massimo quelli scelti. */
+/**
+ * Filtra gli eventi: piattaforma e tipo accesi, non scaduti, al massimo quelli
+ * scelti. Riceve valori semplici, così useMemo ricalcola solo quando cambiano
+ * davvero e non a ogni aggiornamento di stato dell'app.
+ */
 function visibleEvents(
   events: ActivityEvent[],
-  slot: ActivitySlot
+  platformsKey: string,
+  kindsKey: string,
+  maxEvents: number,
+  durationSeconds: number
 ): ActivityEvent[] {
-  const cutoff = cutoffFor(slot.appearance.messageDurationSeconds)
+  const platforms = platformsKey ? platformsKey.split(',') : []
+  const kinds = new Set(kindsKey ? kindsKey.split(',') : [])
+  const cutoff = cutoffFor(durationSeconds)
   return events
     .filter(
       (event) =>
-        slot.platforms.includes(event.platform) &&
-        slot.events[event.kind] &&
+        platforms.includes(event.platform) &&
+        kinds.has(event.kind) &&
         event.timestamp >= cutoff
     )
     .sort((a, b) => a.timestamp - b.timestamp)
-    .slice(-Math.max(1, slot.maxEvents))
+    .slice(-Math.max(1, maxEvents))
 }
 
 interface ActivityAppProps {
@@ -187,6 +175,9 @@ export function ActivityApp({ activityId, popup = false }: ActivityAppProps): Re
   const [events, setEvents] = useState<ActivityEvent[]>([])
   const [bounds, setBounds] = useState<OverlayBounds | null>(null)
   const slotRef = useRef<ActivitySlot>(FALLBACK_SLOT)
+  const listRef = useRef<HTMLDivElement>(null)
+  const stickToBottom = useRef(true)
+  const didInitialScroll = useRef(false)
 
   const activity = settings?.activity ?? FALLBACK_ACTIVITY
   const slot =
@@ -396,7 +387,38 @@ export function ActivityApp({ activityId, popup = false }: ActivityAppProps): Re
     [editMode, slot.id]
   )
 
-  const shown = visibleEvents(events, slot)
+  const platformsKey = slot.platforms.join(',')
+  const kindsKey = ACTIVITY_KINDS.filter((kind) => slot.events[kind]).join(',')
+  const durationSeconds = appearance.messageDurationSeconds
+  const shown = useMemo(
+    () => visibleEvents(events, platformsKey, kindsKey, slot.maxEvents, durationSeconds),
+    [events, platformsKey, kindsKey, slot.maxEvents, durationSeconds]
+  )
+
+  // Tiene il feed in fondo quando arrivano nuovi eventi, senza contrastare chi
+  // scorre a mano verso l'alto.
+  useEffect(() => {
+    if (shown.length === 0) {
+      return
+    }
+    if (stickToBottom.current) {
+      scrollToBottom(listRef.current, { smooth: didInitialScroll.current })
+    }
+    didInitialScroll.current = true
+  }, [shown])
+
+  const handleScroll = (): void => {
+    const element = listRef.current
+    if (!element || isSmoothScrolling(element)) {
+      return
+    }
+    const distance = element.scrollHeight - element.scrollTop - element.clientHeight
+    stickToBottom.current = distance < 32
+  }
+
+  const stopAutoScroll = (): void => {
+    cancelSmoothScroll(listRef.current)
+  }
 
   const shellStyle = {
     '--panel-alpha': editMode || popup ? '1' : (appearance.backgroundOpacity / 100).toFixed(2),
@@ -476,38 +498,23 @@ export function ActivityApp({ activityId, popup = false }: ActivityAppProps): Re
           </div>
         ) : null}
 
-        <main className="activity-list" role="log" aria-live="polite" aria-label="Eventi recenti">
+        <main
+          className="activity-list"
+          ref={listRef}
+          onScroll={handleScroll}
+          onWheel={stopAutoScroll}
+          onPointerDown={stopAutoScroll}
+          onTouchStart={stopAutoScroll}
+          role="log"
+          aria-live="polite"
+          aria-label="Eventi recenti"
+        >
           {shown.length === 0 ? (
             <div className="empty-state">
               {demoMode ? 'In attesa degli eventi demo…' : 'In attesa di eventi…'}
             </div>
           ) : (
-            shown.map((event) => {
-              const KindIcon = KIND_ICON[event.kind]
-              return (
-                <article
-                  key={event.id}
-                  className={`activity-item activity-${event.kind}`}
-                  style={
-                    {
-                      '--platform-color': PLATFORM_META[event.platform].color
-                    } as CSSProperties
-                  }
-                >
-                  <span className="activity-kind-icon" aria-hidden="true">
-                    <KindIcon />
-                  </span>
-                  <div className="activity-body">
-                    <div className="activity-text">{event.text}</div>
-                    <div className="activity-meta">
-                      <PlatformIcon platform={event.platform} className="activity-platform" />
-                      <span>{KIND_LABEL[event.kind]}</span>
-                      <span className="activity-time">{formatTime(event.timestamp)}</span>
-                    </div>
-                  </div>
-                </article>
-              )
-            })
+            shown.map((event) => <ActivityItem key={event.id} event={event} />)
           )}
         </main>
 

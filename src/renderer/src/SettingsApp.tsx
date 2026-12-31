@@ -238,6 +238,9 @@ export function SettingsApp(): React.JSX.Element {
   const appearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingActivityAppearance = useRef<Map<number, Partial<OverlayAppearance>>>(new Map())
   const activityAppearanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingActivityMax = useRef<Map<number, number>>(new Map())
+  const activityMaxTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const settingsMainRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
     document.title = `Impostazioni - ${APP_NAME}`
@@ -315,8 +318,19 @@ export function SettingsApp(): React.JSX.Element {
         clearTimeout(activityAppearanceTimer.current)
         activityAppearanceTimer.current = null
       }
+      if (activityMaxTimer.current) {
+        clearTimeout(activityMaxTimer.current)
+        activityMaxTimer.current = null
+      }
     }
   }, [])
+
+  // Cambiando sezione si riparte dall'inizio della pagina, senza restare a metà.
+  useEffect(() => {
+    if (settingsMainRef.current) {
+      settingsMainRef.current.scrollTop = 0
+    }
+  }, [activeSection])
 
   // Tema delle finestre dell'app: scuro, chiaro oppure come Windows.
   useEffect(() => {
@@ -591,10 +605,42 @@ export function SettingsApp(): React.JSX.Element {
     )
   }
 
-  const setActivityMaxEvents = async (activityId: number, value: number): Promise<void> => {
-    await updateSettings(() =>
-      window.api.updateActivitySettings(activityId, { maxEvents: value })
+  // Il cursore del massimo eventi aggiorna subito l'anteprima locale e invia
+  // il valore una sola volta a fine movimento, senza raffiche di IPC.
+  const changeActivityMaxEvents = (activityId: number, value: number): void => {
+    setSettings((current) =>
+      current
+        ? {
+            ...current,
+            activity: {
+              ...current.activity,
+              activities: current.activity.activities.map((slot) =>
+                slot.id === activityId ? { ...slot, maxEvents: value } : slot
+              )
+            }
+          }
+        : current
     )
+    pendingActivityMax.current.set(activityId, value)
+    if (activityMaxTimer.current) {
+      clearTimeout(activityMaxTimer.current)
+    }
+    activityMaxTimer.current = setTimeout(() => {
+      const entries = [...pendingActivityMax.current.entries()]
+      pendingActivityMax.current.clear()
+      activityMaxTimer.current = null
+      for (const [id, maxEvents] of entries) {
+        void window.api
+          .updateActivitySettings(id, { maxEvents })
+          .then((next) => {
+            setSettings(next)
+            setError(null)
+          })
+          .catch((updateError: unknown) => {
+            setError(updateError instanceof Error ? updateError.message : String(updateError))
+          })
+      }
+    }, 160)
   }
 
   const changeActivityAppearance = (
@@ -1026,7 +1072,7 @@ export function SettingsApp(): React.JSX.Element {
         </div>
       </aside>
 
-      <main className="settings-main">
+      <main className="settings-main" ref={settingsMainRef}>
         <div className="settings-page">
           <header className="page-head">
             <h1>{section.title}</h1>
@@ -1893,7 +1939,7 @@ export function SettingsApp(): React.JSX.Element {
                         step={1}
                         unit=" eventi"
                         onChange={(value) =>
-                          void setActivityMaxEvents(activitySlot.id, value)
+                          changeActivityMaxEvents(activitySlot.id, value)
                         }
                       />
                       <RangeField
